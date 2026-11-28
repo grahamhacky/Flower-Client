@@ -62,21 +62,26 @@ jobs:
         working-directory: launcher
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Publishes to the PUBLIC downloads repo, so it needs a PAT with
+          # contents:write on that repo (the built-in GITHUB_TOKEN only works
+          # on this repo). Store it as the RELEASE_TOKEN secret.
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          RELEASE_REPO: grahamhacky/flower-downloads
         run: |
           VER=$(node -p "require('./package.json').version")
           TAG="v$VER"
           MAKE_LATEST="${{ github.event.inputs.make_latest }}"
           [ -z "$MAKE_LATEST" ] && MAKE_LATEST=true
-          echo "Publishing $TAG (latest=$MAKE_LATEST) at $GITHUB_SHA"
+          echo "Publishing $TAG (latest=$MAKE_LATEST) to $RELEASE_REPO"
           # Recreate cleanly so a half-made release/tag can't block us.
-          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release delete "$TAG" --repo "$RELEASE_REPO" --yes --cleanup-tag || true
           sleep 3
           ASSETS=(dist/*.exe dist/*.blockmap)
           [ -f dist/latest.yml ] && ASSETS+=(dist/latest.yml)
+          # No --target: the tag is created on the downloads repo's own default
+          # branch (its commits don't exist here). The installer asset is what matters.
           gh release create "$TAG" "${ASSETS[@]}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --repo "$RELEASE_REPO" \
             --title "Flower Client $TAG" \
             --notes "Flower Client $TAG. Download the Setup .exe below, then run it. Windows SmartScreen will warn (unsigned): More info, then Run anyway. The launcher auto-updates after install." \
             --latest="$MAKE_LATEST"
