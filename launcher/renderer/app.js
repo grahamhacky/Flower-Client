@@ -176,11 +176,110 @@ function renderMods() {
     perf.appendChild(rowItem({
       name: p.name, desc: p.desc, checked: !!state.settings.performanceMods[slug],
       onChange: async (on) => {
-        state.settings = await api.settings.set({ performanceMods: { [slug]: on } });
+        state.settings = await api.settings.set({ performanceMods: { [slug]: on }, fpsPreset: 'custom' });
+        renderPresets();
         renderFacts();
       },
     }));
   });
+}
+
+function renderPresets() {
+  const box = $('#preset-list');
+  if (!box || !state.presets) return;
+  const sel = state.settings.fpsPreset || 'custom';
+  box.innerHTML = state.presets.map((p) =>
+    `<button type="button" class="preset${p.key === sel ? ' on' : ''}" data-key="${esc(p.key)}">`
+    + `<b>${esc(p.name)}</b><span>${esc(p.desc)}</span></button>`
+  ).join('');
+  box.querySelectorAll('.preset').forEach((b) => b.addEventListener('click', async () => {
+    try {
+      const r = await api.presets.apply(b.dataset.key);
+      state.settings = r.settings;
+      renderPresets();
+      renderMods();
+      renderFacts();
+      toast(`${b.querySelector('b').textContent} preset applied. Press Play to use it.`);
+    } catch (e) { toast(e.message, 'error'); }
+  }));
+}
+
+async function renderSkin() {
+  const box = $('#skin-control');
+  if (!box) return;
+  if (!state.account) { box.innerHTML = '<span class="skin-hint">Sign in to preview and change your skin.</span>'; return; }
+  box.innerHTML =
+    '<div class="skin-wrap">'
+    + '<canvas class="skin-canvas" id="skin-canvas" aria-label="Skin preview"></canvas>'
+    + '<div class="skin-actions">'
+    + '<div class="skin-variant" id="skin-variant"><button type="button" data-v="classic" class="on">Classic</button><button type="button" data-v="slim">Slim</button></div>'
+    + '<button type="button" class="ghost" id="skin-choose">Choose PNG</button>'
+    + '<button type="button" class="primary-sm" id="skin-apply" disabled>Apply skin</button>'
+    + '<button type="button" class="ghost" id="skin-reset">Reset to default</button>'
+    + '<span class="skin-hint" id="skin-status">Loading your current skin…</span>'
+    + '</div></div>';
+
+  const canvas = $('#skin-canvas');
+  const status = $('#skin-status');
+  let variant = 'classic';
+  let pending = null;        // chosen-but-not-applied file path
+  let pendingTex = null;     // its data-URL preview
+  let currentTex = null;     // the applied skin's data-URL
+
+  const setVariantUI = (v) => $('#skin-variant').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  const paint = async (tex) => { if (tex) { try { await window.FlowerSkin.renderFrom(canvas, tex, variant); } catch { /* ignore */ } } };
+
+  const drawCurrent = async () => {
+    try {
+      const cur = await api.skins.current();
+      variant = cur.variant === 'slim' ? 'slim' : 'classic';
+      currentTex = cur.texture; setVariantUI(variant);
+      await paint(currentTex);
+      status.textContent = cur.texture ? `Current skin · ${variant === 'slim' ? 'Slim' : 'Classic'}` : 'Using the default skin.';
+    } catch (e) { status.textContent = e.message; }
+  };
+
+  $('#skin-variant').querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
+    variant = b.dataset.v; setVariantUI(variant);
+    await paint(pending ? pendingTex : currentTex);
+  }));
+
+  $('#skin-choose').addEventListener('click', async () => {
+    try {
+      const r = await api.skins.choose();
+      if (!r) return;
+      pending = r.path; pendingTex = r.texture;
+      await paint(pendingTex);
+      $('#skin-apply').disabled = false;
+      status.textContent = 'Preview — press Apply to set it.';
+    } catch (e) { toast(e.message, 'error'); }
+  });
+
+  $('#skin-apply').addEventListener('click', async () => {
+    if (!pending) return;
+    const btn = $('#skin-apply'); btn.disabled = true; status.textContent = 'Uploading…';
+    try {
+      const cur = await api.skins.apply(pending, variant);
+      pending = null; pendingTex = null;
+      variant = cur.variant === 'slim' ? 'slim' : 'classic'; setVariantUI(variant);
+      currentTex = cur.texture; await paint(currentTex);
+      status.textContent = 'Skin applied.';
+      toast('Skin applied to your account.');
+    } catch (e) { btn.disabled = false; status.textContent = e.message; toast(e.message, 'error'); }
+  });
+
+  $('#skin-reset').addEventListener('click', async () => {
+    status.textContent = 'Resetting…';
+    try {
+      const cur = await api.skins.reset();
+      pending = null; pendingTex = null; $('#skin-apply').disabled = true;
+      currentTex = cur.texture; await paint(currentTex);
+      status.textContent = 'Reset to the default skin.';
+      toast('Skin reset.');
+    } catch (e) { status.textContent = e.message; toast(e.message, 'error'); }
+  });
+
+  drawCurrent();
 }
 
 /* ---------------- modrinth ---------------- */
@@ -366,6 +465,7 @@ async function renderIntegrations() {
   try { $('#discordAppId').value = await api.discord.getAppId(); } catch { /* ignore */ }
   renderCape();
   renderBackground();
+  renderSkin();
 }
 
 function renderThemes() {
@@ -514,10 +614,10 @@ function renderVersionSelect() {
 /* ---------------- boot ---------------- */
 async function boot() {
   try {
-    const [info, settings, account, modules, perf, vers] = await Promise.all([
-      api.app.info(), api.settings.get(), api.account.get(), api.modules.get(), api.modules.performance(), api.versions.get(),
+    const [info, settings, account, modules, perf, vers, pres] = await Promise.all([
+      api.app.info(), api.settings.get(), api.account.get(), api.modules.get(), api.modules.performance(), api.versions.get(), api.presets.get(),
     ]);
-    Object.assign(state, { info, settings, account, modules, perf, versions: vers.list });
+    Object.assign(state, { info, settings, account, modules, perf, versions: vers.list, presets: pres.list });
     bloom.setTheme(settings.bloomTheme || 'auto');
     $('#build-tag').textContent = 'v' + info.version;
     $('#mc-version').textContent = info.mc;
@@ -525,6 +625,7 @@ async function boot() {
     renderAccount();
     renderVersionSelect();
     renderMods();
+    renderPresets();
     renderSettings();
     renderFacts();
     if (!info.flowerBundled) appendLog('[warn] Flower Client mod jar not bundled in this build. See README → Building.');

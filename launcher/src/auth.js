@@ -232,4 +232,10 @@ async function authorization() {
 
 function logout() { session = null; store.clearAccount(); }
 
-module.exports = { login, logout, authorization, publicAccount, setLogger };
+/** The Minecraft access token for the services API (skins, etc.), or null if signed out. */
+async function mcToken() {
+  try { const m = await authorization(); return (m && m.access_token) || null; }
+  catch { return null; }
+}
+
+module.exports = { login, logout, authorization, publicAccount, setLogger, mcToken };

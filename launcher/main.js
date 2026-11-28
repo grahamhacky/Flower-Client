@@ -7,6 +7,8 @@ const game = require('./src/game');
 const mods = require('./src/mods');
 const modrinth = require('./src/modrinth');
 const versions = require('./src/versions');
+const presets = require('./src/presets');
+const skins = require('./src/skins');
 let autoUpdater = null;
 try { autoUpdater = require('electron-updater').autoUpdater; } catch { /* dev without the dep */ }
 
@@ -78,6 +80,39 @@ handle('account:logout', () => auth.logout());
 handle('modules:get', () => mods.readModules(store.load().gameDir));
 handle('modules:set', (name, enabled) => mods.setModule(store.load().gameDir, name, enabled));
 handle('mods:performance', () => mods.PERFORMANCE);
+
+handle('presets:get', () => ({ list: presets.list(), selected: store.load().fpsPreset }));
+handle('presets:apply', (key) => {
+  const p = presets.PRESETS[key];
+  if (!p) throw new Error('Unknown preset.');
+  const s = store.load();
+  presets.writeOptions(s.gameDir, p.options);
+  const settings = store.save({ performanceMods: p.perf, fpsPreset: key });
+  return { selected: key, settings };
+});
+
+handle('skins:current', async () => {
+  const t = await auth.mcToken();
+  if (!t) throw new Error('Sign in first to manage your skin.');
+  return skins.current(t);
+});
+handle('skins:choose', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose a skin PNG', properties: ['openFile'], filters: [{ name: 'Skin PNG', extensions: ['png'] }] });
+  if (r.canceled) return null;
+  const p = r.filePaths[0];
+  const buf = await require('fs').promises.readFile(p);
+  return { path: p, texture: 'data:image/png;base64,' + buf.toString('base64') };
+});
+handle('skins:apply', async (filePath, variant) => {
+  const t = await auth.mcToken();
+  if (!t) throw new Error('Sign in first to change your skin.');
+  return skins.apply(t, filePath, variant);
+});
+handle('skins:reset', async () => {
+  const t = await auth.mcToken();
+  if (!t) throw new Error('Sign in first.');
+  return skins.reset(t);
+});
 handle('modrinth:search', (opts) => modrinth.search(store.load().gameDir, store.load().mcVersion, opts || {}));
 handle('modrinth:installed', () => modrinth.installed(store.load().gameDir));
 handle('modrinth:install', (id) => modrinth.install(store.load().gameDir, store.load().mcVersion, id, (p) => send('modrinth:progress', p)));

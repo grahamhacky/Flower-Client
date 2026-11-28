@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('flower', {
   settings: { get: () => call('settings:get'), set: (p) => call('settings:set', p), pickFolder: () => call('settings:pickFolder'), pickJava: () => call('settings:pickJava'), openGameDir: () => call('settings:openGameDir') },
   account: { get: () => call('account:get'), login: () => call('account:login'), logout: () => call('account:logout') },
   modules: { get: () => call('modules:get'), set: (n, e) => call('modules:set', n, e), performance: () => call('mods:performance') },
+  presets: { get: () => call('presets:get'), apply: (k) => call('presets:apply', k) },
+  skins: { current: () => call('skins:current'), choose: () => call('skins:choose'), apply: (p, v) => call('skins:apply', p, v), reset: () => call('skins:reset') },
   app: { info: () => call('app:info') },
   versions: { get: () => call('versions:get') },
   cape: { status: () => call('cape:status'), redeem: (c) => call('cape:redeem', c), set: (w) => call('cape:set', w) },

@@ -87,6 +87,8 @@
         <h2>Mods</h2>
         <p>Changes apply the next time you press Play. In game, press <kbd>Right Shift</kbd> for the Flower menu and <em>Edit HUD</em> to move things around.</p>
       </div>
+      <h3 class="group mono">FPS presets <span>one click</span></h3>
+      <div class="presets" id="preset-list"></div>
       <h3 class="group mono">In-game modules <span id="mod-count"></span></h3>
       <div class="rows" id="module-list"></div>
       <h3 class="group mono">Performance <span>from Modrinth</span></h3>
@@ -165,6 +167,10 @@
           <div class="control"><input type="text" id="jvmArgs" class="mono" spellcheck="false" /></div>
         </div>
         <div class="field">
+          <div class="label"><b>Minecraft skin</b><span>Preview and change your Java skin. Applies to your Microsoft account right away.</span></div>
+          <div class="control" id="skin-control"></div>
+        </div>
+        <div class="field">
           <div class="label"><b>Flower cape</b><span>A cosmetic cape other Flower users can see. Redeem a code to unlock it.</span></div>
           <div class="control" id="cape-control"></div>
         </div>
@@ -210,6 +216,7 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
   <script src="bloom.js"></script>
+  <script src="skin-render.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
