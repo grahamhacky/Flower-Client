@@ -7,6 +7,7 @@ const { ensureJava } = require('./java');
 const { ensureFabric } = require('./fabric');
 const { syncMods } = require('./mods');
 const versions = require('./versions');
+const jvm = require('./jvm');
 
 const MC_VERSION = versions.DEFAULT;
 let running = null;
@@ -59,13 +60,14 @@ async function launch(emit) {
   });
 
   progress('game', 0, 'Preparing Minecraft ' + mcVersion);
+  const mem = jvm.effective(s, jvm.totalMb());
   const proc = await launcher.launch({
     authorization,
     root: s.gameDir,
     version: { number: mcVersion, type: 'release', custom },
-    memory: { max: `${s.ramMb}M`, min: `${Math.min(1024, s.ramMb)}M` },
+    memory: { max: `${mem.ramMb}M`, min: `${Math.min(1024, mem.ramMb)}M` },
     javaPath,
-    customArgs: String(s.jvmArgs || '').split(/\s+/).filter(Boolean),
+    customArgs: String(mem.jvmArgs || '').split(/\s+/).filter(Boolean),
     window: s.fullscreen ? { fullscreen: true } : { width: s.width, height: s.height },
     overrides: { maxSockets: 8, detached: false },
   });

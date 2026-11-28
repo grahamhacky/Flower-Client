@@ -423,3 +423,16 @@ body:not(.intro) .intro-caption { opacity: 0 !important; letter-spacing: 1.1em; 
 .primary-sm:hover { filter: brightness(1.08); }
 .primary-sm:disabled { opacity: 0.45; cursor: default; filter: none; }
 .skin-hint { font-size: 12px; color: var(--mute); }
+
+/* Benchmark */
+.bench { margin: -6px 0 22px; }
+.bench-result { margin-top: 14px; padding: 16px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line-2); }
+.bench-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin-bottom: 14px; }
+.bench-grid > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bench-grid span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--mute); }
+.bench-grid b { font-size: 14px; color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bench-rec { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.bench-rec-text span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--mute); }
+.bench-rec-text b { display: block; font-size: 17px; color: var(--rose); margin: 1px 0 3px; }
+.bench-rec-text p { margin: 0; font-size: 12px; color: var(--ink-2); max-width: 420px; }
+input:disabled, input[type="range"]:disabled { opacity: 0.5; cursor: default; }

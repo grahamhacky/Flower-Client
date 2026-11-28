@@ -204,6 +204,37 @@ function renderPresets() {
   }));
 }
 
+function renderBench() {
+  const btn = $('#bench-btn');
+  const out = $('#bench-result');
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Benchmarking…'; out.hidden = true;
+    try {
+      const r = await api.bench.run();
+      out.innerHTML =
+        '<div class="bench-grid">'
+        + `<div><span>CPU</span><b>${esc(r.cpu)} · ${r.threads}t</b></div>`
+        + `<div><span>GPU</span><b>${esc(r.gpu)}</b></div>`
+        + `<div><span>Memory</span><b>${fmtGb(r.ramMb)}</b></div>`
+        + `<div><span>CPU bench</span><b>${r.mops} Mops/s</b></div>`
+        + '</div>'
+        + `<div class="bench-rec"><div class="bench-rec-text"><span>Recommended</span><b>${esc(r.presetName)} preset</b><p>${esc(r.reason)}</p></div>`
+        + `<button type="button" class="primary-sm" id="bench-apply">Apply ${esc(r.presetName)}</button></div>`;
+      out.hidden = false;
+      $('#bench-apply').addEventListener('click', async () => {
+        try {
+          const rr = await api.presets.apply(r.preset);
+          state.settings = rr.settings; renderPresets(); renderMods(); renderFacts();
+          toast(`${r.presetName} preset applied. Press Play to use it.`);
+        } catch (e) { toast(e.message, 'error'); }
+      });
+    } catch (e) { toast(e.message, 'error'); }
+    finally { btn.disabled = false; btn.textContent = old; }
+  });
+}
+
 async function renderSkin() {
   const box = $('#skin-control');
   if (!box) return;
@@ -412,22 +443,30 @@ function fmtGb(mb) { return (mb / 1024).toFixed(mb % 1024 ? 1 : 0) + ' GB'; }
 
 function renderSettings() {
   const s = state.settings;
+  const rec = (state.system && state.system.recommended) || { ramMb: s.ramMb, jvmArgs: s.jvmArgs };
+  const auto = !!s.autoJvm;
   const ram = $('#ram');
-  ram.value = s.ramMb;
+  const jvm = $('#jvmArgs');
+  ram.value = auto ? rec.ramMb : s.ramMb;
+  ram.disabled = auto;
+  jvm.disabled = auto;
   const fill = () => {
     ram.style.setProperty('--fill', ((ram.value - ram.min) / (ram.max - ram.min)) * 100 + '%');
-    $('#ram-out').textContent = fmtGb(Number(ram.value));
+    $('#ram-out').textContent = fmtGb(Number(ram.value)) + (auto ? ' · auto' : '');
   };
   fill();
   ram.oninput = fill;
-  ram.onchange = () => save({ ramMb: Number(ram.value) });
+  ram.onchange = () => save({ ramMb: Number(ram.value), autoJvm: false }).then(renderSettings); // manual edit turns auto off
+
+  $('#autoJvm').checked = auto;
+  $('#autoJvm').onchange = (e) => save({ autoJvm: e.target.checked }).then(renderSettings);
 
   $('#width').value = s.width;
   $('#height').value = s.height;
   $('#fullscreen').checked = !!s.fullscreen;
   $('#gameDir').value = s.gameDir;
   $('#javaPath').value = s.javaPath || '';
-  $('#jvmArgs').value = s.jvmArgs || '';
+  $('#jvmArgs').value = auto ? rec.jvmArgs : (s.jvmArgs || '');
   $('#closeOnLaunch').checked = !!s.closeOnLaunch;
   renderThemes();
   renderIntegrations();
@@ -495,7 +534,7 @@ async function save(patch, quiet) {
 $('#width').addEventListener('change', (e) => save({ width: Number(e.target.value) }));
 $('#height').addEventListener('change', (e) => save({ height: Number(e.target.value) }));
 $('#fullscreen').addEventListener('change', (e) => save({ fullscreen: e.target.checked }));
-$('#jvmArgs').addEventListener('change', (e) => save({ jvmArgs: e.target.value.trim() }));
+$('#jvmArgs').addEventListener('change', (e) => save({ jvmArgs: e.target.value.trim(), autoJvm: false }).then(renderSettings));
 $('#closeOnLaunch').addEventListener('change', (e) => save({ closeOnLaunch: e.target.checked }));
 $('#browse-dir').addEventListener('click', async () => {
   const dir = await api.settings.pickFolder();
@@ -614,10 +653,10 @@ function renderVersionSelect() {
 /* ---------------- boot ---------------- */
 async function boot() {
   try {
-    const [info, settings, account, modules, perf, vers, pres] = await Promise.all([
-      api.app.info(), api.settings.get(), api.account.get(), api.modules.get(), api.modules.performance(), api.versions.get(), api.presets.get(),
+    const [info, settings, account, modules, perf, vers, pres, sys] = await Promise.all([
+      api.app.info(), api.settings.get(), api.account.get(), api.modules.get(), api.modules.performance(), api.versions.get(), api.presets.get(), api.system.get(),
     ]);
-    Object.assign(state, { info, settings, account, modules, perf, versions: vers.list, presets: pres.list });
+    Object.assign(state, { info, settings, account, modules, perf, versions: vers.list, presets: pres.list, system: sys });
     bloom.setTheme(settings.bloomTheme || 'auto');
     $('#build-tag').textContent = 'v' + info.version;
     $('#mc-version').textContent = info.mc;
@@ -626,6 +665,7 @@ async function boot() {
     renderVersionSelect();
     renderMods();
     renderPresets();
+    renderBench();
     renderSettings();
     renderFacts();
     if (!info.flowerBundled) appendLog('[warn] Flower Client mod jar not bundled in this build. See README → Building.');

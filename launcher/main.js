@@ -9,6 +9,8 @@ const modrinth = require('./src/modrinth');
 const versions = require('./src/versions');
 const presets = require('./src/presets');
 const skins = require('./src/skins');
+const jvm = require('./src/jvm');
+const hwinfo = require('./src/hwinfo');
 let autoUpdater = null;
 try { autoUpdater = require('electron-updater').autoUpdater; } catch { /* dev without the dep */ }
 
@@ -80,6 +82,9 @@ handle('account:logout', () => auth.logout());
 handle('modules:get', () => mods.readModules(store.load().gameDir));
 handle('modules:set', (name, enabled) => mods.setModule(store.load().gameDir, name, enabled));
 handle('mods:performance', () => mods.PERFORMANCE);
+
+handle('system:get', () => ({ totalMb: jvm.totalMb(), recommended: jvm.recommend() }));
+handle('bench:run', () => hwinfo.analyze());
 
 handle('presets:get', () => ({ list: presets.list(), selected: store.load().fpsPreset }));
 handle('presets:apply', (key) => {

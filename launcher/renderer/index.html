@@ -89,6 +89,10 @@
       </div>
       <h3 class="group mono">FPS presets <span>one click</span></h3>
       <div class="presets" id="preset-list"></div>
+      <div class="bench">
+        <button type="button" class="ghost" id="bench-btn">Benchmark my PC</button>
+        <div class="bench-result" id="bench-result" hidden></div>
+      </div>
       <h3 class="group mono">In-game modules <span id="mod-count"></span></h3>
       <div class="rows" id="module-list"></div>
       <h3 class="group mono">Performance <span>from Modrinth</span></h3>
@@ -130,6 +134,10 @@
         <div class="field">
           <div class="label"><b>Bloom</b><span>The launcher flower. Auto follows the seasons.</span></div>
           <div class="control"><div class="seg" id="bloom-themes" role="radiogroup" aria-label="Bloom style"></div></div>
+        </div>
+        <div class="field">
+          <div class="label"><b>Auto-tune memory &amp; JVM</b><span>Let Flower choose your RAM and Java flags from your system. Turn off to set them yourself.</span></div>
+          <div class="control"><label class="switch"><input type="checkbox" id="autoJvm" /><span></span></label></div>
         </div>
         <div class="field">
           <div class="label"><b>Memory</b><span>How much RAM Minecraft may use. 4 GB suits most players.</span></div>
