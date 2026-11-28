@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flower Client — a light, quiet PvP client for Minecraft</title>
+<meta name="description" content="Flower Client: a free PvP client for Minecraft (Fabric). Drag-and-drop HUD, smooth zoom, performance mods kept up to date, Microsoft sign-in and a living ASCII flower. Windows download.">
+<meta name="theme-color" content="#0b090c">
+<meta property="og:title" content="Flower Client">
+<meta property="og:description" content="A light, quiet PvP client for Minecraft. Free download for Windows.">
+<meta property="og:image" content="icon.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="intro">
+<canvas id="bloom" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand mono" href="#top" aria-label="Flower Client home"><span class="glyph">✿</span> flower<span class="dim">/client</span></a>
+  <nav class="links" aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#hud">HUD</a>
+    <a href="#versions">Versions</a>
+    <a href="#install">Install</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <div class="top-cta">
+    <a class="ghost mono" href="https://github.com/grahamhacky/Flower-Client" target="_blank" rel="noopener">GitHub</a>
+    <a class="mini-dl" href="#download" data-dl>Download</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ============ hero ============ -->
+  <section class="hero" id="download">
+    <div class="hero-copy">
+      <p class="chips mono"><span class="chip"><i></i>1.16.5 – 1.21.4</span><span class="chip">Fabric</span><span class="chip">PvP</span></p>
+      <h1 class="wordmark"><em>Flower</em></h1>
+      <p class="lede">A light, quiet client for Minecraft. Drag your HUD anywhere, zoom smoothly, and keep the performance mods that matter up to date without thinking about it.</p>
+      <div class="dl-row">
+        <a class="play" href="https://github.com/grahamhacky/Flower-Client/releases/download/v1.1.0/Flower.Client.Setup.1.1.0.exe" data-dl data-main>
+          <span class="play-label">Download</span>
+          <span class="play-sub mono" data-dl-sub>v1.1.0 · Windows · 120 MB</span>
+        </a>
+        <a class="glass-btn" href="https://github.com/grahamhacky/Flower-Client/releases" target="_blank" rel="noopener">
+          <span class="cap mono">Releases</span><span class="val mono">All versions</span>
+        </a>
+      </div>
+      <p class="dl-note mono">Free · Windows 10/11 · <a href="#install">How to install</a></p>
+      <div class="seasons">
+        <span class="cap mono">Bloom</span>
+        <div class="seg" id="seasons" role="radiogroup" aria-label="Flower style"></div>
+      </div>
+    </div>
+    <dl class="facts">
+      <div><dt>Price</dt><dd>Free</dd></div>
+      <div><dt>Hacks</dt><dd>None, PvP-safe</dd></div>
+      <div><dt>Updates</dt><dd>Automatic</dd></div>
+    </dl>
+    <a class="scroll-hint mono" href="#features" aria-label="Scroll to features">scroll<span>↓</span></a>
+  </section>
+
+  <!-- ============ features ============ -->
+  <section class="sect" id="features">
+    <div class="sect-head">
+      <p class="eyebrow mono"><i>✿</i> what's inside</p>
+      <h2>Everything you need, <em>nothing you don't.</em></h2>
+    </div>
+    <div class="grid3">
+      <article class="panel reveal">
+        <p class="p-tag mono">01 · launcher</p>
+        <h3>Press Play and it handles the rest</h3>
+        <ul class="petals">
+          <li>One-click <b>Microsoft sign-in</b>, stays signed in</li>
+          <li>Downloads <b>Java 21</b> and installs <b>Fabric</b> for you</li>
+          <li>Pick any version from <b>1.16.5 to 1.21.4</b></li>
+          <li>Built-in <b>Modrinth</b> browser, dependencies handled</li>
+          <li><b>Sodium, Lithium, FerriteCore</b> kept up to date and checked</li>
+          <li>Never touches mods you add yourself</li>
+          <li><b>Auto-updates</b> with an in-app banner</li>
+        </ul>
+      </article>
+      <article class="panel reveal">
+        <p class="p-tag mono">02 · in game</p>
+        <h3>Press <kbd>Right Shift</kbd> for the menu</h3>
+        <ul class="petals">
+          <li>FPS, CPS, Keystrokes, Coordinates, Armor, Potions, Ping and more</li>
+          <li><b>Drag-and-drop HUD editor</b>: move, resize, snap</li>
+          <li><b>Zoom</b>: hold <kbd>C</kbd>, scroll to adjust</li>
+          <li><b>Biome Tint</b>: your HUD recolours to match the biome</li>
+          <li><b>Toggle Sprint</b></li>
+          <li>Client-side <b>day / night</b> switch in the pause menu</li>
+          <li>Flower title and loading screens</li>
+        </ul>
+      </article>
+      <article class="panel reveal">
+        <p class="p-tag mono">03 · look &amp; feel</p>
+        <h3>Quiet, clean, and yours</h3>
+        <ul class="petals">
+          <li>A living <b>ASCII flower</b> that blooms when you open it</li>
+          <li>Six seasonal looks: Rose, Sakura, Sunflower, Marigold, Pumpkin, Frost</li>
+          <li><b>Flower capes</b>, unlocked with a code</li>
+          <li>Your <b>own menu background</b></li>
+          <li><b>Discord Rich Presence</b></li>
+          <li>Frosted-glass UI with JetBrains Mono details</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ HUD ============ -->
+  <section class="sect split" id="hud">
+    <div class="sect-head left">
+      <p class="eyebrow mono"><i>✿</i> the right shift menu</p>
+      <h2>Your HUD, <em>exactly where you want it.</em></h2>
+      <p class="sub">Turn modules on and off in game or from the launcher before you play. Drag anything around in Edit HUD, scroll over it to resize it from 50 to 300%, and right-click to toggle its background.</p>
+    </div>
+    <div class="term reveal" aria-label="List of Flower Client modules">
+      <div class="term-bar mono"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>✿ flower — modules</b><span class="term-key"><kbd>RShift</kbd></span></div>
+      <div class="term-tabs mono" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-cat="HUD">HUD</button>
+        <button type="button" role="tab" aria-selected="false" data-cat="Utility">Utility</button>
+      </div>
+      <ul class="mods mono" id="mods"></ul>
+      <p class="term-foot mono">click a module to toggle it · this is a preview</p>
+    </div>
+  </section>
+
+  <!-- ============ versions ============ -->
+  <section class="sect" id="versions">
+    <div class="sect-head">
+      <p class="eyebrow mono"><i>✿</i> version selector</p>
+      <h2>Pick your version, <em>press Play.</em></h2>
+      <p class="sub">Flower installs the matching Fabric loader and the Sodium / Lithium / FerriteCore performance stack for whichever version you choose, and remembers it.</p>
+    </div>
+    <div class="versions reveal" id="vers"></div>
+    <p class="ver-legend mono"><span class="tag">Flower HUD</span> full Flower client · <span class="tag dim">Perf only</span> Fabric + performance mods, more HUD versions on the way</p>
+  </section>
+
+  <!-- ============ install ============ -->
+  <section class="sect" id="install">
+    <div class="sect-head">
+      <p class="eyebrow mono"><i>✿</i> getting started</p>
+      <h2>Up and running <em>in a minute.</em></h2>
+    </div>
+    <ol class="steps">
+      <li class="panel reveal"><span class="n mono">01</span><h3>Download</h3><p>Grab <b>Flower Client Setup</b> from the button above. It's the official build from our GitHub releases.</p></li>
+      <li class="panel reveal"><span class="n mono">02</span><h3>Run the installer</h3><p>The installer isn't code-signed yet, so Windows SmartScreen will warn you the first time. Click <b>More info</b>, then <b>Run anyway</b>.</p></li>
+      <li class="panel reveal"><span class="n mono">03</span><h3>Sign in and play</h3><p>Sign in with your <b>Microsoft</b> account, pick a version and press <b>Play</b>. Java, Fabric and mods are set up for you.</p></li>
+    </ol>
+    <div class="cta-band panel reveal">
+      <div><h3>Ready to bloom?</h3><p class="mono" data-dl-sub>v1.1.0 · Windows · 120 MB</p></div>
+      <a class="play small" href="https://github.com/grahamhacky/Flower-Client/releases/download/v1.1.0/Flower.Client.Setup.1.1.0.exe" data-dl><span class="play-label">Download</span><span class="play-sub mono">Free</span></a>
+    </div>
+  </section>
+
+  <!-- ============ faq ============ -->
+  <section class="sect" id="faq">
+    <div class="sect-head">
+      <p class="eyebrow mono"><i>✿</i> questions</p>
+      <h2>Good to <em>know.</em></h2>
+    </div>
+    <div class="faq">
+      <details class="panel"><summary>Is Flower allowed on servers?</summary><p>Flower is a cosmetic and quality-of-life client, like Feather or Lunar. It has no hacks or unfair advantages, so it's fine on servers that allow PvP clients. Check a server's rules if you're unsure.</p></details>
+      <details class="panel"><summary>Is it really free?</summary><p>Yes. Flower is free, and its source code is public on GitHub under the MIT license.</p></details>
+      <details class="panel"><summary>Which Minecraft versions work?</summary><p>The launcher runs 1.16.5 through 1.21.4 with Fabric and performance mods. The full Flower HUD runs on 1.21 and 1.21.1 right now (1.21.1 is recommended), with more versions on the way.</p></details>
+      <details class="panel"><summary>Mac or Linux?</summary><p>The download is Windows only for now.</p></details>
+      <details class="panel"><summary>Why does Windows warn me when I run it?</summary><p>The installer isn't code-signed yet, so SmartScreen doesn't recognise it. Click <b>More info</b>, then <b>Run anyway</b>. Only download Flower from this site or our GitHub releases.</p></details>
+      <details class="panel"><summary>How do I update?</summary><p>You don't have to. The launcher checks for new versions and updates itself; you'll see a banner when one is ready.</p></details>
+      <details class="panel"><summary>Where are my settings?</summary><p>In-game settings are saved to <code>config/flowerclient.json</code> in your game folder, and the launcher reads and writes the same file. Mods you add to the <code>mods</code> folder yourself are never touched.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <a class="brand mono" href="#top"><span class="glyph">✿</span> flower<span class="dim">/client</span></a>
+    <nav class="mono">
+      <a href="https://github.com/grahamhacky/Flower-Client" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/grahamhacky/Flower-Client/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/grahamhacky/Flower-Client/issues" target="_blank" rel="noopener">Report a bug</a>
+    </nav>
+  </div>
+  <p class="legal">Flower Client is open source under the MIT license. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</footer>
+
+<script src="bloom.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
