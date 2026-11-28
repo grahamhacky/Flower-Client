@@ -10,6 +10,10 @@ on:
         description: 'Build and publish a GitHub release from package.json version'
         type: boolean
         default: false
+      make_latest:
+        description: 'Mark this release as Latest'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -47,18 +51,35 @@ jobs:
       - name: Install
         working-directory: launcher
         run: npm install
-      - name: Package installer
+      - name: Build installer
         working-directory: launcher
         shell: bash
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+      - name: Publish release
+        if: ${{ github.event.inputs.publish == 'true' || startsWith(github.ref, 'refs/tags/v') }}
+        working-directory: launcher
+        shell: bash
+        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* || "${{ github.event.inputs.publish }}" == "true" ]]; then
-            npx --no-install electron-builder --win --publish always
-          else
-            npm run dist
-          fi
+          VER=$(node -p "require('./package.json').version")
+          TAG="v$VER"
+          MAKE_LATEST="${{ github.event.inputs.make_latest }}"
+          [ -z "$MAKE_LATEST" ] && MAKE_LATEST=true
+          echo "Publishing $TAG (latest=$MAKE_LATEST) at $GITHUB_SHA"
+          # Recreate cleanly so a half-made release/tag can't block us.
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          sleep 3
+          ASSETS=(dist/*.exe dist/*.blockmap)
+          [ -f dist/latest.yml ] && ASSETS+=(dist/latest.yml)
+          gh release create "$TAG" "${ASSETS[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Flower Client $TAG" \
+            --notes "Flower Client $TAG. Download the Setup .exe below, then run it. Windows SmartScreen will warn (unsigned): More info, then Run anyway. The launcher auto-updates after install." \
+            --latest="$MAKE_LATEST"
       - uses: actions/upload-artifact@v4
         with:
           name: FlowerClient-Setup
