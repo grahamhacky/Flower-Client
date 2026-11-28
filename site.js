@@ -125,6 +125,24 @@
     return '<div class="ver' + (v[2] ? ' rec' : '') + '"><b>' + v[0] + '</b>' + (v[2] ? '<span class="tag gold">Recommended</span>' : '') + (v[1] ? '<span class="tag">Flower HUD</span>' : '<span class="tag dim">Perf only</span>') + '</div>';
   }).join('');
 
+  /* ---------- coming soon: a little ASCII sprout that grows into a flower ---------- */
+  var sprout = $('[data-sprout]');
+  if (sprout) {
+    var FRAMES = [["", "", "", "", "", "", "", "", "", "", "", "        <l>,</l>", "        <l>|</l>", "  <d>~~~~~~~~~~~~~</d>"], ["", "", "", "", "", "", "", "", "", "        <l>.</l>", "       <l>\\|</l>", "        <l>|/</l>", "        <l>|</l>", "  <d>~~~~~~~~~~~~~</d>"], ["", "", "", "", "", "", "", "        <p>o</p>", "       <l>(|)</l>", "        <l>|</l>", "     <l>\\  |  /</l>", "      <l>\\_|_/</l>", "        <l>|</l>", "  <d>~~~~~~~~~~~~~</d>"], ["", "", "", "", "", "", "      .---.", "     ( <p>@@@</p> )", "      '---'", "        <l>|</l>", "     <l>\\  |  /</l>", "      <l>\\_|_/</l>", "        <l>|</l>", "  <d>~~~~~~~~~~~~~</d>"], ["", "", "     .-~~~-.", "   .'  ___  '.", "  (  .'<p>@@@</p>'.  )", " (  ( <p>@@@@@</p> )  )", "  (  '.<p>@@@</p>.'  )", "   '.  ---  .'", "     '-._.-'", "        <l>|</l>", "     <l>\\  |  /</l>", "      <l>\\_|_/</l>", "        <l>|</l>", "  <d>~~~~~~~~~~~~~</d>"]];
+    function paint(f) {
+      sprout.innerHTML = FRAMES[f].map(function (line) { return line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/&lt;(\/?)(l|p|d)>/g, function (m, c, t) { return c ? '</span>' : '<span class="' + t + '">'; }); }).join('\n');
+    }
+    var last = FRAMES.length - 1;
+    paint(reduced ? last : 0);
+    if (!reduced && 'IntersectionObserver' in window) {
+      var grown = false;
+      new IntersectionObserver(function (es) {
+        if (!es[0].isIntersecting || grown) return; grown = true;
+        var f = 0; (function step() { paint(f); if (f++ < last) setTimeout(step, 420); })();
+      }, { threshold: 0.5 }).observe(sprout);
+    } else paint(last);
+  }
+
   /* ---------- scroll reveals + active nav ---------- */
   if ('IntersectionObserver' in window && !reduced) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.12 });
