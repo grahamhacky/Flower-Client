@@ -84,6 +84,7 @@ public final class FlowerClient implements ClientModInitializer {
             MinecraftClient mc = MinecraftClient.getInstance();
             ModuleManager.CPS.sample(mc);
             if (mc.options.hudHidden || mc.currentScreen instanceof HudEditorScreen) return;
+            if (ModuleManager.STARFIELD != null) ModuleManager.STARFIELD.renderOverlay(ctx, mc);
             for (HudModule m : ModuleManager.hud()) {
                 if (m.isEnabled() && m.shouldRender(mc)) m.renderAt(ctx, mc);
             }

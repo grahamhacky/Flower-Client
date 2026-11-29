@@ -29,6 +29,9 @@ const MODULES = [
   ['Zoom', 'Hold C to zoom, scroll to adjust', true, 'Utility'],
   ['Toggle Sprint', 'Always sprint when walking forward', false, 'Utility'],
   ['Biome Tint', "HUD accent follows the biome you're in", true, 'Utility'],
+  ['Tiny Tools', 'Shrinks the item in your hand for a cleaner view', false, 'Utility'],
+  ['Custom Sky', 'Tints the sky with a slow aurora', false, 'Utility'],
+  ['Starfield', 'Drifting, twinkling stars across the screen', false, 'Utility'],
   ['Discord Presence', 'Show Flower Client on your Discord profile', false, 'Utility'],
 ].map(([name, desc, def, category]) => ({ name, desc, def, category }));
 

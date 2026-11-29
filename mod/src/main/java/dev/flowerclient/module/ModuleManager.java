@@ -12,6 +12,9 @@ public final class ModuleManager {
 
     public static CpsModule CPS;
     public static ZoomModule ZOOM;
+    public static TinyToolsModule TINY_TOOLS;
+    public static CustomSkyModule CUSTOM_SKY;
+    public static StarfieldModule STARFIELD;
 
     private ModuleManager() {}
 
@@ -30,6 +33,9 @@ public final class ModuleManager {
         add(ZOOM = new ZoomModule());
         add(new ToggleSprintModule());
         add(new BiomeTintModule());
+        add(TINY_TOOLS = new TinyToolsModule());
+        add(CUSTOM_SKY = new CustomSkyModule());
+        add(STARFIELD = new StarfieldModule());
         add(new DiscordPresenceModule());
     }
 
