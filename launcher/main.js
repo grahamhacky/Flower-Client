@@ -11,6 +11,7 @@ const presets = require('./src/presets');
 const skins = require('./src/skins');
 const jvm = require('./src/jvm');
 const hwinfo = require('./src/hwinfo');
+const music = require('./src/music');
 let autoUpdater = null;
 try { autoUpdater = require('electron-updater').autoUpdater; } catch { /* dev without the dep */ }
 
@@ -82,6 +83,12 @@ handle('account:logout', () => auth.logout());
 handle('modules:get', () => mods.readModules(store.load().gameDir));
 handle('modules:set', (name, enabled) => mods.setModule(store.load().gameDir, name, enabled));
 handle('mods:performance', () => mods.PERFORMANCE);
+
+handle('music:get', () => music.publicStatus(store.load().gameDir));
+handle('music:connectSpotify', (clientId) => music.connectSpotify(store.load().gameDir, clientId));
+handle('music:connectLastfm', (user, key) => music.connectLastfm(store.load().gameDir, user, key));
+handle('music:showLyrics', (on) => music.setShowLyrics(store.load().gameDir, on));
+handle('music:disconnect', () => music.disconnect(store.load().gameDir));
 
 handle('system:get', () => ({ totalMb: jvm.totalMb(), recommended: jvm.recommend() }));
 handle('bench:run', () => hwinfo.analyze());

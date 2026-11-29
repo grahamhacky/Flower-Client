@@ -32,6 +32,7 @@ const MODULES = [
   ['Tiny Tools', 'Shrinks the item in your hand for a cleaner view', false, 'Utility'],
   ['Custom Sky', 'Tints the sky with a slow aurora', false, 'Utility'],
   ['Starfield', 'Drifting, twinkling stars across the screen', false, 'Utility'],
+  ['Music', 'Now-playing bar and synced lyrics from your music', false, 'Utility'],
   ['Discord Presence', 'Show Flower Client on your Discord profile', false, 'Utility'],
 ].map(([name, desc, def, category]) => ({ name, desc, def, category }));
 
@@ -173,6 +174,14 @@ function writeRawConfig(gameDir, cfg) {
   fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
 }
 
+function getMusic(gameDir) { return { showLyrics: true, source: '', ...(readRawConfig(gameDir).music || {}) }; }
+function setMusic(gameDir, patch) {
+  const cfg = readRawConfig(gameDir);
+  cfg.music = { ...(cfg.music || {}), ...patch };
+  writeRawConfig(gameDir, cfg);
+  return cfg.music;
+}
+
 const CAPE_CODES = { RELEASE2027: 'flower' };
 
 /** Returns { unlocked, cape }. */
@@ -212,4 +221,4 @@ function setBackground(gameDir, srcPath) {
 }
 function clearBackground(gameDir) { fs.rmSync(backgroundPath(gameDir), { force: true }); return true; }
 
-module.exports = { syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar };
+module.exports = { syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar, getMusic, setMusic };

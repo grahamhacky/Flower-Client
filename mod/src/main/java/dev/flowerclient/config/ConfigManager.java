@@ -10,6 +10,8 @@ import dev.flowerclient.module.HudModule;
 import dev.flowerclient.module.Module;
 import dev.flowerclient.module.ModuleManager;
 import dev.flowerclient.module.SkyTime;
+import dev.flowerclient.music.MusicConfig;
+import dev.flowerclient.music.MusicService;
 import dev.flowerclient.render.CapeManager;
 import dev.flowerclient.module.impl.ZoomModule;
 import net.fabricmc.loader.api.FabricLoader;
@@ -52,6 +54,15 @@ public final class ConfigManager {
             if (root.has("sky")) {
                 try { SkyTime.set(SkyTime.Mode.valueOf(root.get("sky").getAsString())); } catch (IllegalArgumentException ignored) {}
             }
+            if (root.has("music") && root.get("music").isJsonObject()) {
+                JsonObject mu = root.getAsJsonObject("music");
+                MusicConfig.source = str(mu, "source");
+                MusicConfig.showLyrics = !mu.has("showLyrics") || mu.get("showLyrics").getAsBoolean();
+                MusicConfig.spotifyClientId = str(mu, "spotifyClientId");
+                MusicConfig.spotifyRefresh = str(mu, "spotifyRefresh");
+                MusicConfig.lastfmUser = str(mu, "lastfmUser");
+                MusicConfig.lastfmKey = str(mu, "lastfmKey");
+            }
             if (root.has("capeUnlocked")) capeUnlocked = root.get("capeUnlocked").getAsBoolean();
             if (root.has("cape")) cape = root.get("cape").getAsString();
             if (root.has("capesUrl")) capesUrl = root.get("capesUrl").getAsString();
@@ -75,7 +86,10 @@ public final class ConfigManager {
             FlowerClient.LOG.error("Could not read {}, using defaults", f, ex);
         }
         CapeManager.configure(capeUnlocked, cape, capesUrl);
+        MusicService.start();
     }
+
+    private static String str(JsonObject o, String k) { return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
 
     public static synchronized void save() {
         JsonObject mods = root.has("modules") && root.get("modules").isJsonObject()

@@ -505,6 +505,42 @@ async function renderIntegrations() {
   renderCape();
   renderBackground();
   renderSkin();
+  renderMusic();
+}
+
+async function renderMusic() {
+  const box = $('#music-control');
+  if (!box) return;
+  let st;
+  try { st = await api.music.get(); } catch { st = { source: '', showLyrics: true }; }
+  const connected = st.source === 'spotify' ? 'Spotify' : st.source === 'lastfm' ? `Last.fm (${esc(st.lastfmUser)})` : '';
+
+  box.innerHTML = connected
+    ? `<div class="music-wrap"><div class="music-status"><span class="dot on"></span>Connected · <b>${connected}</b></div>`
+      + `<label class="check"><input type="checkbox" id="music-lyrics" ${st.showLyrics ? 'checked' : ''}/><span></span>Show synced lyrics</label>`
+      + `<button type="button" class="ghost" id="music-disconnect">Disconnect</button></div>`
+    : `<div class="music-wrap">`
+      + `<div class="music-opt"><b>Spotify</b><span>Exact sync. Needs a free Spotify app Client ID (redirect <code>http://127.0.0.1:7700/callback</code>).</span>`
+      + `<div class="music-row"><input type="text" id="sp-id" class="mono" placeholder="Spotify Client ID" spellcheck="false"/><button type="button" class="primary-sm" id="sp-connect">Connect</button></div></div>`
+      + `<div class="music-opt"><b>Last.fm</b><span>Works with Apple Music, YouTube Music, Spotify — anything you scrobble. Needs your username + a free API key.</span>`
+      + `<div class="music-row"><input type="text" id="lf-user" class="mono" placeholder="username"/><input type="text" id="lf-key" class="mono" placeholder="API key" spellcheck="false"/><button type="button" class="primary-sm" id="lf-connect">Connect</button></div></div>`
+      + `</div>`;
+
+  if (connected) {
+    $('#music-lyrics').onchange = (e) => api.music.showLyrics(e.target.checked).catch(() => {});
+    $('#music-disconnect').onclick = async () => { try { await api.music.disconnect(); renderMusic(); toast('Music disconnected.'); } catch (e) { toast(e.message, 'error'); } };
+  } else {
+    $('#sp-connect').onclick = async () => {
+      const b = $('#sp-connect'); b.disabled = true; b.textContent = 'Opening…';
+      try { await api.music.connectSpotify($('#sp-id').value); renderMusic(); toast('Spotify connected.'); }
+      catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Connect'; }
+    };
+    $('#lf-connect').onclick = async () => {
+      const b = $('#lf-connect'); b.disabled = true; b.textContent = 'Checking…';
+      try { await api.music.connectLastfm($('#lf-user').value, $('#lf-key').value); renderMusic(); toast('Last.fm connected.'); }
+      catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Connect'; }
+    };
+  }
 }
 
 function renderThemes() {
