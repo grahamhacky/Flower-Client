@@ -19,13 +19,6 @@ contextBridge.exposeInMainWorld('flower', {
   presets: { get: () => call('presets:get'), apply: (k) => call('presets:apply', k) },
   system: { get: () => call('system:get') },
   bench: { run: () => call('bench:run') },
-  music: {
-    get: () => call('music:get'),
-    connectSpotify: (id) => call('music:connectSpotify', id),
-    connectLastfm: (u, k) => call('music:connectLastfm', u, k),
-    showLyrics: (on) => call('music:showLyrics', on),
-    disconnect: () => call('music:disconnect'),
-  },
   skins: { current: () => call('skins:current'), choose: () => call('skins:choose'), apply: (p, v) => call('skins:apply', p, v), reset: () => call('skins:reset') },
   app: { info: () => call('app:info') },
   versions: { get: () => call('versions:get') },

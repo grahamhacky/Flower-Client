@@ -436,15 +436,3 @@ body:not(.intro) .intro-caption { opacity: 0 !important; letter-spacing: 1.1em; 
 .bench-rec-text b { display: block; font-size: 17px; color: var(--rose); margin: 1px 0 3px; }
 .bench-rec-text p { margin: 0; font-size: 12px; color: var(--ink-2); max-width: 420px; }
 input:disabled, input[type="range"]:disabled { opacity: 0.5; cursor: default; }
-
-/* Music connect */
-.music-wrap { display: flex; flex-direction: column; gap: 14px; }
-.music-status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
-.music-status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mute); }
-.music-status .dot.on { background: var(--leaf, #4bd38b); box-shadow: 0 0 8px rgba(75,211,139,0.6); }
-.music-opt { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line-2); }
-.music-opt b { font-size: 14px; color: var(--ink); }
-.music-opt span { font-size: 12px; color: var(--mute); line-height: 1.4; }
-.music-opt code { font-family: var(--mono); font-size: 11px; color: var(--petal); background: rgba(255,255,255,0.05); padding: 1px 5px; border-radius: 5px; }
-.music-row { display: flex; gap: 8px; margin-top: 6px; }
-.music-row input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 9px; background: var(--bg-3); border: 1px solid var(--line-2); color: var(--ink); font-size: 13px; }

@@ -84,8 +84,6 @@ public final class FlowerClient implements ClientModInitializer {
             MinecraftClient mc = MinecraftClient.getInstance();
             ModuleManager.CPS.sample(mc);
             if (mc.options.hudHidden || mc.currentScreen instanceof HudEditorScreen) return;
-            if (ModuleManager.STARFIELD != null) ModuleManager.STARFIELD.renderOverlay(ctx, mc);
-            if (ModuleManager.MUSIC != null) ModuleManager.MUSIC.renderOverlay(ctx, mc);
             for (HudModule m : ModuleManager.hud()) {
                 if (m.isEnabled() && m.shouldRender(mc)) m.renderAt(ctx, mc);
             }
@@ -120,17 +118,14 @@ public final class FlowerClient implements ClientModInitializer {
             ConfigManager.save();
         }));
         buttons.add(new FlowerButton(6, 30, 112, 20, Text.literal("\u273F Flower"), b -> client.setScreen(new FlowerScreen(screen))));
-        if (ModuleManager.MUSIC != null) {
-            buttons.add(new FlowerButton(6, 54, 112, 20, musicLabel(), b -> {
-                ModuleManager.MUSIC.toggle();
-                b.setMessage(musicLabel());
+        var sky = ModuleManager.CUSTOM_SKY;
+        if (sky != null) {
+            buttons.add(new FlowerButton(6, 54, 112, 20, Text.literal(sky.cycleLabel()), b -> {
+                sky.cycle();
+                b.setMessage(Text.literal(sky.cycleLabel()));
                 ConfigManager.save();
             }));
         }
-    }
-
-    private static Text musicLabel() {
-        return Text.literal("Music: " + (ModuleManager.MUSIC != null && ModuleManager.MUSIC.isEnabled() ? "On" : "Off"));
     }
 
     private static boolean isLoadingScreen(Screen s) {

@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.flowerclient.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ClientWorldPropertiesMixin", "ClientWorldSkyColorMixin", "GameRendererMixin", "HeldItemRendererMixin", "MinecraftClientMixin", "MouseMixin", "SplashOverlayMixin"],
+  "client": ["ClientWorldPropertiesMixin", "ClientWorldSkyColorMixin", "GameRendererMixin", "MinecraftClientMixin", "MouseMixin", "SplashOverlayMixin"],
   "injectors": { "defaultRequire": 1 }
 }
