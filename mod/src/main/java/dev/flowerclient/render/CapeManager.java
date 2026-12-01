@@ -21,7 +21,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * data is sent anywhere — the mod only *reads* the public list.
  */
 public final class CapeManager {
-    public static final Identifier FLOWER = Identifier.of("flowerclient", "textures/cape/flower.png");
+    private static final int FRAMES = 24;
+    private static final long FRAME_MS = 80;  // ~12.5 fps, ~1.9s loop
+    private static final Identifier[] FLOWER_FRAMES = new Identifier[FRAMES];
+    static {
+        for (int i = 0; i < FRAMES; i++) {
+            FLOWER_FRAMES[i] = Identifier.of("flowerclient", String.format("textures/cape/flower_%02d.png", i));
+        }
+    }
+    public static final Identifier FLOWER = FLOWER_FRAMES[0];
 
     private static volatile boolean selfUnlocked;
     private static volatile String selfCape = "flower";
@@ -48,7 +56,9 @@ public final class CapeManager {
     }
 
     private static Identifier textureFor(String cape) {
-        return "flower".equals(cape) ? FLOWER : null;
+        if (!"flower".equals(cape)) return null;
+        int idx = (int) ((System.currentTimeMillis() / FRAME_MS) % FRAMES);  // looping ASCII-flower animation
+        return FLOWER_FRAMES[idx];
     }
 
     /** Refresh the shared list at most every 5 minutes, off-thread. */
