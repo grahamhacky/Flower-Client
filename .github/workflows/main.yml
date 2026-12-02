@@ -69,6 +69,20 @@ jobs:
           MAKE_LATEST="${{ github.event.inputs.make_latest }}"
           [ -z "$MAKE_LATEST" ] && MAKE_LATEST=true
           echo "Publishing $TAG (latest=$MAKE_LATEST) at $GITHUB_SHA"
+          # electron-updater builds .../releases/download/$TAG/<path from latest.yml> and never
+          # consults the asset list, while GitHub storage replaces spaces in uploads with dots.
+          # Any space in these names therefore costs every client a 404 on auto-update.
+          for f in dist/*.exe dist/*.blockmap; do
+            case "$(basename "$f")" in
+              *" "*) echo "::error::Release asset name contains a space: $f"; exit 1 ;;
+            esac
+          done
+          YML_PATH=$(sed -n 's/^path: //p' dist/latest.yml | head -1)
+          if [ ! -f "dist/$YML_PATH" ]; then
+            echo "::error::latest.yml points at '$YML_PATH' but no such file was built"
+            exit 1
+          fi
+          echo "Update manifest path matches built asset: $YML_PATH"
           # Recreate cleanly so a half-made release/tag can't block us.
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
           sleep 3

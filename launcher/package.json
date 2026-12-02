@@ -52,7 +52,8 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "Flower-Client-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -62,12 +63,14 @@
     "mac": {
       "target": "dmg",
       "icon": "build/icon.png",
-      "category": "public.app-category.games"
+      "category": "public.app-category.games",
+      "artifactName": "Flower-Client-${version}.${ext}"
     },
     "linux": {
       "target": "AppImage",
       "icon": "build/icon.png",
-      "category": "Game"
+      "category": "Game",
+      "artifactName": "Flower-Client-${version}.${ext}"
     },
     "publish": [
       {
