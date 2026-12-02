@@ -84,6 +84,7 @@ public final class FlowerClient implements ClientModInitializer {
             while (hudEditorKey.wasPressed()) client.setScreen(new HudEditorScreen(client.currentScreen));
             for (Module m : ModuleManager.all()) m.tick(client);
             CapeManager.maybeFetch();
+            Fonts.tick();
         });
 
         HudRenderCallback.EVENT.register((ctx, tickCounter) -> {

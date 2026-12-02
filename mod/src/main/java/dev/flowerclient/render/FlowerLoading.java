@@ -1,5 +1,6 @@
 package dev.flowerclient.render;
 
+import dev.flowerclient.FlowerClient;
 import dev.flowerclient.gui.Theme;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -7,16 +8,23 @@ import net.minecraft.client.gui.DrawContext;
 
 /**
  * The full-screen Flower loading screen: bloom, wordmark, a slim gradient progress line and an
- * optional label. Works during the very first splash, before the game's fonts are available.
+ * optional label.
+ *
+ * This screen also paints the very first splash, before the client has started. Text is only
+ * used once the bundled typefaces are up, and every text draw is guarded: if the game's text
+ * pipeline is not ready it falls back to the bitmap wordmark instead of taking the client down.
  */
 public final class FlowerLoading {
     public static final int BG = 0x0B090C;
+
+    /** Set for good the first time drawing text here throws, so we never retry it. */
+    private static boolean textFailed;
 
     private FlowerLoading() {}
 
     /**
      * @param progress 0..1, or negative for an indeterminate bar
-     * @param label    text under the bar, or null (fonts are not ready during the first splash)
+     * @param label    text under the bar, or null (keep it null during the splash)
      * @param elapsedMs time since this loading screen appeared
      */
     public static void render(DrawContext ctx, int w, int h, float progress, String label, float alpha, long elapsedMs) {
@@ -35,19 +43,35 @@ public final class FlowerLoading {
 
         int wy = Math.round(cy + radius * 2.3f);
         float wordAlpha = alpha * Math.min(1f, Math.max(0f, (t - 0.6f) / 1.2f));
-        TextRenderer serif = Fonts.isLoaded() ? Fonts.serif() : null;
-        int barTop;
-        if (serif != null) {
-            String mark = "Flower";
-            int scaled = Math.round(serif.getWidth(mark) * 1.35f);
-            int mx = cx - scaled / 2, my = wy - Math.round(serif.fontHeight * 1.35f / 2f);
-            ctx.getMatrices().push();
-            ctx.getMatrices().translate(mx, my, 0);
-            ctx.getMatrices().scale(1.35f, 1.35f, 1f);
-            ctx.drawText(serif, mark, 0, 0, Math.round(255 * wordAlpha) << 24 | (Theme.INK & 0xFFFFFF), false);
-            ctx.getMatrices().pop();
-            barTop = wy + Math.round(serif.fontHeight * 1.35f / 2f) + 6;
-        } else {
+        int barTop = -1;
+
+        // Text is only safe once the startup overlay is gone: during the splash the game is still
+        // building its render pipeline and a text layer resolves to a shader that does not exist.
+        MinecraftClient mc = MinecraftClient.getInstance();
+        boolean textOk = !textFailed && mc != null && mc.getOverlay() == null;
+        TextRenderer serif = textOk && Fonts.isLoaded() ? Fonts.serif() : null;
+        if (serif != null && wordAlpha > 0.01f) {
+            try {
+                String mark = "Flower";
+                int scaled = Math.round(serif.getWidth(mark) * 1.35f);
+                int mx = cx - scaled / 2, my = wy - Math.round(serif.fontHeight * 1.35f / 2f);
+                ctx.getMatrices().push();
+                try {
+                    ctx.getMatrices().translate(mx, my, 0);
+                    ctx.getMatrices().scale(1.35f, 1.35f, 1f);
+                    ctx.drawText(serif, mark, 0, 0, Math.round(255 * wordAlpha) << 24 | (Theme.INK & 0xFFFFFF), false);
+                } finally {
+                    ctx.getMatrices().pop();
+                }
+                barTop = wy + Math.round(serif.fontHeight * 1.35f / 2f) + 6;
+            } catch (Throwable err) {
+                textFailed = true;
+                barTop = -1;
+                FlowerClient.LOG.warn("Flower loading text disabled, using the bitmap wordmark", err);
+            }
+        }
+
+        if (barTop < 0) {
             int ww = Math.max(90, Math.min(170, w / 4));
             FlowerTextures.wordmark(ctx, cx, wy, ww, wordAlpha);
             barTop = wy + Math.round(ww * 0.24f) + 8;
@@ -68,13 +92,22 @@ public final class FlowerLoading {
                     Math.round(alpha * 255) << 24 | 0xE85D8A, Math.round(alpha * 255) << 24 | 0x9FD8B4);
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        TextRenderer tr = mc == null ? null : mc.textRenderer;
+        TextRenderer tr = textOk ? font(mc) : null;
         if (label != null && !label.isEmpty() && tr != null) {
-            int tw = tr.getWidth(label);
-            ctx.drawText(tr, label, cx - tw / 2, by + 9,
-                    Math.round(alpha * 255) << 24 | (Theme.MUTED & 0xFFFFFF), false);
+            try {
+                int tw = tr.getWidth(label);
+                ctx.drawText(tr, label, cx - tw / 2, by + 9,
+                        Math.round(alpha * 255) << 24 | (Theme.MUTED & 0xFFFFFF), false);
+            } catch (Throwable err) {
+                textFailed = true;
+                FlowerClient.LOG.warn("Flower loading label disabled", err);
+            }
         }
+    }
+
+    private static TextRenderer font(MinecraftClient mc) {
+        TextRenderer body = Fonts.body();
+        return body != null ? body : mc.textRenderer;
     }
 
     /** Filled circle from horizontal strips (2px tall to keep the fill count low). */

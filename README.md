@@ -69,7 +69,8 @@ mod/
     config/ConfigManager.java  JSON config shared with the launcher
     mixin/                     zoom FOV, zoom scroll, window title
   src/main/resources/assets/flowerclient/font/
-    inter.ttf, inter-semibold.ttf, instrument-serif*.ttf, OFL.txt
+    inter.ttf, inter-semibold.ttf, instrument-serif*.ttf
+  src/main/resources/assets/flowerclient/licenses/OFL.txt
 launcher/
   main.js / preload.js         window + secure IPC bridge
   src/                         auth, java, fabric, mods, game (launch), store, net
@@ -85,6 +86,6 @@ launcher/
 ## Notes
 
 - The mod is a cosmetic/QoL client like Feather and Lunar. It doesn't have any hacks, so it's safe on servers that allow PvP clients.
-- The UI fonts are bundled with the mod: Inter and Instrument Serif, both under the SIL Open Font License 1.1 (see `assets/flowerclient/font/OFL.txt`). If they ever fail to load, the interface falls back to Minecraft's own font instead of breaking.
+- The UI fonts are bundled with the mod: Inter and Instrument Serif, both under the SIL Open Font License 1.1 (see `assets/flowerclient/licenses/OFL.txt`). They are only loaded once the client has started and are verified with a hidden test draw first, so if they ever fail to load the interface falls back to Minecraft's own font instead of breaking.
 - Targets Minecraft 1.21.1 only. A different version means changing `mod/gradle.properties`, checking the mixin method signatures still match, and updating `MC_VERSION` in `launcher/src/game.js`.
 - Not code-signed, so Windows SmartScreen will warn the first time ("More info" → "Run anyway").
