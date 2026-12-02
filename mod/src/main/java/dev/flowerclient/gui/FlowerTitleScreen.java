@@ -92,25 +92,36 @@ public class FlowerTitleScreen extends Screen {
         float r = Math.min(width, height) * 0.2f;
         FlowerArt.draw(ctx, width * 0.7f, height * 0.42f, r, r > 50 ? 2 : 1, t, Math.min(1f, t / 4.5f), fade);
 
-        // Lockup: serif wordmark with a small-caps "client" sitting on its baseline. Only use the
-        // typeface when it actually loaded - otherwise fall back to the designed bitmap wordmark,
-        // because 9px pixel glyphs stretched to display size do not read as a logo.
-        int wx = menuX - 4;
-        int wy = menuTop - 84;
+        // Header: the "Flower / client" lockup, centred over the menu column and fitted to the
+        // space that actually exists above it, so it can neither clip the top edge nor grow past
+        // the menu on small logical heights (high GUI scale).
+        String chips = SharedConstants.getGameVersion().getName() + "  ·  Fabric  ·  PvP";
+        int chipsY = Math.max(10, menuTop - 16);
+        int bandTop = 10;
+        int bandBottom = Math.max(bandTop + 22, chipsY - 10);
+        int band = bandBottom - bandTop;
+
         if (Fonts.hasWordmark()) {
             TextRenderer wm = Fonts.wordmark();
             float scale = 0.92f;
-            int wmHeight = Math.round(wm.fontHeight * scale);
-            Theme.textScaled(ctx, wm, "Flower", wx, wy, Theme.withAlpha(Theme.INK, fade), scale);
-            int capX = wx + Math.round(Theme.widthWordmark("Flower") * scale) + 9;
-            int capY = wy + wmHeight - Math.round(Theme.line() * 0.78f) - 4;
-            Theme.caption(ctx, "client", capX, capY, Theme.withAlpha(Theme.PETAL, fade));
+            int natural = Math.round(wm.fontHeight * scale);
+            if (natural > band) scale = Math.max(0.30f, scale * (band / (float) natural));
+            int wmH = Math.round(wm.fontHeight * scale);
+            int wmW = Math.round(wm.getWidth("Flower") * scale);
+            int capH = Math.round(Theme.line() * 0.78f);
+            int gap = Math.max(6, Math.round(wmH * 0.2f));
+            int lockW = wmW + gap + Theme.captionWidth("client");
+            int x = menuX + Math.max(0, (menuW - lockW) / 2);
+            int y = bandTop + Math.max(0, (band - wmH) / 2);
+            Theme.textScaled(ctx, wm, "Flower", x, y, Theme.withAlpha(Theme.INK, fade), scale);
+            Theme.caption(ctx, "client", x + wmW + gap,
+                    y + wmH - capH - Math.round(wmH * 0.06f), Theme.withAlpha(Theme.PETAL, fade));
         } else {
-            FlowerTextures.wordmarkLeft(ctx, menuX, wy + 20, 148, fade);
+            int bw = Math.min(menuW, 148);
+            FlowerTextures.wordmark(ctx, menuX + menuW / 2, bandTop + band / 2, bw, fade);
         }
 
-        String chips = SharedConstants.getGameVersion().getName() + "  ·  Fabric  ·  PvP";
-        Theme.caption(ctx, chips, menuX, menuTop - 18, Theme.withAlpha(Theme.INK_2, fade));
+        Theme.caption(ctx, chips, menuX, chipsY, Theme.withAlpha(Theme.INK_2, fade));
 
         String left = FlowerClient.NAME + " " + FlowerClient.VERSION;
         Theme.caption(ctx, left, 8, height - 14, Theme.withAlpha(Theme.MUTED, fade));
