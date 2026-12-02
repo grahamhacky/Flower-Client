@@ -42,9 +42,15 @@ contextBridge.exposeInMainWorld('flower', {
   updater: {
     download: () => call('update:download'),
     install: () => call('update:install'),
+    check: () => call('update:check'),
+    state: () => call('update:state'),
+    onChecking: (cb) => on('update:checking', cb),
     onAvailable: (cb) => on('update:available', cb),
     onProgress: (cb) => on('update:progress', cb),
     onReady: (cb) => on('update:ready', cb),
+    onNone: (cb) => on('update:none', cb),
+    onError: (cb) => on('update:error', cb),
+    onState: (cb) => on('update:state', cb),
   },
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),

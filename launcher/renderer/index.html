@@ -198,6 +198,14 @@
           </div>
         </div>
         <div class="field">
+          <div class="label"><b>Updates</b><span>Flower installs new versions for you. You can also check by hand.</span></div>
+          <div class="control path">
+            <input type="text" id="update-version" class="mono" readonly />
+            <button type="button" class="ghost" id="update-check">Check for updates</button>
+            <span class="update-status mono" id="update-status"></span>
+          </div>
+        </div>
+        <div class="field">
           <div class="label"><b>Close launcher on start</b><span>Quit Flower once the game window opens.</span></div>
           <div class="control"><label class="switch"><input type="checkbox" id="closeOnLaunch" /><span></span></label></div>
         </div>
@@ -216,7 +224,10 @@
 
   <div class="update-banner" id="update-banner" hidden>
     <span class="update-dot"></span>
-    <span id="update-text">A new version of Flower is available.</span>
+    <div class="update-body">
+      <span id="update-text">A new version of Flower is available.</span>
+      <div class="update-bar" id="update-bar" hidden><i id="update-fill"></i></div>
+    </div>
     <button class="update-btn" id="update-action">Update</button>
     <button class="update-x" id="update-dismiss" aria-label="Dismiss">×</button>
   </div>

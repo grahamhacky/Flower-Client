@@ -24,6 +24,17 @@ public final class FlowerArt {
     private static float[] zbuf = new float[0];
     private static int[] colour = new int[0];
 
+    // The bloom changes slowly (it spins at 0.3 rad/s), so the 3D projection only has to run a
+    // few times a second. The merged runs are cached and simply redrawn in between, which takes
+    // the per-frame cost of the title screen from "thousands of trig calls" to "a few fills".
+    private static final long BUILD_NS = 50_000_000L;
+    private static int[] runs = new int[0];
+    private static int runCount;
+    private static long lastBuild;
+    private static boolean built;
+    private static int builtGw, builtGh, builtX0, builtY0, builtCell;
+    private static float builtGrow = -1f, builtCx, builtCy, builtRadius;
+
     private FlowerArt() {}
 
     // projection state for the current frame
@@ -45,6 +56,21 @@ public final class FlowerArt {
         gx0 = (int) (cx - radius * 1.7f); gy0 = (int) (cy - radius * 1.5f);
         gw = (int) Math.ceil(radius * 3.4f / cell) + 1; gh = (int) Math.ceil(radius * 3.7f / cell) + 1;
         int n = gw * gh;
+
+        long now = System.nanoTime();
+        boolean rebuild = !built
+                || now - lastBuild > BUILD_NS
+                || gw != builtGw || gh != builtGh || gx0 != builtX0 || gy0 != builtY0 || cell != builtCell
+                || Math.abs(grow - builtGrow) > 0.001f
+                || Math.abs(cx - builtCx) > 0.5f || Math.abs(cy - builtCy) > 0.5f
+                || Math.abs(radius - builtRadius) > 0.5f;
+        if (!rebuild) { emit(ctx, alpha); return; }
+
+        lastBuild = now;
+        built = true;
+        builtGw = gw; builtGh = gh; builtX0 = gx0; builtY0 = gy0; builtCell = cell;
+        builtGrow = grow; builtCx = cx; builtCy = cy; builtRadius = radius;
+
         if (zbuf.length < n) { zbuf = new float[n]; colour = new int[n]; }
         java.util.Arrays.fill(zbuf, 0, n, 0f);
         java.util.Arrays.fill(colour, 0, n, 0);
@@ -136,8 +162,15 @@ public final class FlowerArt {
             }
         }
 
-        // emit: merge horizontal runs of identical colour into single fills
-        int a = Math.round(alpha * 255) << 24;
+        // merge horizontal runs of identical colour once, then reuse them until the next rebuild
+        buildRuns();
+        emit(ctx, alpha);
+    }
+
+    private static void buildRuns() {
+        int need = 5 * 64;
+        if (runs.length < need) runs = new int[need];
+        runCount = 0;
         for (int r = 0; r < gh; r++) {
             int row = r * gw, c = 0;
             while (c < gw) {
@@ -145,9 +178,25 @@ public final class FlowerArt {
                 if (col == 0) { c++; continue; }
                 int start = c;
                 while (c < gw && colour[row + c] == col) c++;
-                int x1 = gx0 + start * cell, y1 = gy0 + r * cell;
-                ctx.fill(x1, y1, gx0 + c * cell, y1 + cell, a | (col & 0xFFFFFF));
+                if ((runCount + 5) > runs.length) {
+                    int[] bigger = new int[runs.length * 2];
+                    System.arraycopy(runs, 0, bigger, 0, runs.length);
+                    runs = bigger;
+                }
+                int y = gy0 + r * cell;
+                runs[runCount++] = gx0 + start * cell;
+                runs[runCount++] = y;
+                runs[runCount++] = gx0 + c * cell;
+                runs[runCount++] = y + cell;
+                runs[runCount++] = col & 0xFFFFFF;
             }
+        }
+    }
+
+    private static void emit(DrawContext ctx, float alpha) {
+        int a = Math.round(Math.max(0f, Math.min(1f, alpha)) * 255) << 24;
+        for (int i = 0; i < runCount; i += 5) {
+            ctx.fill(runs[i], runs[i + 1], runs[i + 2], runs[i + 3], a | runs[i + 4]);
         }
     }
 

@@ -28,6 +28,10 @@ public final class ModuleManager {
         add(new DirectionModule());
         add(new ClockModule());
         add(new SpeedModule());
+        add(new FpsGraphModule());
+        add(new MemoryModule());
+        add(new HealthModule());
+        add(new ServerInfoModule());
         add(ZOOM = new ZoomModule());
         add(new ToggleSprintModule());
         add(new BiomeTintModule());

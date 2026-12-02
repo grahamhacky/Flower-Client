@@ -10,7 +10,12 @@ const PERFORMANCE = {
   sodium: { name: 'Sodium', desc: 'Modern renderer — big FPS gains' },
   lithium: { name: 'Lithium', desc: 'Faster game logic and physics' },
   'ferrite-core': { name: 'FerriteCore', desc: 'Lower memory usage' },
+  immediatelyfast: { name: 'ImmediatelyFast', desc: 'Batches HUD, text and entity rendering' },
+  moreculling: { name: 'More Culling', desc: 'Skips hidden block faces Sodium misses' },
+  badoptimizations: { name: 'BadOptimizations', desc: 'Trims per-frame CPU overhead' },
   entityculling: { name: 'Entity Culling', desc: "Skips rendering entities you can't see" },
+  krypton: { name: 'Krypton', desc: 'Faster, lighter networking stack' },
+  indium: { name: 'Indium', desc: 'Sodium support for mods using Fabric rendering' },
 };
 const REQUIRED = ['fabric-api'];
 
@@ -26,6 +31,10 @@ const MODULES = [
   ['Direction', 'Compass heading', false, 'HUD'],
   ['Clock', 'Real-world time', false, 'HUD'],
   ['Speed', 'Horizontal blocks per second', false, 'HUD'],
+  ['FPS Graph', 'Frame rate history graph', false, 'HUD'],
+  ['Memory', 'Heap usage with a bar', false, 'HUD'],
+  ['Health', 'Health, absorption and hunger', false, 'HUD'],
+  ['Server Info', 'Server, players and latency', false, 'HUD'],
   ['Zoom', 'Hold C to zoom, scroll to adjust', true, 'Utility'],
   ['Toggle Sprint', 'Always sprint when walking forward', false, 'Utility'],
   ['Biome Tint', "HUD accent follows the biome you're in", true, 'Utility'],
@@ -72,6 +81,21 @@ async function modrinthFile(slug, mcVersion) {
  * Makes gameDir/mods match what the launcher manages: required + enabled performance mods + Flower.
  * Mods the user dropped in by hand are never touched.
  */
+/** Runs `fn` over `items` with at most `limit` in flight, preserving the item order in the result. */
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const i = next++;
+      if (i >= items.length) return;
+      out[i] = await fn(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
 async function syncMods(gameDir, mcVersion, perf, progress) {
   const modsDir = path.join(gameDir, 'mods');
   await fs.promises.mkdir(modsDir, { recursive: true });
@@ -89,24 +113,49 @@ async function syncMods(gameDir, mcVersion, perf, progress) {
     }
   }
 
-  for (let i = 0; i < wanted.length; i++) {
-    const slug = wanted[i];
+  // Check and fetch in parallel: with nine mods this is the slowest part of a launch, and
+  // every one of them is an independent HTTP request plus a hash check.
+  const slots = wanted.length + 1;
+  const fraction = new Map(wanted.map((s) => [s, 0]));
+  const report = (label) => {
+    let sum = 0;
+    for (const f of fraction.values()) sum += f;
+    progress('mods', Math.min(0.99, sum / slots), label);
+  };
+  const results = await mapLimit(wanted, 4, async (slug) => {
     const label = slug === 'fabric-api' ? 'Fabric API' : PERFORMANCE[slug].name;
-    progress('mods', i / (wanted.length + 1), `Checking ${label}`);
     try {
+      fraction.set(slug, 0.15);
+      report(`Checking ${label}`);
       const f = await modrinthFile(slug, mcVersion);
       const dest = path.join(modsDir, f.filename);
       const ok = fs.existsSync(dest) && (await sha1File(dest)) === f.sha1;
       if (!ok) {
-        await download(f.url, dest, { sha1: f.sha1, onProgress: (p) => progress('mods', (i + p) / (wanted.length + 1), `Downloading ${label}`) });
+        await download(f.url, dest, {
+          sha1: f.sha1,
+          onProgress: (p) => { fraction.set(slug, 0.15 + 0.85 * p); report(`Downloading ${label}`); },
+        });
       }
-      if (managed[slug] && managed[slug] !== f.filename) await fs.promises.rm(path.join(modsDir, managed[slug]), { force: true });
-      managed[slug] = f.filename;
+      fraction.set(slug, 1);
+      report(`Ready ${label}`);
+      return { slug, file: f };
     } catch (e) {
-      if (managed[slug] && fs.existsSync(path.join(modsDir, managed[slug]))) warnings.push(`${label}: offline, using cached copy`);
-      else if (slug === 'fabric-api') throw new Error(`Could not get Fabric API: ${e.message}`);
-      else warnings.push(`${label} skipped: ${e.message}`);
+      fraction.set(slug, 1);
+      report(`${label} skipped`);
+      return { slug, error: e };
     }
+  });
+
+  for (const { slug, file, error } of results) {
+    const label = slug === 'fabric-api' ? 'Fabric API' : PERFORMANCE[slug].name;
+    if (error) {
+      if (managed[slug] && fs.existsSync(path.join(modsDir, managed[slug]))) warnings.push(`${label}: offline, using cached copy`);
+      else if (slug === 'fabric-api') throw new Error(`Could not get Fabric API: ${error.message}`);
+      else warnings.push(`${label} skipped: ${error.message}`);
+      continue;
+    }
+    if (managed[slug] && managed[slug] !== file.filename) await fs.promises.rm(path.join(modsDir, managed[slug]), { force: true });
+    managed[slug] = file.filename;
   }
 
   const jar = versions.isFlowerNative(mcVersion) ? findBundledFlowerJar(mcVersion) : null;
@@ -210,4 +259,4 @@ function setBackground(gameDir, srcPath) {
 }
 function clearBackground(gameDir) { fs.rmSync(backgroundPath(gameDir), { force: true }); return true; }
 
-module.exports = { syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar };
+module.exports = { syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar, mapLimit };

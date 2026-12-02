@@ -12,7 +12,10 @@ const { getJson, download, sha1File } = require('./net');
 const API = 'https://api.modrinth.com/v2';
 const SORTS = new Set(['relevance', 'downloads', 'follows', 'newest', 'updated']);
 /** Handled elsewhere in the launcher: base requirement + the Performance toggles + Flower itself. */
-const MANAGED = new Set(['fabric-api', 'P7dR8mSH', 'sodium', 'AANobbMI', 'lithium', 'gvQqBUqZ', 'ferrite-core', 'uXXizFIs', 'entityculling', 'NNAgCjsB']);
+const MANAGED = new Set([
+  'fabric-api', 'P7dR8mSH', 'sodium', 'AANobbMI', 'lithium', 'gvQqBUqZ', 'ferrite-core', 'uXXizFIs',
+  'entityculling', 'NNAgCjsB', 'immediatelyfast', 'moreculling', 'badoptimizations', 'krypton', 'indium',
+]);
 
 function manifestPath(gameDir) { return path.join(gameDir, 'mods', '.flower-modrinth.json'); }
 

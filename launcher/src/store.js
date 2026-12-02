@@ -20,7 +20,10 @@ const DEFAULTS = {
   height: 720,
   fullscreen: false,
   closeOnLaunch: false,
-  performanceMods: { sodium: true, lithium: true, 'ferrite-core': true, entityculling: false },
+  performanceMods: {
+    sodium: true, lithium: true, 'ferrite-core': true, immediatelyfast: true,
+    moreculling: true, badoptimizations: true, entityculling: false, krypton: false, indium: false,
+  },
   fpsPreset: 'custom',
   autoJvm: true,
   bloomTheme: 'auto',

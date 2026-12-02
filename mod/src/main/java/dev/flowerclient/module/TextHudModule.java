@@ -1,11 +1,26 @@
 package dev.flowerclient.module;
 
 import dev.flowerclient.gui.Theme;
+import dev.flowerclient.render.Fonts;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
-/** One line: a pink label followed by a white value, e.g. "FPS 144". */
+import java.util.Locale;
+
+/**
+ * One HUD line: a small uppercase caption in the accent colour, then the value in the UI
+ * typeface. The measured width is cached until the text actually changes, so a module that
+ * redraws every frame costs nothing beyond the two draw calls.
+ */
 public abstract class TextHudModule extends HudModule {
+    private static final float LABEL_SCALE = 0.78f;
+    private static final int PAD_X = 6;
+    private static final int PAD_Y = 3;
+
+    private String cachedLabel;
+    private String cachedValue;
+    private int cachedWidth = 24;
+
     protected TextHudModule(String name, String description, boolean on, float x, float y) {
         super(name, description, on, x, y);
     }
@@ -13,22 +28,37 @@ public abstract class TextHudModule extends HudModule {
     protected abstract String label();
     protected abstract String value(MinecraftClient mc);
 
-    private String line(MinecraftClient mc) {
+    private String caption(MinecraftClient mc) {
         String l = label();
-        return l.isEmpty() ? value(mc) : l + " " + value(mc);
+        return l.isEmpty() ? "" : l.toUpperCase(Locale.ROOT);
     }
 
-    @Override public int width(MinecraftClient mc) { return Theme.width(line(mc)) + PAD * 2 + 1; }
-    @Override public int height(MinecraftClient mc) { return mc.textRenderer.fontHeight + PAD * 2 - 1; }
+    private int textX(MinecraftClient mc) {
+        String l = caption(mc);
+        return PAD_X + (l.isEmpty() ? 0 : Math.round(Theme.width(l) * LABEL_SCALE) + 5);
+    }
+
+    @Override
+    public int width(MinecraftClient mc) {
+        String l = caption(mc), v = value(mc);
+        if (!l.equals(cachedLabel) || !v.equals(cachedValue)) {
+            cachedLabel = l;
+            cachedValue = v;
+            int w = Theme.widthStrong(v) + PAD_X * 2;
+            if (!l.isEmpty()) w += Math.round(Theme.width(l) * LABEL_SCALE) + 5;
+            cachedWidth = Math.max(24, w);
+        }
+        return cachedWidth;
+    }
+
+    @Override public int height(MinecraftClient mc) { return Theme.line() + PAD_Y * 2 + 1; }
 
     @Override
     public void render(DrawContext ctx, MinecraftClient mc) {
-        String l = label();
-        int cx = PAD + 1;
+        String l = caption(mc);
         if (!l.isEmpty()) {
-            Theme.text(ctx, l, cx, PAD, Theme.hudAccent, !background);
-            cx += Theme.width(l + " ");
+            Theme.textScaled(ctx, Fonts.body(), l, PAD_X, PAD_Y + 2, Theme.hudAccent, LABEL_SCALE);
         }
-        Theme.text(ctx, value(mc), cx, PAD, Theme.TEXT, !background);
+        Theme.textStrong(ctx, value(mc), textX(mc), PAD_Y, Theme.INK);
     }
 }

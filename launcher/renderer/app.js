@@ -505,6 +505,7 @@ async function renderIntegrations() {
   renderCape();
   renderBackground();
   renderSkin();
+  renderUpdates();
 }
 
 function renderThemes() {
@@ -635,20 +636,118 @@ function renderVersionSelect() {
 }
 
 /* ---------------- auto-update ---------------- */
+const UPDATE_LABELS = {
+  idle: 'Up to date', checking: 'Checking…', available: 'Update available', downloading: 'Downloading…',
+  ready: 'Restart to install', error: 'Check failed', unsupported: 'Updates need the installed build',
+};
+
 (function updater() {
   const banner = $('#update-banner'), text = $('#update-text'), btn = $('#update-action');
+  const bar = $('#update-bar'), fill = $('#update-fill'), status = $('#update-status');
   if (!banner) return;
-  let state = 'idle';
-  const show = () => { banner.hidden = false; };
-  api.updater.onAvailable(({ version }) => { state = 'available'; text.textContent = `Flower ${version} is available.`; btn.textContent = 'Download'; btn.disabled = false; show(); });
-  api.updater.onProgress(({ percent }) => { if (state === 'downloading') { text.textContent = `Downloading update… ${percent}%`; } });
-  api.updater.onReady(({ version }) => { state = 'ready'; text.textContent = `Flower ${version} is ready.`; btn.textContent = 'Restart & install'; btn.disabled = false; show(); });
-  btn.addEventListener('click', async () => {
-    if (state === 'available') { state = 'downloading'; btn.disabled = true; text.textContent = 'Downloading update…'; try { await api.updater.download(); } catch (e) { toast(e.message, 'error'); btn.disabled = false; } }
-    else if (state === 'ready') { try { await api.updater.install(); } catch (e) { toast(e.message, 'error'); } }
+  let mode = 'idle';
+  let version = '';
+
+  const setStatus = (m, extra) => {
+    mode = m;
+    if (status) { status.textContent = extra || UPDATE_LABELS[m] || ''; status.dataset.state = m; }
+  };
+  const setProgress = (pct) => {
+    if (!bar) return;
+    if (pct === null) { bar.hidden = true; fill.style.width = '0%'; return; }
+    bar.hidden = false;
+    fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  };
+  const open = () => { banner.hidden = false; };
+  const close = () => { banner.hidden = true; };
+
+  api.updater.onChecking(() => setStatus('checking'));
+  api.updater.onAvailable((info) => {
+    version = info.version;
+    setStatus('available', `Flower ${version} is available.`);
+    text.textContent = `Flower ${version} is available.`;
+    btn.textContent = 'Download';
+    btn.disabled = false;
+    setProgress(null);
+    open();
   });
-  $('#update-dismiss').addEventListener('click', () => { banner.hidden = true; });
+  api.updater.onProgress(({ percent }) => {
+    if (mode !== 'downloading') return;
+    text.textContent = `Downloading update… ${percent}%`;
+    setStatus('downloading', `Downloading update… ${percent}%`);
+    setProgress(percent);
+  });
+  api.updater.onReady((info) => {
+    version = info.version || version;
+    setStatus('ready');
+    text.textContent = `Flower ${version} is ready — restart to finish.`;
+    btn.textContent = 'Restart & install';
+    btn.disabled = false;
+    setProgress(100);
+    open();
+  });
+  api.updater.onNone(() => { setStatus('idle'); if (mode !== 'ready') close(); });
+  api.updater.onError(({ message }) => {
+    setStatus('error', message);
+    text.textContent = message;
+    btn.textContent = 'Retry';
+    btn.disabled = false;
+    setProgress(null);
+    open();
+    toast(message, 'error', 8000);
+  });
+  api.updater.onState((s) => { if (s && s.status) setStatus(s.status, s.status === 'error' ? s.error : undefined); });
+
+  btn.addEventListener('click', async () => {
+    if (mode === 'ready') {
+      btn.disabled = true;
+      try { await api.updater.install(); } catch (e) { btn.disabled = false; toast(e.message, 'error'); }
+      return;
+    }
+    mode = 'downloading';
+    btn.disabled = true;
+    text.textContent = 'Starting the download…';
+    setProgress(0);
+    setStatus('downloading');
+    try {
+      await api.updater.download();
+    } catch (e) {
+      // the error event already replaced the banner text; just make sure it is usable
+      mode = 'error';
+      btn.textContent = 'Retry';
+      btn.disabled = false;
+      setProgress(null);
+      toast(e.message, 'error', 8000);
+    }
+  });
+  $('#update-dismiss').addEventListener('click', close);
 })();
+
+/* Settings → Updates: version, current state and a manual check. */
+async function renderUpdates() {
+  const input = $('#update-version'), status = $('#update-status'), btn = $('#update-check');
+  if (!input || !btn) return;
+  input.value = 'Flower ' + ((state.info && state.info.version) || '');
+  let snap = null;
+  try { snap = await api.updater.state(); } catch { /* updater still booting */ }
+  if (snap && snap.status) {
+    status.textContent = snap.status === 'error' ? snap.error : UPDATE_LABELS[snap.status] || '';
+    status.dataset.state = snap.status;
+    btn.disabled = snap.status === 'checking' || snap.status === 'downloading';
+  }
+  btn.onclick = async () => {
+    btn.disabled = true;
+    status.textContent = 'Checking…';
+    status.dataset.state = 'checking';
+    try {
+      const r = await api.updater.check();
+      if (r && r.status === 'available') toast(`Flower ${r.version} is available — use the banner above.`);
+      else if (r && r.status === 'idle') toast('Flower is up to date.');
+      else if (r && r.status === 'unsupported') toast('Updates only work in the installed build.', 'error');
+    } catch (e) { toast(e.message, 'error'); }
+    btn.disabled = false;
+  };
+}
 
 /* ---------------- boot ---------------- */
 async function boot() {

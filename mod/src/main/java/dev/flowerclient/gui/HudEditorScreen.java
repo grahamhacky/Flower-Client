@@ -1,21 +1,34 @@
 package dev.flowerclient.gui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.flowerclient.config.ConfigManager;
 import dev.flowerclient.module.HudModule;
 import dev.flowerclient.module.ModuleManager;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-/** Drag HUD elements around, scroll to resize, right-click to toggle their background. */
+/**
+ * Drag HUD elements around, scroll to resize, right-click to toggle their background.
+ *
+ * A floating toolbar replaces the old floating button, the hover outline is rounded like the
+ * HUD itself, and the element chip shows the live size so resizing is predictable.
+ */
 public class HudEditorScreen extends Screen {
     private static final int SNAP = 4;
+    private static final int RADIUS = 4;
+
     private final Screen parent;
+    private final long openedAt = System.currentTimeMillis();
     private HudModule dragging;
     private double offX, offY;
     private boolean snapX, snapY;
+
+    private int barX, barY, barW, barH;
 
     public HudEditorScreen(Screen parent) {
         super(Text.literal("Edit HUD"));
@@ -26,15 +39,21 @@ public class HudEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        addDrawableChild(new FlowerButton(width / 2 - 45, 8, 90, 18, net.minecraft.text.Text.literal("Reset layout"), b -> {
-            dev.flowerclient.module.ModuleManager.resetLayout();
-            dev.flowerclient.module.ModuleManager.layoutDefaults(client);
-        }, FlowerButton.Style.CENTER));
+        barW = Math.min(430, width - 24);
+        barH = 34;
+        barX = (width - barW) / 2;
+        barY = 10;
+        addDrawableChild(new FlowerButton(barX + barW - 96, barY + 8, 88, 18,
+                Text.literal("Reset layout"),
+                b -> {
+                    ModuleManager.resetLayout();
+                    ModuleManager.layoutDefaults(client);
+                }, FlowerButton.Style.GLASS));
     }
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        if (client != null && client.world != null) ctx.fill(0, 0, width, height, 0x30000000);
+        if (client != null && client.world != null) ctx.fill(0, 0, width, height, 0x38000000);
         else super.renderBackground(ctx, mouseX, mouseY, delta);
     }
 
@@ -56,29 +75,51 @@ public class HudEditorScreen extends Screen {
         super.render(ctx, mouseX, mouseY, delta);
 
         if (dragging != null) {
-            if (snapX) ctx.fill(width / 2, 0, width / 2 + 1, height, Theme.withAlpha(Theme.ACCENT_DEEP, 0.7f));
-            if (snapY) ctx.fill(0, height / 2, width, height / 2 + 1, Theme.withAlpha(Theme.ACCENT_DEEP, 0.7f));
+            if (snapX) ctx.fill(width / 2, 0, width / 2 + 1, height, Theme.withAlpha(Theme.ACCENT_DEEP, 0.8f));
+            if (snapY) ctx.fill(0, height / 2, width, height / 2 + 1, Theme.withAlpha(Theme.ACCENT_DEEP, 0.8f));
         }
 
         HudModule hover = dragging != null ? dragging : at(mouseX, mouseY);
         for (HudModule m : enabled()) {
             m.renderAt(ctx, client);
-            int x = Math.round(m.x) - 1, y = Math.round(m.y) - 1;
-            int w = m.scaledWidth(client) + 2, h = m.scaledHeight(client) + 2;
-            Theme.outline(ctx, x, y, w, h, m == hover ? Theme.ACCENT_DEEP : 0x60FFFFFF);
-            if (m == hover) {
-                String tag = m.getName() + "  " + Math.round(m.scale * 100) + "%";
-                int ty = y > 12 ? y - 11 : y + h + 2;
-                ctx.drawText(textRenderer, tag, x, ty, Theme.ACCENT, true);
-            }
+            int x = Math.round(m.x) - 2, y = Math.round(m.y) - 2;
+            int w = m.scaledWidth(client) + 4, h = m.scaledHeight(client) + 4;
+            int color = m == hover ? Theme.ACCENT_DEEP : 0x36FFECF4;
+            Theme.roundedOutline(ctx, x, y, w, h, RADIUS, color);
+            if (m == hover) Theme.roundedOutline(ctx, x - 1, y - 1, w + 2, h + 2, RADIUS + 1, Theme.withAlpha(Theme.ACCENT_DEEP, 0.25f));
         }
 
-        String hint = "Drag to move  ·  Scroll to resize  ·  Right-click: background  ·  Esc to save";
-        int hw = Theme.width(hint) + 16;
-        int hx = (width - hw) / 2, hy = height - 26;
-        Theme.panel(ctx, hx, hy, hw, 16, 0xB0141015);
-        Theme.outline(ctx, hx, hy, hw, 16, Theme.GLASS_EDGE);
-        Theme.text(ctx, hint, hx + 8, hy + 4, Theme.MUTED, false);
+        if (hover != null) {
+            String tag = hover.getName() + "  " + Math.round(hover.scale * 100) + "%";
+            int tw = Theme.width(tag) + 12;
+            int ty = Math.round(hover.y) - 20;
+            if (ty < barY + barH + 4) ty = Math.round(hover.y) + hover.scaledHeight(client) + 4;
+            int tx = Math.round(hover.x);
+            Theme.pill(ctx, tx, ty, tw, 15, 0xE8141017);
+            Theme.roundedOutline(ctx, tx, ty, tw, 15, 7, Theme.withAlpha(Theme.ACCENT_DEEP, 0.55f));
+            Theme.text(ctx, tag, tx + 6, ty + (15 - Theme.line()) / 2, Theme.ACCENT_SOFT, false);
+        }
+
+        drawToolbar(ctx);
+        drawHint(ctx);
+    }
+
+    private void drawToolbar(DrawContext ctx) {
+        Theme.card(ctx, barX, barY, barW, barH, 7);
+        Theme.textStrong(ctx, "Edit HUD", barX + 14, barY + 8, Theme.INK);
+        Theme.caption(ctx, "Drag to move · scroll to resize · right-click for background", barX + 14, barY + 20, Theme.MUTED);
+    }
+
+    private void drawHint(DrawContext ctx) {
+        float fade = Math.min(1f, (System.currentTimeMillis() - openedAt) / 400f);
+        RenderSystem.setShaderColor(1f, 1f, 1f, fade);
+        String hint = "Esc to save and close";
+        int w = Theme.width(hint) + 18;
+        int x = (width - w) / 2, y = height - 24;
+        Theme.pill(ctx, x, y, w, 16, 0x99100C13);
+        Theme.roundedOutline(ctx, x, y, w, 16, 8, Theme.GLASS_EDGE);
+        Theme.text(ctx, hint, x + 9, y + (16 - Theme.line()) / 2, Theme.MUTED, false);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
     }
 
     @Override
@@ -128,6 +169,12 @@ public class HudEditorScreen extends Screen {
         m.y = cy - m.scaledHeight(client) / 2f;
         m.clampToScreen(client);
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_ESCAPE) { close(); return true; }
+        return super.keyPressed(key, scan, mods);
     }
 
     @Override

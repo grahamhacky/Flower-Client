@@ -7,6 +7,8 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import dev.flowerclient.gui.FlowerButton;
 import dev.flowerclient.module.SkyTime;
 import dev.flowerclient.render.FlowerLoading;
+import dev.flowerclient.render.Fonts;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.MessageScreen;
@@ -42,8 +44,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class FlowerClient implements ClientModInitializer {
+    public static final String MOD_ID = "flowerclient";
     public static final String NAME = "Flower Client";
-    public static final String VERSION = "1.0.0";
+    /** Read from fabric.mod.json so the HUD, config and installer can never disagree. */
+    public static final String VERSION = FabricLoader.getInstance().getModContainer(MOD_ID)
+            .map(c -> c.getMetadata().getVersion().getFriendlyString())
+            .orElse("dev");
     public static final Logger LOG = LoggerFactory.getLogger("FlowerClient");
 
     public static KeyBinding menuKey;
@@ -103,6 +109,7 @@ public final class FlowerClient implements ClientModInitializer {
                     .dimensions(6, 6, 70, 20).build());
         });
 
+        ClientLifecycleEvents.CLIENT_STARTED.register(c -> Fonts.init());
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> ConfigManager.save());
         LOG.info("{} {} loaded with {} modules", NAME, VERSION, ModuleManager.all().size());
     }

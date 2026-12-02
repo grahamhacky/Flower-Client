@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 
-const UA = 'RAMMENU/flower-client/1.0.0 (launcher)';
+const UA = `RAMMENU/flower-client/${require('../package.json').version} (launcher)`;
 
 async function getJson(url) {
   const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });

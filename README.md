@@ -10,19 +10,21 @@ A PvP client for Minecraft **1.21.1** in the spirit of Feather and Dawn. It has 
 ## Features
 
 **In game (press `Right Shift`)**
-- HUD mods: FPS, CPS (left | right), Keystrokes with CPS, Coordinates + biome, Armor Status, Potion Effects, Ping, Direction, Clock, Speed
+- HUD mods: FPS, CPS (left | right), Keystrokes with CPS, Coordinates + biome, Armor Status, Potion Effects, Ping, Direction, Clock, Speed, FPS Graph, Memory, Health + hunger, Server Info
+- A redesigned menu and HUD that match the launcher: real typefaces (Inter + Instrument Serif), rounded glass cards, hairline borders, smooth fades and switches
 - **Edit HUD**: drag elements anywhere, scroll over one to resize it (50–300%), right-click to toggle its background, and it snaps to the screen centre
 - Zoom: hold `C`, scroll to zoom further. It's smooth and leaves your hand alone, like OptiFine.
 - Toggle Sprint
-- A "✿ Flower" button on the title screen, and the window title becomes "Flower Client 1.21.1"
+- A "Flower Menu" button on the title screen, and the window title becomes "Flower Client 1.21.1"
 - Settings are saved to `config/flowerclient.json` (the launcher reads and writes the same file)
 
 **Launcher**
 - Microsoft account sign-in (via `msmc`). The token is encrypted with your OS keychain.
 - Downloads Eclipse Temurin Java 21 automatically, or you can point it at your own Java
 - Installs the latest stable Fabric loader for 1.21.1
-- Keeps Fabric API up to date from Modrinth, plus optional Sodium, Lithium, FerriteCore and Entity Culling (each download is checked against its SHA-1)
+- Keeps Fabric API up to date from Modrinth, plus optional Sodium, Lithium, FerriteCore, ImmediatelyFast, More Culling, BadOptimizations, Entity Culling, Krypton and Indium (each download is checked against its SHA-1, and they are fetched in parallel)
 - Never touches mods you add to the `mods` folder yourself
+- Self-updates: checks GitHub releases on start, shows download progress, and reports a failed or stalled download instead of hanging
 - Turn in-game modules on/off before you launch; settings for memory, resolution, game folder, Java and JVM args; a live game log
 - A 3D ASCII flower blooms on start, scatters into particles when you press Play, and grows back when the game closes
 
@@ -61,9 +63,13 @@ mod/
   src/main/java/dev/flowerclient/
     FlowerClient.java          entrypoint: keybinds, HUD render, title-screen button
     module/                    Module, HudModule, ModuleManager + impl/ (all mods)
-    gui/                       FlowerScreen (menu), HudEditorScreen, Theme
+    gui/                       FlowerScreen (menu), HudEditorScreen, FlowerTitleScreen, Theme (design system)
+    render/Fonts.java          loads the bundled Inter / Instrument Serif typefaces as TextRenderers
+    render/                    bloom, loading screen, wordmark, capes
     config/ConfigManager.java  JSON config shared with the launcher
     mixin/                     zoom FOV, zoom scroll, window title
+  src/main/resources/assets/flowerclient/font/
+    inter.ttf, inter-semibold.ttf, instrument-serif*.ttf, OFL.txt
 launcher/
   main.js / preload.js         window + secure IPC bridge
   src/                         auth, java, fabric, mods, game (launch), store, net
@@ -79,5 +85,6 @@ launcher/
 ## Notes
 
 - The mod is a cosmetic/QoL client like Feather and Lunar. It doesn't have any hacks, so it's safe on servers that allow PvP clients.
+- The UI fonts are bundled with the mod: Inter and Instrument Serif, both under the SIL Open Font License 1.1 (see `assets/flowerclient/font/OFL.txt`). If they ever fail to load, the interface falls back to Minecraft's own font instead of breaking.
 - Targets Minecraft 1.21.1 only. A different version means changing `mod/gradle.properties`, checking the mixin method signatures still match, and updating `MC_VERSION` in `launcher/src/game.js`.
 - Not code-signed, so Windows SmartScreen will warn the first time ("More info" → "Run anyway").

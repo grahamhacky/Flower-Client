@@ -12,7 +12,7 @@ const VERSIONS = [
   { id: '1.21.4', flower: false },
   { id: '1.21.3', flower: false },
   { id: '1.21.1', flower: true, recommended: true },
-  { id: '1.21', flower: true },
+  { id: '1.21', flower: false },
   { id: '1.20.6', flower: false },
   { id: '1.20.4', flower: false },
   { id: '1.20.1', flower: false },

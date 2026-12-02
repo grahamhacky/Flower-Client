@@ -3,6 +3,8 @@ package dev.flowerclient.gui;
 import dev.flowerclient.FlowerClient;
 import dev.flowerclient.render.FlowerArt;
 import dev.flowerclient.render.FlowerTextures;
+import dev.flowerclient.render.Fonts;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.util.Identifier;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.DrawContext;
@@ -15,10 +17,14 @@ import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 
-/** Flower's take on the main menu: panorama under a soft dark wash, wordmark, glass buttons and the pixel bloom. */
+/** Flower's take on the main menu: panorama under a soft dark wash, serif wordmark, glass buttons and the bloom. */
 public class FlowerTitleScreen extends Screen {
+    private static final int BH = 22;
+    private static final int GAP = 6;
+
     private static long firstShown = -1L;
     private long opened;
+    private int menuX, menuTop, menuW;
 
     public FlowerTitleScreen() { super(Text.translatable("narrator.screen.title")); }
 
@@ -28,26 +34,27 @@ public class FlowerTitleScreen extends Screen {
     protected void init() {
         opened = Util.getMeasuringTimeMs();
         if (firstShown < 0) firstShown = opened;
-        int x = Math.max(24, width / 14), bw = 164, bh = 20, gap = 5;
-        int top = height / 2 - 34;
-        int row = 0;
 
-        addDrawableChild(new FlowerButton(x, top, bw, bh, Text.translatable("menu.singleplayer"),
+        menuW = Math.min(196, width - 48);
+        menuX = Math.max(28, width / 12);
+        menuTop = height / 2 - 44;
+
+        addDrawableChild(new FlowerButton(menuX, menuTop, menuW, BH, Text.translatable("menu.singleplayer"),
                 b -> client.setScreen(new SelectWorldScreen(this)), FlowerButton.Style.PRIMARY));
-        addDrawableChild(new FlowerButton(x, top + (bh + gap) * ++row, bw, bh, Text.translatable("menu.multiplayer"),
+        addDrawableChild(new FlowerButton(menuX, menuTop + (BH + GAP), menuW, BH, Text.translatable("menu.multiplayer"),
                 b -> client.setScreen(new MultiplayerScreen(this))));
-        addDrawableChild(new FlowerButton(x, top + (bh + gap) * ++row, bw, bh, Text.translatable("menu.options"),
+        addDrawableChild(new FlowerButton(menuX, menuTop + (BH + GAP) * 2, menuW, BH, Text.translatable("menu.options"),
                 b -> client.setScreen(new OptionsScreen(this, client.options))));
-        addDrawableChild(new FlowerButton(x, top + (bh + gap) * ++row, bw, bh, Text.literal("✿ Flower Menu"),
+        addDrawableChild(new FlowerButton(menuX, menuTop + (BH + GAP) * 3, menuW, BH, Text.literal("Flower Menu"),
                 b -> client.setScreen(new FlowerScreen(this))));
-        // Language + Accessibility share a row with short labels so neither overflows its box.
-        int half = (bw - gap) / 2;
-        int rowY = top + (bh + gap) * ++row + 6;
-        addDrawableChild(new FlowerButton(x, rowY, half, bh, Text.literal("Language"),
+
+        int half = (menuW - GAP) / 2;
+        int rowY = menuTop + (BH + GAP) * 4;
+        addDrawableChild(new FlowerButton(menuX, rowY, half, BH, Text.literal("Language"),
                 b -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager())), FlowerButton.Style.CENTER));
-        addDrawableChild(new FlowerButton(x + half + gap, rowY, bw - half - gap, bh, Text.literal("Accessibility"),
+        addDrawableChild(new FlowerButton(menuX + half + GAP, rowY, menuW - half - GAP, BH, Text.literal("Accessibility"),
                 b -> client.setScreen(new AccessibilityOptionsScreen(this, client.options)), FlowerButton.Style.CENTER));
-        addDrawableChild(new FlowerButton(x, top + (bh + gap) * ++row + 12, bw, bh, Text.translatable("menu.quit"),
+        addDrawableChild(new FlowerButton(menuX, menuTop + (BH + GAP) * 5, menuW, BH, Text.translatable("menu.quit"),
                 b -> client.scheduleStop()));
     }
 
@@ -65,36 +72,42 @@ public class FlowerTitleScreen extends Screen {
         int strips = 48;
         for (int i = 0; i < strips; i++) {
             float k = i / (float) (strips - 1);
-            int a = Math.round(235 - 120 * k);
+            int a = Math.round(238 - 118 * k);
             int x1 = width * i / strips, x2 = width * (i + 1) / strips;
             ctx.fill(x1, 0, x2, height, a << 24 | 0x0B090C);
         }
-        ctx.fillGradient(0, height - 60, width, height, 0x000B090C, 0xC00B090C);
+        ctx.fillGradient(0, height - 64, width, height, 0x000B090C, 0xD00B090C);
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         long now = Util.getMeasuringTimeMs();
-        float fade = Math.min(1f, (now - opened) / 600f);
+        float fade = Math.min(1f, (now - opened) / 620f);
         for (var child : children()) if (child instanceof FlowerButton fb) fb.setAlpha(fade);
 
         super.render(ctx, mouseX, mouseY, delta);
-
-        int x = Math.max(24, width / 14);
-        int top = height / 2 - 34;
 
         // the bloom keeps growing from the first time the menu appeared, then idles
         float t = (now - firstShown) / 1000f;
         float r = Math.min(width, height) * 0.2f;
         FlowerArt.draw(ctx, width * 0.7f, height * 0.42f, r, r > 50 ? 2 : 1, t, Math.min(1f, t / 4.5f), fade);
 
-        FlowerTextures.wordmarkLeft(ctx, x - 3, top - 50, 150, fade);
+        TextRenderer wm = Fonts.wordmark();
+        int wx = menuX - 4;
+        int wy = menuTop - 82;
+        if (wm != null) {
+            Theme.textScaled(ctx, wm, "Flower", wx, wy, Theme.withAlpha(Theme.INK, fade), 0.92f);
+            Theme.caption(ctx, "client", wx + Math.round(Theme.widthWordmark("Flower") * 0.92f) + 8, wy + 26, Theme.withAlpha(Theme.PETAL, fade));
+        } else {
+            FlowerTextures.wordmarkLeft(ctx, wx, wy + 16, 150, fade);
+        }
+
         String chips = SharedConstants.getGameVersion().getName() + "  ·  Fabric  ·  PvP";
-        ctx.drawText(textRenderer, Theme.mono(chips), x, top - 14, Theme.withAlpha(Theme.MUTED, fade), false);
+        Theme.caption(ctx, chips, menuX, menuTop - 18, Theme.withAlpha(Theme.INK_2, fade));
 
         String left = FlowerClient.NAME + " " + FlowerClient.VERSION;
-        ctx.drawText(textRenderer, Theme.mono(left), 6, height - 12, Theme.withAlpha(0xFF6E646A, fade), false);
+        Theme.caption(ctx, left, 8, height - 14, Theme.withAlpha(Theme.MUTED, fade));
         String right = "Copyright Mojang AB. Do not distribute!";
-        ctx.drawText(textRenderer, Theme.mono(right), width - textRenderer.getWidth(Theme.mono(right)) - 6, height - 12, Theme.withAlpha(0xFF6E646A, fade), false);
+        Theme.caption(ctx, right, width - Theme.captionWidth(right) - 8, height - 14, Theme.withAlpha(Theme.MUTED, fade));
     }
 }

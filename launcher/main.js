@@ -11,10 +11,12 @@ const presets = require('./src/presets');
 const skins = require('./src/skins');
 const jvm = require('./src/jvm');
 const hwinfo = require('./src/hwinfo');
+const updater = require('./src/updater');
 let autoUpdater = null;
 try { autoUpdater = require('electron-updater').autoUpdater; } catch { /* dev without the dep */ }
 
 let win;
+let updates = null;
 
 const AUTH_ERRORS = {
   'error.gui.closed': 'Sign-in window was closed.',
@@ -46,7 +48,18 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-  win.once('ready-to-show', () => { win.show(); setTimeout(initUpdater, 2500); });
+  win.once('ready-to-show', () => {
+    win.show();
+    setTimeout(() => {
+      updates = updater.createUpdater({
+        send,
+        isPackaged: app.isPackaged,
+        updater: autoUpdater,
+        log: (m) => send('game:log', '[update] ' + m),
+      });
+      updates.init();
+    }, 2500);
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -143,17 +156,14 @@ handle('game:launch', () => game.launch((type, payload) => {
   send('game:' + type, payload);
 }));
 
-function initUpdater() {
-  if (!autoUpdater || !app.isPackaged) return;
-  autoUpdater.autoDownload = false;
-  autoUpdater.on('update-available', (info) => send('update:available', { version: info.version }));
-  autoUpdater.on('download-progress', (p) => send('update:progress', { percent: Math.round(p.percent || 0) }));
-  autoUpdater.on('update-downloaded', (info) => send('update:ready', { version: info.version }));
-  autoUpdater.on('error', (e) => send('update:error', String((e && e.message) || e)));
-  autoUpdater.checkForUpdates().catch(() => {});
-}
-handle('update:download', () => { if (autoUpdater) autoUpdater.downloadUpdate(); return true; });
-handle('update:install', () => { if (autoUpdater) autoUpdater.quitAndInstall(); return true; });
+const updaterOrThrow = () => {
+  if (!updates) throw new Error('The updater is still starting up. Try again in a moment.');
+  return updates;
+};
+handle('update:check', () => updaterOrThrow().check());
+handle('update:state', () => updaterOrThrow().snapshot());
+handle('update:download', () => updaterOrThrow().download());
+handle('update:install', () => updaterOrThrow().install());
 
 ipcMain.on('window:minimize', () => win && win.minimize());
 ipcMain.on('window:maximize', () => win && (win.isMaximized() ? win.unmaximize() : win.maximize()));

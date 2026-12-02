@@ -8,35 +8,39 @@ const path = require('path');
  * levers here — render/simulation distance, max FPS, graphics mode, entity
  * distance — so these make a real difference.
  */
+/** Every toggle the launcher owns, so applying a preset always sets the full picture. */
+const PERF_KEYS = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling', 'badoptimizations', 'entityculling', 'krypton', 'indium'];
+const perf = (...on) => Object.fromEntries(PERF_KEYS.map((k) => [k, on.includes(k)]));
+
 const PRESETS = {
   potato: {
     name: 'Potato',
     desc: 'Every last frame on weak PCs',
-    perf: { sodium: true, lithium: true, 'ferrite-core': true, entityculling: true },
+    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling', 'badoptimizations', 'entityculling'),
     options: {
       renderDistance: 5, simulationDistance: 5, maxFps: 260, graphicsMode: 0,
       particles: 2, entityShadows: false, mipmapLevels: 0, biomeBlendRadius: 0,
-      entityDistanceScaling: 0.5, ao: false, renderClouds: false,
+      entityDistanceScaling: 0.5, ao: false, renderClouds: false, enableVsync: false,
     },
   },
   balanced: {
     name: 'Balanced',
     desc: 'Smooth frames, still looks good',
-    perf: { sodium: true, lithium: true, 'ferrite-core': true, entityculling: true },
+    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling', 'badoptimizations'),
     options: {
       renderDistance: 10, simulationDistance: 10, maxFps: 260, graphicsMode: 1,
       particles: 1, entityShadows: true, mipmapLevels: 4, biomeBlendRadius: 2,
-      entityDistanceScaling: 1.0, ao: true, renderClouds: true,
+      entityDistanceScaling: 1.0, ao: true, renderClouds: true, enableVsync: false,
     },
   },
   quality: {
     name: 'Quality',
     desc: 'Best visuals, strong rig',
-    perf: { sodium: true, lithium: true, 'ferrite-core': true, entityculling: false },
+    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling'),
     options: {
       renderDistance: 16, simulationDistance: 12, maxFps: 260, graphicsMode: 2,
       particles: 0, entityShadows: true, mipmapLevels: 4, biomeBlendRadius: 5,
-      entityDistanceScaling: 1.0, ao: true, renderClouds: true,
+      entityDistanceScaling: 1.0, ao: true, renderClouds: true, enableVsync: false,
     },
   },
 };
