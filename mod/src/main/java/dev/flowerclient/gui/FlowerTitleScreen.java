@@ -92,14 +92,21 @@ public class FlowerTitleScreen extends Screen {
         float r = Math.min(width, height) * 0.2f;
         FlowerArt.draw(ctx, width * 0.7f, height * 0.42f, r, r > 50 ? 2 : 1, t, Math.min(1f, t / 4.5f), fade);
 
-        TextRenderer wm = Fonts.wordmark();
+        // Lockup: serif wordmark with a small-caps "client" sitting on its baseline. Only use the
+        // typeface when it actually loaded - otherwise fall back to the designed bitmap wordmark,
+        // because 9px pixel glyphs stretched to display size do not read as a logo.
         int wx = menuX - 4;
-        int wy = menuTop - 82;
-        if (wm != null) {
-            Theme.textScaled(ctx, wm, "Flower", wx, wy, Theme.withAlpha(Theme.INK, fade), 0.92f);
-            Theme.caption(ctx, "client", wx + Math.round(Theme.widthWordmark("Flower") * 0.92f) + 8, wy + 26, Theme.withAlpha(Theme.PETAL, fade));
+        int wy = menuTop - 84;
+        if (Fonts.hasWordmark()) {
+            TextRenderer wm = Fonts.wordmark();
+            float scale = 0.92f;
+            int wmHeight = Math.round(wm.fontHeight * scale);
+            Theme.textScaled(ctx, wm, "Flower", wx, wy, Theme.withAlpha(Theme.INK, fade), scale);
+            int capX = wx + Math.round(Theme.widthWordmark("Flower") * scale) + 9;
+            int capY = wy + wmHeight - Math.round(Theme.line() * 0.78f) - 4;
+            Theme.caption(ctx, "client", capX, capY, Theme.withAlpha(Theme.PETAL, fade));
         } else {
-            FlowerTextures.wordmarkLeft(ctx, wx, wy + 16, 150, fade);
+            FlowerTextures.wordmarkLeft(ctx, menuX, wy + 20, 148, fade);
         }
 
         String chips = SharedConstants.getGameVersion().getName() + "  ·  Fabric  ·  PvP";

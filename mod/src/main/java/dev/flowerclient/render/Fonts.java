@@ -50,18 +50,20 @@ public final class Fonts {
     private static boolean ready;
     private static boolean loading;
     private static int attempts;
-    private static final int MAX_ATTEMPTS = 4;
+    private static final int MAX_ATTEMPTS = 3;
 
     private Fonts() {}
 
-    /** Called once the client has finished starting so the first menu doesn't hitch. */
+    /** Called once the client has finished starting. Loading waits for a real frame (see below). */
     public static void init() {
         ready = true;
-        ensure();
     }
 
-    /** Retries a failed load on later ticks, then gives up and stays on the vanilla font. */
-    public static void tick() {
+    /**
+     * Loads the typefaces from inside an actual render pass, which is the only place where the
+     * probe draw has a bound framebuffer and program. Called from the screen and HUD render hooks.
+     */
+    public static void ensureInFrame() {
         if (ready && body == null && attempts < MAX_ATTEMPTS) ensure();
     }
 
@@ -72,6 +74,9 @@ public final class Fonts {
 
     /** True once the bundled typefaces are in use. */
     public static boolean loaded() { return body != null; }
+
+    /** True when the display face is available, so the serif wordmark can be drawn as text. */
+    public static boolean hasWordmark() { return ready && wordmark != null; }
 
     /** Whether the typefaces are loaded, without trying to load them (splash-safe). */
     public static boolean isLoaded() { return body != null; }

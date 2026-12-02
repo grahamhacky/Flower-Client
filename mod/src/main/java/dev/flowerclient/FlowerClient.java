@@ -84,11 +84,11 @@ public final class FlowerClient implements ClientModInitializer {
             while (hudEditorKey.wasPressed()) client.setScreen(new HudEditorScreen(client.currentScreen));
             for (Module m : ModuleManager.all()) m.tick(client);
             CapeManager.maybeFetch();
-            Fonts.tick();
         });
 
         HudRenderCallback.EVENT.register((ctx, tickCounter) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
+            Fonts.ensureInFrame();
             ModuleManager.CPS.sample(mc);
             if (mc.options.hudHidden || mc.currentScreen instanceof HudEditorScreen) return;
             for (HudModule m : ModuleManager.hud()) {
@@ -97,6 +97,8 @@ public final class FlowerClient implements ClientModInitializer {
         });
 
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            // Fonts need a real render pass, so the first screen frame loads them.
+            ScreenEvents.beforeRender(screen).register((s, ctx, mx, my, delta) -> Fonts.ensureInFrame());
             if (screen instanceof GameMenuScreen) addPauseButtons(client, screen);
             if (isLoadingScreen(screen)) {
                 LOADING_SINCE.putIfAbsent(screen, Util.getMeasuringTimeMs());
