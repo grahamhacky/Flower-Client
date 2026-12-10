@@ -32,7 +32,15 @@ const isFlowerNative = (id) => {
   const v = VERSIONS.find((x) => x.id === id);
   return !!(v && v.flower);
 };
+/**
+ * 1.20+ ships the --quickPlayMultiplayer direct-connect flag; the older
+ * --server/--port pair was removed in 1.20. Decides which to pass at launch.
+ */
+const supportsQuickPlay = (id) => {
+  const [maj, min] = String(id).split('.').map((n) => parseInt(n, 10) || 0);
+  return maj > 1 || (maj === 1 && min >= 20);
+};
 /** Public list for the renderer, newest first, each { id, flower, recommended? }. */
 const list = () => VERSIONS.map((v) => ({ id: v.id, flower: !!v.flower, recommended: !!v.recommended }));
 
-module.exports = { VERSIONS, DEFAULT, ids, has, resolve, isFlowerNative, list };
+module.exports = { VERSIONS, DEFAULT, ids, has, resolve, isFlowerNative, supportsQuickPlay, list };

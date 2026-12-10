@@ -15,6 +15,31 @@ let running = null;
 /** Weighted stages so the progress bar moves smoothly across the whole launch. */
 const STAGES = { auth: [0, 0.04], java: [0.04, 0.2], fabric: [0.2, 0.24], mods: [0.24, 0.36], game: [0.36, 1] };
 
+/** Split a stored "host" / "host:port" address into { host, port }. Null if unusable. */
+function parseServer(addr) {
+  const v = String(addr || '').trim();
+  if (!v) return null;
+  const m = v.match(/^(\[[0-9a-fA-F:]+\]|[^:]+):(\d{1,5})$/);
+  let host = v, port = 25565;
+  if (m) { host = m[1]; port = Number(m[2]); }
+  host = host.replace(/^\[|\]$/g, '').trim();
+  if (!host || port < 1 || port > 65535) return null;
+  return { host, port };
+}
+
+/**
+ * Game-side args that make Minecraft connect to a self-hosted server on launch.
+ * Modern versions (1.20+) use --quickPlayMultiplayer; older ones use --server/--port.
+ */
+function serverLaunchArgs(s, mcVersion) {
+  if (!s.joinOnLaunch) return { args: [], target: '' };
+  const sv = parseServer(s.server);
+  if (!sv) return { args: [], target: '' };
+  const target = sv.port === 25565 ? sv.host : `${sv.host}:${sv.port}`;
+  if (versions.supportsQuickPlay(mcVersion)) return { args: ['--quickPlayMultiplayer', target], target };
+  return { args: ['--server', sv.host, '--port', String(sv.port)], target };
+}
+
 async function launch(emit) {
   if (running) throw new Error('Minecraft is already running.');
   const s = store.load();
@@ -61,6 +86,8 @@ async function launch(emit) {
 
   progress('game', 0, 'Preparing Minecraft ' + mcVersion);
   const mem = jvm.effective(s, jvm.totalMb());
+  const server = serverLaunchArgs(s, mcVersion);
+  if (server.target) emit('log', `[flower] Joining server on launch: ${server.target}`);
   const proc = await launcher.launch({
     authorization,
     root: s.gameDir,
@@ -68,6 +95,7 @@ async function launch(emit) {
     memory: { max: `${mem.ramMb}M`, min: `${Math.min(1024, mem.ramMb)}M` },
     javaPath,
     customArgs: String(mem.jvmArgs || '').split(/\s+/).filter(Boolean),
+    customLaunchArgs: server.args,
     window: s.fullscreen ? { fullscreen: true } : { width: s.width, height: s.height },
     overrides: { maxSockets: 8, detached: false },
   });

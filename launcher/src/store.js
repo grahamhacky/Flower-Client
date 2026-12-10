@@ -28,7 +28,27 @@ const DEFAULTS = {
   autoJvm: true,
   bloomTheme: 'auto',
   jvmArgs: '-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200',
+  server: '',          // self-hosted server address: "host" or "host:port"
+  joinOnLaunch: false, // connect straight to `server` when the game opens
 };
+
+/**
+ * Normalise a server address a user typed: drop any scheme/path, keep host[:port],
+ * validate the port. Returns '' for anything unusable so a bad value can't break launch.
+ */
+function cleanServer(input) {
+  let v = String(input == null ? '' : input).trim();
+  if (!v) return '';
+  v = v.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/\/.*$/, '').replace(/\s+/g, '');
+  if (!v) return '';
+  const m = v.match(/^(\[[0-9a-f:]+\]|[^:]+):(\d{1,5})$/i);
+  if (m) {
+    const port = Number(m[2]);
+    if (port < 1 || port > 65535) return m[1];
+    return port === 25565 ? m[1] : `${m[1]}:${port}`;
+  }
+  return v;
+}
 
 const file = () => path.join(app.getPath('userData'), 'settings.json');
 const tokenFile = () => path.join(app.getPath('userData'), 'account.bin');
@@ -54,6 +74,8 @@ function save(patch) {
   next.ramMb = Math.max(1024, Math.min(32768, Number(next.ramMb) || DEFAULTS.ramMb));
   next.width = Math.max(640, Number(next.width) || 1280);
   next.height = Math.max(480, Number(next.height) || 720);
+  next.server = cleanServer(next.server);
+  next.joinOnLaunch = !!next.joinOnLaunch && !!next.server;
   if (!next.gameDir) next.gameDir = DEFAULTS.gameDir;
   cache = next;
   fs.mkdirSync(path.dirname(file()), { recursive: true });

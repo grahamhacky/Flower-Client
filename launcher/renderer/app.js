@@ -77,7 +77,11 @@ function renderPlay() {
   btn.classList.toggle('signin', !state.account && !state.busy);
   btn.disabled = state.busy;
   btn.querySelector('.play-label').textContent = state.busy ? 'Launching' : state.account ? 'Play' : 'Sign in';
-  btn.querySelector('.play-sub').textContent = state.account || state.busy ? `${state.info ? state.info.mc : '1.21.1'} · Fabric` : 'Microsoft';
+  const mc = state.info ? state.info.mc : '1.21.1';
+  const joining = state.settings && state.settings.joinOnLaunch && state.settings.server;
+  btn.querySelector('.play-sub').textContent = state.account || state.busy
+    ? (joining ? `→ ${state.settings.server}` : `${mc} · Fabric`)
+    : 'Microsoft';
 }
 
 function setStatus(text, pct) {
@@ -468,6 +472,9 @@ function renderSettings() {
   $('#javaPath').value = s.javaPath || '';
   $('#jvmArgs').value = auto ? rec.jvmArgs : (s.jvmArgs || '');
   $('#closeOnLaunch').checked = !!s.closeOnLaunch;
+  $('#server').value = s.server || '';
+  $('#joinOnLaunch').checked = !!s.joinOnLaunch;
+  $('#joinOnLaunch').disabled = !s.server;
   renderThemes();
   renderIntegrations();
 }
@@ -537,6 +544,19 @@ $('#height').addEventListener('change', (e) => save({ height: Number(e.target.va
 $('#fullscreen').addEventListener('change', (e) => save({ fullscreen: e.target.checked }));
 $('#jvmArgs').addEventListener('change', (e) => save({ jvmArgs: e.target.value.trim(), autoJvm: false }).then(renderSettings));
 $('#closeOnLaunch').addEventListener('change', (e) => save({ closeOnLaunch: e.target.checked }));
+$('#server').addEventListener('change', async (e) => {
+  const had = state.settings.joinOnLaunch;
+  await save({ server: e.target.value });
+  // a cleared address can't be joined; keep the toggle honest
+  if (had && !state.settings.server) toast('Server address cleared — join on launch turned off.', 'info');
+  renderSettings();
+  renderPlay();
+});
+$('#joinOnLaunch').addEventListener('change', async (e) => {
+  if (e.target.checked && !state.settings.server) { e.target.checked = false; toast('Enter a server address first.', 'info'); return; }
+  await save({ joinOnLaunch: e.target.checked });
+  renderPlay();
+});
 $('#browse-dir').addEventListener('click', async () => {
   const dir = await api.settings.pickFolder();
   if (dir) { await save({ gameDir: dir }); renderSettings(); state.modules = await api.modules.get(); renderMods(); }
