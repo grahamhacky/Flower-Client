@@ -28,8 +28,26 @@ const DEFAULTS = {
   autoJvm: true,
   bloomTheme: 'auto',
   jvmArgs: '-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200',
-  server: '',          // self-hosted server address: "host" or "host:port"
+  server: '',          // address to connect to: "host" or "host:port"
   joinOnLaunch: false, // connect straight to `server` when the game opens
+  // Config for a Minecraft server the user hosts from the launcher.
+  serverConfig: {
+    type: 'vanilla',   // 'vanilla' | 'fabric'
+    mcVersion: versions.DEFAULT,
+    ramMb: 2048,
+    port: 25565,
+    motd: 'A Flower-hosted server',
+    gamemode: 'survival',
+    difficulty: 'normal',
+    maxPlayers: 10,
+    onlineMode: true,
+    pvp: true,
+    whitelist: false,
+    seed: '',
+    levelName: 'world',
+    dir: '',
+    eulaAccepted: false,
+  },
 };
 
 /**
@@ -59,7 +77,7 @@ function load() {
   if (cache) return cache;
   try {
     const raw = JSON.parse(fs.readFileSync(file(), 'utf8'));
-    cache = { ...DEFAULTS, ...raw, performanceMods: { ...DEFAULTS.performanceMods, ...(raw.performanceMods || {}) } };
+    cache = { ...DEFAULTS, ...raw, performanceMods: { ...DEFAULTS.performanceMods, ...(raw.performanceMods || {}) }, serverConfig: { ...DEFAULTS.serverConfig, ...(raw.serverConfig || {}) } };
   } catch {
     cache = { ...DEFAULTS };
   }
@@ -70,6 +88,20 @@ function load() {
 function save(patch) {
   const next = { ...load(), ...patch };
   if (patch.performanceMods) next.performanceMods = { ...load().performanceMods, ...patch.performanceMods };
+  if (patch.serverConfig) {
+    const sc = { ...load().serverConfig, ...patch.serverConfig };
+    sc.type = sc.type === 'fabric' ? 'fabric' : 'vanilla';
+    sc.mcVersion = versions.resolve(sc.mcVersion);
+    sc.ramMb = Math.max(1024, Math.min(32768, Number(sc.ramMb) || 2048));
+    sc.port = Math.max(1, Math.min(65535, Number(sc.port) || 25565));
+    sc.maxPlayers = Math.max(1, Math.min(1000, Number(sc.maxPlayers) || 10));
+    sc.onlineMode = !!sc.onlineMode;
+    sc.pvp = !!sc.pvp;
+    sc.whitelist = !!sc.whitelist;
+    sc.eulaAccepted = !!sc.eulaAccepted;
+    sc.motd = String(sc.motd || '').slice(0, 120);
+    next.serverConfig = sc;
+  }
   next.mcVersion = versions.resolve(next.mcVersion);
   next.ramMb = Math.max(1024, Math.min(32768, Number(next.ramMb) || DEFAULTS.ramMb));
   next.width = Math.max(640, Number(next.width) || 1280);

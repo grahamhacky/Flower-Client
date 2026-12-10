@@ -8,6 +8,7 @@ const mods = require('./src/mods');
 const modrinth = require('./src/modrinth');
 const versions = require('./src/versions');
 const presets = require('./src/presets');
+const mcserver = require('./src/server');
 const skins = require('./src/skins');
 const jvm = require('./src/jvm');
 const hwinfo = require('./src/hwinfo');
@@ -156,6 +157,22 @@ handle('game:launch', () => game.launch((type, payload) => {
   send('game:' + type, payload);
 }));
 
+/* ----------------------------- hosted server ---------------------------- */
+const emitServer = (type, payload) => send('server:' + type, payload);
+handle('server:status', () => mcserver.status());
+handle('server:config', (patch) => { store.save({ serverConfig: patch || {} }); return mcserver.status(); });
+handle('server:start', () => mcserver.start(emitServer));
+handle('server:stop', () => mcserver.stop());
+handle('server:command', (cmd) => mcserver.command(cmd));
+handle('server:localIp', () => mcserver.localIp());
+handle('server:openFolder', async () => { await require('fs').promises.mkdir(mcserver.dir(), { recursive: true }); return shell.openPath(mcserver.dir()); });
+handle('server:pickFolder', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  store.save({ serverConfig: { dir: r.filePaths[0] } });
+  return r.filePaths[0];
+});
+
 const updaterOrThrow = () => {
   if (!updates) throw new Error('The updater is still starting up. Try again in a moment.');
   return updates;
@@ -173,5 +190,6 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(createWindow);
+  app.on('before-quit', () => { if (mcserver.isRunning()) mcserver.stop(); });
   app.on('window-all-closed', () => { if (!game.isRunning() || process.platform !== 'darwin') app.quit(); });
 }

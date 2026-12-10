@@ -37,6 +37,9 @@
     <button class="nav" data-page="browse" title="Browse Modrinth">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Modrinth</span>
     </button>
+    <button class="nav" data-page="server" title="Host a server">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6" rx="2"/><rect x="3.5" y="14" width="17" height="6" rx="2"/><circle cx="7" cy="7" r="1"/><circle cx="7" cy="17" r="1"/></svg><span>Server</span>
+    </button>
     <button class="nav" data-page="settings" title="Settings">
       <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span>
     </button>
@@ -126,6 +129,80 @@
     </section>
 
     <!-- SETTINGS -->
+    <section class="page" id="page-server">
+      <div class="page-head row">
+        <div><h2>Host a server</h2><p>Create and run a Minecraft server on this PC. Friends on your network can join right away.</p></div>
+        <div class="actions"><span class="srv-state mono" id="srv-state">Stopped</span></div>
+      </div>
+
+      <div class="srv-grid">
+        <form class="srv-config" id="srv-config" autocomplete="off">
+          <div class="srv-row">
+            <label class="srv-f"><span>Type</span>
+              <select id="srv-type" class="mono">
+                <option value="vanilla">Vanilla</option>
+                <option value="fabric">Fabric (mods)</option>
+              </select>
+            </label>
+            <label class="srv-f"><span>Version</span>
+              <select id="srv-version" class="mono"></select>
+            </label>
+          </div>
+          <div class="srv-row">
+            <label class="srv-f"><span>Port</span>
+              <input type="number" id="srv-port" class="mono" min="1" max="65535" />
+            </label>
+            <label class="srv-f"><span>Max players</span>
+              <input type="number" id="srv-maxplayers" class="mono" min="1" max="1000" />
+            </label>
+            <label class="srv-f"><span>Memory</span>
+              <div class="srv-ram"><input type="range" id="srv-ram" min="1024" max="16384" step="512" /><output class="mono" id="srv-ram-out"></output></div>
+            </label>
+          </div>
+          <div class="srv-row">
+            <label class="srv-f"><span>Gamemode</span>
+              <select id="srv-gamemode" class="mono"><option>survival</option><option>creative</option><option>adventure</option><option>spectator</option></select>
+            </label>
+            <label class="srv-f"><span>Difficulty</span>
+              <select id="srv-difficulty" class="mono"><option>peaceful</option><option>easy</option><option>normal</option><option>hard</option></select>
+            </label>
+          </div>
+          <label class="srv-f full"><span>MOTD (server title)</span>
+            <input type="text" id="srv-motd" class="mono" maxlength="120" />
+          </label>
+          <label class="srv-f full"><span>World seed <em>(optional — blank for random)</em></span>
+            <input type="text" id="srv-seed" class="mono" spellcheck="false" placeholder="leave blank for a random world" />
+          </label>
+          <div class="srv-toggles">
+            <label class="check"><input type="checkbox" id="srv-pvp" /><span></span>PvP</label>
+            <label class="check"><input type="checkbox" id="srv-online" /><span></span>Online mode (premium accounts)</label>
+            <label class="check"><input type="checkbox" id="srv-whitelist" /><span></span>Whitelist</label>
+          </div>
+          <div class="field" style="border:0;padding:0;margin-top:4px">
+            <div class="control path">
+              <input type="text" id="srv-dir" class="mono" readonly />
+              <button type="button" class="ghost" id="srv-browse">Folder</button>
+              <button type="button" class="ghost" id="srv-open">Open</button>
+            </div>
+          </div>
+          <label class="check srv-eula"><input type="checkbox" id="srv-eula" /><span></span>I agree to the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">Minecraft EULA</a></label>
+          <div class="srv-actions">
+            <button type="button" class="play srv-go" id="srv-toggle"><span class="play-label">Start server</span></button>
+            <div class="status srv-status"><div class="bar"><i id="srv-bar"></i></div><p class="mono" id="srv-status-text">Ready</p></div>
+          </div>
+        </form>
+
+        <div class="srv-console-wrap">
+          <div class="srv-conn mono" id="srv-conn">Start the server to get your connection address.</div>
+          <pre class="log mono srv-console" id="srv-console"></pre>
+          <form class="srv-cmd" id="srv-cmd-form">
+            <input type="text" id="srv-cmd" class="mono" placeholder="Type a command (e.g. say hi, op &lt;name&gt;, weather clear) and press Enter" spellcheck="false" autocomplete="off" disabled />
+            <button type="submit" class="ghost" id="srv-send" disabled>Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <section class="page" id="page-settings">
       <div class="page-head">
         <h2>Settings</h2>
@@ -156,7 +233,7 @@
           </div>
         </div>
         <div class="field">
-          <div class="label"><b>Self-hosted server</b><span>Join your own server the instant the game opens. Enter an address like <kbd>play.example.net</kbd> or <kbd>192.168.1.20:25565</kbd> (port optional).</span></div>
+          <div class="label"><b>Join a server on launch</b><span>Connect straight to a server the instant the game opens. Enter an address like <kbd>play.example.net</kbd> or <kbd>192.168.1.20:25565</kbd>. To run your own, use the <b>Server</b> tab.</span></div>
           <div class="control path">
             <input type="text" id="server" class="mono" placeholder="server address or IP" spellcheck="false" autocomplete="off" />
             <label class="check"><input type="checkbox" id="joinOnLaunch" /><span></span>Join on launch</label>

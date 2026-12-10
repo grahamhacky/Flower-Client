@@ -9,7 +9,7 @@ const state = { settings: null, account: null, modules: [], perf: {}, info: null
 const bloom = new window.FlowerBloom($('#bloom'));
 
 /* ---------------- placement of the flower per page ---------------- */
-const ANCHORS = { browse: [0.66, 0.4, 0.26], home: [0.7, 0.42, 0.22], mods: [0.66, 0.4, 0.26], settings: [0.66, 0.4, 0.26], log: [0.7, 0.4, 0.24] };
+const ANCHORS = { browse: [0.66, 0.4, 0.26], home: [0.7, 0.42, 0.22], mods: [0.66, 0.4, 0.26], server: [0.78, 0.38, 0.2], settings: [0.66, 0.4, 0.26], log: [0.7, 0.4, 0.24] };
 function placeFlower(page, dur) {
   const [x, y, s] = ANCHORS[page] || ANCHORS.home;
   bloom.moveTo(x, y, s, dur);
@@ -581,6 +581,147 @@ $('#discord-help').addEventListener('click', () => {
   toast('Create an application, copy its Application ID here, and upload a square icon named "flower" under Rich Presence > Art Assets.', 'info', 9000);
 });
 
+/* ---------------- host a server ---------------- */
+const SRV_STATE_LABEL = { stopped: 'Stopped', installing: 'Downloading…', starting: 'Starting…', running: 'Running', stopping: 'Stopping…' };
+const srvConsole = $('#srv-console');
+let srvConsoleLines = 0;
+let srvStatus = { state: 'stopped' };
+
+function srvLog(line) {
+  if (!srvConsole) return;
+  const atBottom = srvConsole.scrollTop + srvConsole.clientHeight >= srvConsole.scrollHeight - 30;
+  const span = document.createElement('span');
+  if (/\b(WARN|warn)\b|\[warn\]/.test(line)) span.className = 'warn';
+  if (/\b(ERROR|FATAL|Exception)\b|\[error\]/.test(line)) span.className = 'err';
+  span.textContent = line + '\n';
+  srvConsole.appendChild(span);
+  if (++srvConsoleLines > 4000) { srvConsole.firstChild.remove(); srvConsoleLines--; }
+  if (atBottom) srvConsole.scrollTop = srvConsole.scrollHeight;
+}
+
+function srvSetState(st) {
+  srvStatus.state = st;
+  const running = st === 'running';
+  const busy = st === 'installing' || st === 'starting' || st === 'stopping';
+  const badge = $('#srv-state');
+  badge.textContent = SRV_STATE_LABEL[st] || st;
+  badge.className = 'srv-state mono' + (running ? ' running' : busy ? ' ' + st : '');
+  const toggle = $('#srv-toggle');
+  toggle.classList.toggle('running', running);
+  toggle.disabled = busy;
+  toggle.querySelector('.play-label').textContent = running ? 'Stop server' : busy ? SRV_STATE_LABEL[st] : 'Start server';
+  $('#srv-status-text').textContent = running ? 'Server is up' : busy ? SRV_STATE_LABEL[st] : 'Ready';
+  if (!busy && st !== 'installing') $('#srv-bar').style.width = running ? '100%' : '0%';
+  const cmd = $('#srv-cmd'), send = $('#srv-send');
+  cmd.disabled = !running; send.disabled = !running;
+  // lock config while the server is up so changes don't fight the live process
+  $('#srv-config').querySelectorAll('select, input, #srv-browse').forEach((el) => {
+    if (el.id === 'srv-cmd' || el.id === 'srv-send') return;
+    el.disabled = running || busy;
+  });
+  renderConn();
+}
+
+async function renderConn() {
+  const conn = $('#srv-conn');
+  if (!conn) return;
+  const c = state.settings.serverConfig || {};
+  const port = c.port || 25565;
+  if (srvStatus.state === 'running') {
+    let ip = '127.0.0.1';
+    try { ip = await api.server.localIp(); } catch { /* ignore */ }
+    const addr = port === 25565 ? ip : `${ip}:${port}`;
+    const players = (srvStatus.players && srvStatus.players.length) ? ` · ${srvStatus.players.length} online` : '';
+    conn.innerHTML = `On this PC: <b>localhost</b>. Friends on your Wi-Fi/LAN: <b>${esc(addr)}</b>${players}.<br>Playing with people elsewhere? Forward port <b>${port}</b> on your router, or use a tunnel like playit.gg.`;
+  } else {
+    conn.textContent = 'Start the server to get your connection address.';
+  }
+}
+
+function initServer() {
+  const c = state.settings.serverConfig || {};
+  // version list mirrors the client's installable versions
+  const vsel = $('#srv-version');
+  if (state.versions) vsel.innerHTML = state.versions.map((v) => `<option value="${v.id}">${v.id}${v.recommended ? ' · recommended' : ''}</option>`).join('');
+  $('#srv-type').value = c.type || 'vanilla';
+  vsel.value = c.mcVersion || (state.info && state.info.mc) || '1.21.1';
+  $('#srv-port').value = c.port || 25565;
+  $('#srv-maxplayers').value = c.maxPlayers || 10;
+  $('#srv-gamemode').value = c.gamemode || 'survival';
+  $('#srv-difficulty').value = c.difficulty || 'normal';
+  $('#srv-motd').value = c.motd || '';
+  $('#srv-seed').value = c.seed || '';
+  $('#srv-pvp').checked = c.pvp !== false;
+  $('#srv-online').checked = c.onlineMode !== false;
+  $('#srv-whitelist').checked = !!c.whitelist;
+  $('#srv-eula').checked = !!c.eulaAccepted;
+  $('#srv-dir').value = c.dir || '(default launcher folder)';
+  const ram = $('#srv-ram');
+  ram.value = c.ramMb || 2048;
+  const ramFill = () => {
+    ram.style.setProperty('--fill', ((ram.value - ram.min) / (ram.max - ram.min)) * 100 + '%');
+    $('#srv-ram-out').textContent = fmtGb(Number(ram.value));
+  };
+  ramFill();
+  ram.oninput = ramFill;
+
+  // persist config on change
+  const bind = (id, key, get) => $(id).addEventListener('change', (e) => saveServer({ [key]: get ? get(e.target) : e.target.value }));
+  bind('#srv-type', 'type');
+  bind('#srv-version', 'mcVersion');
+  bind('#srv-port', 'port', (t) => Number(t.value));
+  bind('#srv-maxplayers', 'maxPlayers', (t) => Number(t.value));
+  bind('#srv-gamemode', 'gamemode');
+  bind('#srv-difficulty', 'difficulty');
+  bind('#srv-motd', 'motd');
+  bind('#srv-seed', 'seed');
+  bind('#srv-pvp', 'pvp', (t) => t.checked);
+  bind('#srv-online', 'onlineMode', (t) => t.checked);
+  bind('#srv-whitelist', 'whitelist', (t) => t.checked);
+  bind('#srv-eula', 'eulaAccepted', (t) => t.checked);
+  $('#srv-ram').addEventListener('change', (e) => saveServer({ ramMb: Number(e.target.value) }));
+
+  $('#srv-browse').addEventListener('click', async () => {
+    try { const d = await api.server.pickFolder(); if (d) { await refreshServer(); } } catch (err) { toast(err.message, 'error'); }
+  });
+  $('#srv-open').addEventListener('click', () => api.server.openFolder().catch((err) => toast(err.message, 'error')));
+
+  $('#srv-toggle').addEventListener('click', async () => {
+    if (srvStatus.state === 'running') { try { await api.server.stop(); } catch (err) { toast(err.message, 'error'); } return; }
+    if (!$('#srv-eula').checked) { toast('Accept the Minecraft EULA first.', 'info'); return; }
+    srvLog('— Start ' + new Date().toLocaleTimeString() + ' —');
+    try { await api.server.start(); } catch (err) { toast(err.message, 'error'); srvLog('[error] ' + err.message); srvSetState('stopped'); }
+  });
+
+  $('#srv-cmd-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#srv-cmd'); const cmd = input.value.trim();
+    if (!cmd) return;
+    try { await api.server.command(cmd); input.value = ''; } catch (err) { toast(err.message, 'error'); }
+  });
+
+  api.server.onLog(srvLog);
+  api.server.onState(srvSetState);
+  api.server.onProgress((p) => { const bar = $('#srv-bar'); if (bar) bar.style.width = Math.round((p || 0) * 100) + '%'; });
+  api.server.onPlayers((list) => { srvStatus.players = list; renderConn(); });
+
+  refreshServer();
+}
+
+async function saveServer(patch) {
+  try { await api.server.config(patch); state.settings = await api.settings.get(); renderConn(); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+async function refreshServer() {
+  try {
+    srvStatus = await api.server.status();
+    state.settings = await api.settings.get();
+    $('#srv-dir').value = (state.settings.serverConfig && state.settings.serverConfig.dir) || '(default launcher folder)';
+    srvSetState(srvStatus.state);
+  } catch { /* ignore */ }
+}
+
 /* ---------------- home facts ---------------- */
 function renderFacts() {
   if (!state.settings) return;
@@ -787,6 +928,7 @@ async function boot() {
     renderBench();
     renderSettings();
     renderFacts();
+    initServer();
     if (!info.flowerBundled) appendLog('[warn] Flower Client mod jar not bundled in this build. See README → Building.');
   } catch (e) {
     toast('Could not load settings: ' + e.message, 'error');
