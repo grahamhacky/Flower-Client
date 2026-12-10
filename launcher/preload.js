@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('flower', {
     onState: (cb) => on('server:state', cb),
     onProgress: (cb) => on('server:progress', cb),
     onPlayers: (cb) => on('server:players', cb),
+    onPublic: (cb) => on('server:public', cb),
   },
   discord: { getAppId: () => call('discord:getAppId'), setAppId: (id) => call('discord:setAppId', id) },
   modrinth: {

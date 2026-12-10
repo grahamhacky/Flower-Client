@@ -43,6 +43,7 @@ const DEFAULTS = {
     onlineMode: true,
     pvp: true,
     whitelist: false,
+    upnp: true,        // auto port-forward via the router so friends outside the LAN can join
     seed: '',
     levelName: 'world',
     dir: '',
@@ -98,6 +99,7 @@ function save(patch) {
     sc.onlineMode = !!sc.onlineMode;
     sc.pvp = !!sc.pvp;
     sc.whitelist = !!sc.whitelist;
+    sc.upnp = sc.upnp !== false;
     sc.eulaAccepted = !!sc.eulaAccepted;
     sc.motd = String(sc.motd || '').slice(0, 120);
     next.serverConfig = sc;

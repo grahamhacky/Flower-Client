@@ -627,15 +627,33 @@ async function renderConn() {
   if (!conn) return;
   const c = state.settings.serverConfig || {};
   const port = c.port || 25565;
-  if (srvStatus.state === 'running') {
-    let ip = '127.0.0.1';
-    try { ip = await api.server.localIp(); } catch { /* ignore */ }
-    const addr = port === 25565 ? ip : `${ip}:${port}`;
-    const players = (srvStatus.players && srvStatus.players.length) ? ` · ${srvStatus.players.length} online` : '';
-    conn.innerHTML = `On this PC: <b>localhost</b>. Friends on your Wi-Fi/LAN: <b>${esc(addr)}</b>${players}.<br>Playing with people elsewhere? Forward port <b>${port}</b> on your router, or use a tunnel like playit.gg.`;
-  } else {
+  if (srvStatus.state !== 'running') {
     conn.textContent = 'Start the server to get your connection address.';
+    return;
   }
+  let ip = '127.0.0.1';
+  try { ip = await api.server.localIp(); } catch { /* ignore */ }
+  const lan = port === 25565 ? ip : `${ip}:${port}`;
+  const players = (srvStatus.players && srvStatus.players.length) ? ` · ${srvStatus.players.length} online` : '';
+  const pub = srvStatus.public;
+
+  let internet;
+  if (pub && pub.disabled) {
+    internet = `Internet: <span class="srv-off">off</span> — turn on “Open to the internet” to let friends elsewhere join.`;
+  } else if (!pub) {
+    internet = `Internet: <span class="srv-wait">opening your router…</span>`;
+  } else if (pub.mapped && pub.reachable) {
+    const addr = port === 25565 ? pub.externalIp : `${pub.externalIp}:${port}`;
+    internet = `🌍 Anyone can join at <b>${esc(addr)}</b> — share this with friends.`;
+  } else if (pub.mapped && !pub.reachable) {
+    internet = `Router opened the port, but your ISP uses carrier-grade NAT, so the address isn’t directly reachable. A free tunnel like <b>playit.gg</b> is the only fix for friends outside your network.`;
+  } else {
+    internet = `Couldn’t auto-open your router (UPnP off or unsupported). Enable UPnP in your router settings and restart the server, or use a tunnel like <b>playit.gg</b>.`;
+  }
+
+  conn.innerHTML =
+    `${internet}<br>` +
+    `Same Wi-Fi/LAN: <b>${esc(lan)}</b>${players} · On this PC: <b>localhost</b>`;
 }
 
 function initServer() {
@@ -654,6 +672,7 @@ function initServer() {
   $('#srv-pvp').checked = c.pvp !== false;
   $('#srv-online').checked = c.onlineMode !== false;
   $('#srv-whitelist').checked = !!c.whitelist;
+  $('#srv-upnp').checked = c.upnp !== false;
   $('#srv-eula').checked = !!c.eulaAccepted;
   $('#srv-dir').value = c.dir || '(default launcher folder)';
   const ram = $('#srv-ram');
@@ -678,6 +697,7 @@ function initServer() {
   bind('#srv-pvp', 'pvp', (t) => t.checked);
   bind('#srv-online', 'onlineMode', (t) => t.checked);
   bind('#srv-whitelist', 'whitelist', (t) => t.checked);
+  bind('#srv-upnp', 'upnp', (t) => t.checked);
   bind('#srv-eula', 'eulaAccepted', (t) => t.checked);
   $('#srv-ram').addEventListener('change', (e) => saveServer({ ramMb: Number(e.target.value) }));
 
@@ -704,6 +724,7 @@ function initServer() {
   api.server.onState(srvSetState);
   api.server.onProgress((p) => { const bar = $('#srv-bar'); if (bar) bar.style.width = Math.round((p || 0) * 100) + '%'; });
   api.server.onPlayers((list) => { srvStatus.players = list; renderConn(); });
+  api.server.onPublic((info) => { srvStatus.public = info; renderConn(); });
 
   refreshServer();
 }

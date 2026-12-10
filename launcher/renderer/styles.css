@@ -487,3 +487,6 @@ input:disabled, input[type="range"]:disabled { opacity: 0.5; cursor: default; }
 .srv-cmd input { flex: 1; height: 38px; padding: 0 12px; border-radius: 9px; background: var(--bg-2); border: 1px solid var(--line-2); color: var(--ink); }
 .srv-cmd input:focus { outline: none; border-color: var(--rose); background: var(--bg-3); }
 .srv-cmd input:disabled { opacity: 0.5; }
+.srv-hint { font-style: normal; color: var(--mute); font-size: 11px; }
+.srv-conn .srv-off { color: var(--mute); }
+.srv-conn .srv-wait { color: var(--pollen); }

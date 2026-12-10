@@ -14,6 +14,7 @@ const { spawn } = require('child_process');
 const { app } = require('electron');
 const net = require('./net');
 const store = require('./store');
+const upnp = require('./upnp');
 const { ensureJava } = require('./java');
 
 const MOJANG_MANIFEST = 'https://launchermeta.mojang.com/mc/game/version_manifest_v2.json';
@@ -23,6 +24,8 @@ let proc = null;              // the running java child process, or null
 let state = 'stopped';        // stopped | installing | starting | running | stopping
 let players = new Set();
 let stopTimer = null;
+let pub = null;               // last UPnP result: { mapped, externalIp, reachable, port, error }
+let mappedPort = 0;           // port we opened on the router, so we can close it
 
 function dir() {
   const c = store.load().serverConfig || {};
@@ -45,7 +48,34 @@ function status() {
     port: Number(c.port) || 25565,
     players: [...players],
     eulaAccepted: !!c.eulaAccepted,
+    upnp: c.upnp !== false,
+    public: pub,
   };
+}
+
+/* --------------------------- internet access --------------------------- */
+
+/** Ask the router (UPnP) to forward the server port so friends outside the LAN can join. */
+async function openToInternet(port, emit) {
+  emit('log', '[flower] Opening the port on your router (UPnP)…');
+  try {
+    const r = await upnp.openPort({ port, description: 'Flower Client server' });
+    mappedPort = port;
+    const reachable = !!r.externalIp && !upnp.isPrivateIp(r.externalIp);
+    pub = { mapped: true, externalIp: r.externalIp, reachable, port };
+    if (reachable) emit('log', `[flower] Internet address ready: ${r.externalIp}:${port}`);
+    else emit('log', `[warn] Router opened the port, but your public IP (${r.externalIp || 'unknown'}) looks like carrier-grade NAT. Friends outside your network may still not be able to join — a tunnel such as playit.gg would be needed.`);
+  } catch (e) {
+    pub = { mapped: false, port, error: e.message };
+    emit('log', `[warn] Couldn't auto-open your router: ${e.message} Friends on your Wi-Fi can still join; for others, enable UPnP on your router or use a tunnel.`);
+  }
+  emit('public', pub);
+}
+
+async function closeInternet() {
+  if (!mappedPort) return;
+  const p = mappedPort; mappedPort = 0;
+  try { await upnp.closePort(p); } catch { /* best-effort */ }
 }
 
 /* ----------------------------- jar install ----------------------------- */
@@ -167,10 +197,15 @@ async function start(emit) {
 
   state = 'starting';
   players = new Set();
+  pub = null;
   emit('state', state);
   emit('log', `[flower] Starting server: java ${args.join(' ')}`);
 
   proc = spawn(javaPath, args, { cwd: dir(), windowsHide: true });
+
+  // In parallel with the JVM warming up, try to open the router port.
+  if (c.upnp !== false) openToInternet(Number(c.port) || 25565, emit);
+  else { pub = { mapped: false, port: Number(c.port) || 25565, disabled: true }; emit('public', pub); }
 
   const onLine = (buf) => String(buf).split(/\r?\n/).forEach((line) => {
     if (line === '') return;
@@ -189,7 +224,10 @@ async function start(emit) {
     proc = null;
     players = new Set();
     state = 'stopped';
+    closeInternet();
+    pub = null;
     emit('players', []);
+    emit('public', null);
     emit('state', state);
     emit('log', `[flower] Server stopped${code ? ` (exit ${code})` : ''}.`);
   });
