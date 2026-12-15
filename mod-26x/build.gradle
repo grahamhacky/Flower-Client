@@ -1,6 +1,6 @@
 plugins {
     // Loom 1.19+ is required for the current 26.x toolchain (unobfuscated, Mojang mappings).
-    id 'net.fabricmc.fabric-loom' version "${project.loom_version}"
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 version = "${project.mod_version}+${project.minecraft_version}"
