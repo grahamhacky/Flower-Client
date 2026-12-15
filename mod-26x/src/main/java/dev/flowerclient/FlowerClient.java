@@ -30,19 +30,20 @@ public final class FlowerClient implements ClientModInitializer {
     public void onInitializeClient() {
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
-                Identifier.of(MOD_ID, "flower_hud"),
+                Identifier.fromNamespaceAndPath(MOD_ID, "flower_hud"),
                 FlowerClient::renderHud);
         LOG.info("[{}] loaded on Minecraft 26.x.", NAME);
     }
 
     private static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) return;
+        if (mc.player == null) return;
         Font font = mc.font;
         int x = 4;
         int y = 4;
-        graphics.drawString(font, mc.getFps() + " FPS", x, y, WHITE);
+        // 26.x text API: text(font, string|Component, x, y, ARGB color, dropShadow)
+        graphics.text(font, mc.getFps() + " FPS", x, y, WHITE, true);
         BlockPos pos = mc.player.blockPosition();
-        graphics.drawString(font, "XYZ " + pos.getX() + " " + pos.getY() + " " + pos.getZ(), x, y + 11, WHITE);
+        graphics.text(font, "XYZ " + pos.getX() + " " + pos.getY() + " " + pos.getZ(), x, y + 11, WHITE, true);
     }
 }
