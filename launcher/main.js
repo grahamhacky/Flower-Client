@@ -150,7 +150,7 @@ handle('bg:clear', () => mods.clearBackground(store.load().gameDir));
 handle('discord:getAppId', () => mods.getDiscordAppId(store.load().gameDir));
 handle('discord:setAppId', (id) => mods.setDiscordAppId(store.load().gameDir, id));
 handle('versions:get', () => ({ list: versions.list(), selected: store.load().mcVersion }));
-handle('app:info', () => ({ version: app.getVersion(), mc: store.load().mcVersion, flowerBundled: !!mods.findBundledFlowerJar(store.load().mcVersion), flowerNative: versions.isFlowerNative(store.load().mcVersion), platform: process.platform }));
+handle('app:info', () => ({ version: app.getVersion(), mc: store.load().mcVersion, flowerBundled: !!mods.findBundledFlowerJar(store.load().mcVersion), flowerNative: mods.hasFlowerJar(store.load().mcVersion), platform: process.platform }));
 
 handle('game:launch', () => game.launch((type, payload) => {
   if (type === 'state' && payload === 'running' && store.load().closeOnLaunch) setTimeout(() => app.quit(), 1500);

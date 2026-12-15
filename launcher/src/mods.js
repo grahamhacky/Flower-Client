@@ -51,22 +51,32 @@ function bundledModDirs() {
 }
 
 /**
- * Finds the bundled Flower jar. When a version is given, a build tagged for that
- * version (e.g. flowerclient-1.21.1-*.jar) wins over an untagged one, so a build
- * that ships per-version jars just works.
+ * Finds the bundled Flower jar for a specific Minecraft version.
+ *
+ * Multi-version builds are named `flowerclient-<modver>+<mcver>.jar` (and older
+ * `flowerclient-<mcver>-*.jar` is also accepted), so the version token is matched
+ * with a trailing `[-+]<mcver>.jar` anchor — that keeps 1.21 from matching 1.21.1
+ * and vice-versa. If no per-version jar is found but exactly one Flower jar is
+ * present (the single-build case), that one is used; if several are present and
+ * none matches, nothing is returned so a wrong-version jar can never be loaded.
  */
 function findBundledFlowerJar(mcVersion) {
-  const match = (files, re) => files.find((f) => re.test(f) && !f.includes('-sources'));
+  const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const dir of bundledModDirs()) {
-    try {
-      const files = fs.readdirSync(dir);
-      const jar = (mcVersion && match(files, new RegExp(`^flowerclient-${mcVersion.replace(/\./g, '\\.')}[-+].*\\.jar$`)))
-        || match(files, /^flowerclient-.*\.jar$/);
-      if (jar) return path.join(dir, jar);
-    } catch { /* not there */ }
+    let files = [];
+    try { files = fs.readdirSync(dir); } catch { continue; }
+    const jars = files.filter((f) => /^flowerclient-.*\.jar$/.test(f) && !f.includes('-sources'));
+    if (!jars.length) continue;
+    const exact = mcVersion && jars.find((f) => new RegExp(`[-+]${esc(mcVersion)}\\.jar$`).test(f));
+    if (exact) return path.join(dir, exact);
+    if (jars.length === 1) return path.join(dir, jars[0]);
+    // several builds present but none for this version → don't guess
   }
   return null;
 }
+
+/** True when a Flower HUD jar is bundled for this exact Minecraft version. */
+function hasFlowerJar(mcVersion) { return !!findBundledFlowerJar(mcVersion); }
 
 async function modrinthFile(slug, mcVersion) {
   const q = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}`;
@@ -158,21 +168,22 @@ async function syncMods(gameDir, mcVersion, perf, progress) {
     managed[slug] = file.filename;
   }
 
-  const jar = versions.isFlowerNative(mcVersion) ? findBundledFlowerJar(mcVersion) : null;
+  // Use a Flower HUD jar for whatever version actually has one bundled — not a
+  // hard-coded list — so each version lights up the moment its build ships.
+  const jar = findBundledFlowerJar(mcVersion);
   if (jar) {
     const name = path.basename(jar);
     if (managed.flowerclient && managed.flowerclient !== name) await fs.promises.rm(path.join(modsDir, managed.flowerclient), { force: true });
     await fs.promises.copyFile(jar, path.join(modsDir, name));
     managed.flowerclient = name;
   } else {
-    // Remove a Flower jar left over from a previous (native) version so it can't
-    // break the launch on a version it wasn't built for.
+    // Remove a Flower jar left over from a previous version so it can't break the
+    // launch on a version it wasn't built for.
     if (managed.flowerclient) {
       await fs.promises.rm(path.join(modsDir, managed.flowerclient), { force: true });
       delete managed.flowerclient;
     }
-    if (!versions.isFlowerNative(mcVersion)) warnings.push(`Flower HUD isn't available on Minecraft ${mcVersion} yet — launching with Fabric and the performance mods. Switch to 1.21.1 for the full Flower HUD.`);
-    else warnings.push('Flower Client mod jar is not bundled with this launcher build — the game will start without HUD mods.');
+    warnings.push(`Flower HUD isn't bundled for Minecraft ${mcVersion} yet — launching with Fabric and the performance mods. Pick a version that ships the HUD (e.g. 1.21.1) for the full experience.`);
   }
 
   await fs.promises.writeFile(manifestPath, JSON.stringify(managed, null, 2));
@@ -259,4 +270,4 @@ function setBackground(gameDir, srcPath) {
 }
 function clearBackground(gameDir) { fs.rmSync(backgroundPath(gameDir), { force: true }); return true; }
 
-module.exports = { syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar, mapLimit };
+module.exports = { syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar, hasFlowerJar, mapLimit };
