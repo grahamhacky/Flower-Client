@@ -3,7 +3,6 @@ package dev.flowerclient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -35,7 +34,7 @@ public final class FlowerClient implements ClientModInitializer {
         LOG.info("[{}] loaded on Minecraft 26.x.", NAME);
     }
 
-    private static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+    private static void renderHud(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         Font font = mc.font;
