@@ -11,8 +11,8 @@
 const VERSIONS = [
   // 2026 year-based releases (Java 25). The Flower HUD isn't rebuilt for these yet,
   // so they launch with Fabric + the performance mods.
-  { id: '26.4', flower: false },
-  { id: '26.3', flower: false },
+  { id: '26.4', flower: true },
+  { id: '26.3', flower: true },
   { id: '26.2', flower: false },
   { id: '26.1', flower: false },
   { id: '1.21.4', flower: false },
