@@ -1,48 +1,33 @@
 package dev.flowerclient;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Minecraft 26.x (unobfuscated, Mojang names) build of Flower Client.
+ * Shared Flower HUD rendering for the 26.x builds.
  *
- * Renders the Flower HUD through the 26.x render-state HUD API (HudElementRegistry
- * + GuiGraphicsExtractor.text). Modules here are the ones that compute cleanly from
- * the client + player state; input-driven ones (CPS, keystrokes) and the drag HUD
- * editor are layered on in later updates.
+ * The HUD element API changed arity across 26.x (26.1–26.3 pass a DeltaTracker,
+ * 26.4+ don't), so the per-version entry points live in src/variant-old and
+ * src/variant-new and both delegate to {@link #draw}, which is identical everywhere.
  */
-public final class FlowerClient implements ClientModInitializer {
+public final class FlowerHud {
     public static final String MOD_ID = "flowerclient";
     public static final String NAME = "Flower Client";
-    public static final Logger LOG = LoggerFactory.getLogger("FlowerClient");
 
     private static final int LABEL = 0xFFF4A6C0; // rose accent (ARGB)
     private static final int VALUE = 0xFFFFFFFF; // white (ARGB)
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("h:mm a");
     private static final String[] DIRS = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
 
-    @Override
-    public void onInitializeClient() {
-        HudElementRegistry.attachElementBefore(
-                VanillaHudElements.CHAT,
-                Identifier.fromNamespaceAndPath(MOD_ID, "flower_hud"),
-                FlowerClient::renderHud);
-        LOG.info("[{}] loaded on Minecraft 26.x.", NAME);
-    }
+    private FlowerHud() {}
 
-    private static void renderHud(GuiGraphicsExtractor graphics) {
+    public static void draw(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         Font font = mc.font;
@@ -56,8 +41,7 @@ public final class FlowerClient implements ClientModInitializer {
 
         float yaw = mc.player.getYRot() % 360;
         if (yaw < 0) yaw += 360;
-        String dir = DIRS[Math.round(yaw / 45f) % 8];
-        y = line(graphics, font, x, y, "Facing ", dir);
+        y = line(graphics, font, x, y, "Facing ", DIRS[Math.round(yaw / 45f) % 8]);
 
         Vec3 v = mc.player.getDeltaMovement();
         double bps = Math.sqrt(v.x * v.x + v.z * v.z) * 20.0;
