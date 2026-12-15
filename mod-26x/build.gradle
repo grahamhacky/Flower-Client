@@ -9,10 +9,9 @@ group = project.maven_group
 base { archivesName = project.archives_base_name }
 
 dependencies {
+    // 26.1+ ships unobfuscated, so Minecraft is referenced directly with no mappings
+    // dependency — Loom rejects officialMojangMappings()/yarn in a non-obfuscated env.
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    // 26.1 dropped obfuscation and Fabric retired Yarn, so this build uses Mojang's
-    // official mappings instead of yarn.
-    mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
