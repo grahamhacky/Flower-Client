@@ -639,16 +639,13 @@ async function renderConn() {
 
   let internet;
   if (pub && pub.disabled) {
-    internet = `Internet: <span class="srv-off">off</span> — turn on “Open to the internet” to let friends elsewhere join.`;
+    internet = `Internet: <span class="srv-off">off</span> — turn on “Open to the internet” to let friends anywhere join.`;
   } else if (!pub) {
-    internet = `Internet: <span class="srv-wait">opening your router…</span>`;
-  } else if (pub.mapped && pub.reachable) {
-    const addr = port === 25565 ? pub.externalIp : `${pub.externalIp}:${port}`;
-    internet = `🌍 Anyone can join at <b>${esc(addr)}</b> — share this with friends.`;
-  } else if (pub.mapped && !pub.reachable) {
-    internet = `Router opened the port, but your ISP uses carrier-grade NAT, so the address isn’t directly reachable. A free tunnel like <b>playit.gg</b> is the only fix for friends outside your network.`;
+    internet = `Internet: <span class="srv-wait">setting up your public address…</span>`;
+  } else if (pub.mapped && pub.address) {
+    internet = `🌍 Anyone can join at <b>${esc(pub.address)}</b> — share this with friends.`;
   } else {
-    internet = `Couldn’t auto-open your router (UPnP off or unsupported). Enable UPnP in your router settings and restart the server, or use a tunnel like <b>playit.gg</b>.`;
+    internet = `Couldn’t open a public tunnel${pub.error ? ` (${esc(pub.error)})` : ''}. Friends on your Wi-Fi can still join by the address below.`;
   }
 
   conn.innerHTML =

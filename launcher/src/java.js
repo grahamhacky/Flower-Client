@@ -5,7 +5,7 @@ const { execFile } = require('child_process');
 const { app } = require('electron');
 const { getJson, download } = require('./net');
 
-const REQUIRED = 21;
+const DEFAULT_REQUIRED = 21;
 
 function javaVersion(bin) {
   return new Promise((resolve) => {
@@ -19,7 +19,7 @@ function javaVersion(bin) {
   });
 }
 
-function runtimeDir() { return path.join(app.getPath('userData'), 'runtime', 'java' + REQUIRED); }
+function runtimeDir(required) { return path.join(app.getPath('userData'), 'runtime', 'java' + required); }
 
 function findBin(dir) {
   const exe = process.platform === 'win32' ? 'javaw.exe' : 'java';
@@ -37,31 +37,37 @@ function findBin(dir) {
   return null;
 }
 
-/** Returns a path to a Java 21+ binary, downloading Eclipse Temurin JRE 21 if nothing suitable exists. */
-async function ensureJava(customPath, progress) {
+/**
+ * Returns a path to a suitable Java binary, downloading an Eclipse Temurin JRE if
+ * nothing suitable exists. `required` is the Java major the selected Minecraft
+ * version needs (21 for the 1.x line, 25 for the 2026 year-based releases). A
+ * newer JRE is accepted if it is already present, but each major is cached on its
+ * own so a 1.21 and a 26.x install don't fight over one runtime folder.
+ */
+async function ensureJava(customPath, progress, required = DEFAULT_REQUIRED) {
   if (customPath) {
     const v = await javaVersion(customPath);
-    if (v >= REQUIRED) return customPath;
-    throw new Error(`The Java at "${customPath}" is version ${v || 'unknown'}; Minecraft 1.21.1 needs Java ${REQUIRED}+. Clear the Java path in Settings to use the built-in runtime.`);
+    if (v >= required) return customPath;
+    throw new Error(`The Java at "${customPath}" is version ${v || 'unknown'}; this Minecraft version needs Java ${required}+. Clear the Java path in Settings to use the built-in runtime.`);
   }
-  const existing = findBin(runtimeDir());
-  if (existing && (await javaVersion(existing)) >= REQUIRED) return existing;
+  const existing = findBin(runtimeDir(required));
+  if (existing && (await javaVersion(existing)) >= required) return existing;
 
   const os = { win32: 'windows', darwin: 'mac', linux: 'linux' }[process.platform];
   const arch = { x64: 'x64', arm64: 'aarch64' }[process.arch];
-  if (!os || !arch) throw new Error(`No automatic Java download for ${process.platform}/${process.arch}. Set a Java ${REQUIRED} path in Settings.`);
+  if (!os || !arch) throw new Error(`No automatic Java download for ${process.platform}/${process.arch}. Set a Java ${required} path in Settings.`);
 
-  progress('java', 0, 'Finding Java 21 runtime');
-  const assets = await getJson(`https://api.adoptium.net/v3/assets/latest/${REQUIRED}/hotspot?architecture=${arch}&image_type=jre&os=${os}&vendor=eclipse`);
+  progress('java', 0, `Finding Java ${required} runtime`);
+  const assets = await getJson(`https://api.adoptium.net/v3/assets/latest/${required}/hotspot?architecture=${arch}&image_type=jre&os=${os}&vendor=eclipse`);
   const pkg = assets && assets[0] && assets[0].binary && assets[0].binary.package;
-  if (!pkg) throw new Error('Could not find a Java 21 download from Adoptium.');
+  if (!pkg) throw new Error(`Could not find a Java ${required} download from Adoptium.`);
 
-  const tmpDir = path.join(app.getPath('userData'), 'runtime', 'tmp');
+  const tmpDir = path.join(app.getPath('userData'), 'runtime', 'tmp' + required);
   const archive = path.join(tmpDir, pkg.name);
-  await download(pkg.link, archive, { sha256: pkg.checksum, onProgress: (p) => progress('java', p * 0.9, 'Downloading Java 21') });
+  await download(pkg.link, archive, { sha256: pkg.checksum, onProgress: (p) => progress('java', p * 0.9, `Downloading Java ${required}`) });
 
-  progress('java', 0.92, 'Extracting Java 21');
-  const out = runtimeDir();
+  progress('java', 0.92, `Extracting Java ${required}`);
+  const out = runtimeDir(required);
   await fs.promises.rm(out, { recursive: true, force: true });
   await fs.promises.mkdir(out, { recursive: true });
   if (pkg.name.endsWith('.zip')) {
@@ -73,7 +79,7 @@ async function ensureJava(customPath, progress) {
   const bin = findBin(out);
   if (!bin) throw new Error('Java was downloaded but its executable was not found.');
   if (process.platform !== 'win32') await fs.promises.chmod(bin, 0o755);
-  progress('java', 1, 'Java 21 ready');
+  progress('java', 1, `Java ${required} ready`);
   return bin;
 }
 

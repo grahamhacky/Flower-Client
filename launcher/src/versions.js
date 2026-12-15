@@ -9,6 +9,12 @@
  * skips the Flower jar (so an incompatible build never crashes the game).
  */
 const VERSIONS = [
+  // 2026 year-based releases (Java 25). The Flower HUD isn't rebuilt for these yet,
+  // so they launch with Fabric + the performance mods.
+  { id: '26.4', flower: false },
+  { id: '26.3', flower: false },
+  { id: '26.2', flower: false },
+  { id: '26.1', flower: false },
   { id: '1.21.4', flower: false },
   { id: '1.21.3', flower: false },
   { id: '1.21.1', flower: true, recommended: true },
@@ -40,7 +46,15 @@ const supportsQuickPlay = (id) => {
   const [maj, min] = String(id).split('.').map((n) => parseInt(n, 10) || 0);
   return maj > 1 || (maj === 1 && min >= 20);
 };
+/**
+ * The Java major version a Minecraft version needs. The 2026 year-based releases
+ * (26.x) require Java 25; the 1.17–1.21.x line the launcher supports runs on Java 21.
+ */
+const javaFor = (id) => {
+  const maj = parseInt(String(id).split('.')[0], 10) || 0;
+  return maj >= 26 ? 25 : 21;
+};
 /** Public list for the renderer, newest first, each { id, flower, recommended? }. */
 const list = () => VERSIONS.map((v) => ({ id: v.id, flower: !!v.flower, recommended: !!v.recommended }));
 
-module.exports = { VERSIONS, DEFAULT, ids, has, resolve, isFlowerNative, supportsQuickPlay, list };
+module.exports = { VERSIONS, DEFAULT, ids, has, resolve, isFlowerNative, supportsQuickPlay, javaFor, list };

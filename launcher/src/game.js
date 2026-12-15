@@ -54,7 +54,7 @@ async function launch(emit) {
   progress('auth', 1, 'Signed in');
 
   await fs.promises.mkdir(s.gameDir, { recursive: true });
-  const javaPath = await ensureJava(s.javaPath, progress);
+  const javaPath = await ensureJava(s.javaPath, progress, versions.javaFor(mcVersion));
   const custom = await ensureFabric(s.gameDir, mcVersion, progress);
   const warnings = await syncMods(s.gameDir, mcVersion, s.performanceMods, progress);
   warnings.forEach((w) => emit('log', '[warn] ' + w));

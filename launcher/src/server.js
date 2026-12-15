@@ -14,7 +14,8 @@ const { spawn } = require('child_process');
 const { app } = require('electron');
 const net = require('./net');
 const store = require('./store');
-const upnp = require('./upnp');
+const bore = require('./bore');
+const versions = require('./versions');
 const { ensureJava } = require('./java');
 
 const MOJANG_MANIFEST = 'https://launchermeta.mojang.com/mc/game/version_manifest_v2.json';
@@ -55,27 +56,27 @@ function status() {
 
 /* --------------------------- internet access --------------------------- */
 
-/** Ask the router (UPnP) to forward the server port so friends outside the LAN can join. */
+/**
+ * Open the server to the internet through a bore.pub tunnel — no account, no router
+ * setup, works behind carrier-grade NAT. Publishes the public address via 'public'.
+ */
 async function openToInternet(port, emit) {
-  emit('log', '[flower] Opening the port on your router (UPnP)…');
   try {
-    const r = await upnp.openPort({ port, description: 'Flower Client server' });
+    const address = await bore.start(port, emit);
     mappedPort = port;
-    const reachable = !!r.externalIp && !upnp.isPrivateIp(r.externalIp);
-    pub = { mapped: true, externalIp: r.externalIp, reachable, port };
-    if (reachable) emit('log', `[flower] Internet address ready: ${r.externalIp}:${port}`);
-    else emit('log', `[warn] Router opened the port, but your public IP (${r.externalIp || 'unknown'}) looks like carrier-grade NAT. Friends outside your network may still not be able to join — a tunnel such as playit.gg would be needed.`);
+    pub = { mapped: true, method: 'bore', address, reachable: true, port };
+    emit('log', `[flower] Public address ready: ${address}`);
   } catch (e) {
-    pub = { mapped: false, port, error: e.message };
-    emit('log', `[warn] Couldn't auto-open your router: ${e.message} Friends on your Wi-Fi can still join; for others, enable UPnP on your router or use a tunnel.`);
+    pub = { mapped: false, method: 'bore', port, error: e.message };
+    emit('log', `[warn] Couldn't open a public tunnel: ${e.message} Friends on your Wi-Fi can still join by the LAN address below.`);
   }
   emit('public', pub);
 }
 
 async function closeInternet() {
-  if (!mappedPort) return;
-  const p = mappedPort; mappedPort = 0;
-  try { await upnp.closePort(p); } catch { /* best-effort */ }
+  if (!mappedPort && !bore.isRunning()) return;
+  mappedPort = 0;
+  try { await bore.stop(); } catch { /* best-effort */ }
 }
 
 /* ----------------------------- jar install ----------------------------- */
@@ -191,7 +192,7 @@ async function start(emit) {
   await writeEula(true);
   await writeProperties();
 
-  const javaPath = await ensureJava(s.javaPath, () => {});
+  const javaPath = await ensureJava(s.javaPath, () => {}, versions.javaFor(c.mcVersion));
   const ramMb = Math.max(1024, Math.min(32768, Number(c.ramMb) || 2048));
   const args = [`-Xmx${ramMb}M`, `-Xms${Math.min(1024, ramMb)}M`, '-jar', path.basename(jar), 'nogui'];
 
