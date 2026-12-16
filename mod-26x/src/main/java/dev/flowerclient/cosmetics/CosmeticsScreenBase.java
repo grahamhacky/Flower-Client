@@ -42,7 +42,7 @@ public abstract class CosmeticsScreenBase extends Screen {
     // ------------------------------------------------------------------ layout
 
     private int left() { return Math.max(14, width / 18); }
-    private int rightW() { return Math.min(190, width / 3); }
+    private int rightW() { return Math.min(200, Math.max(170, width * 3 / 10)); }
     private int rightX() { return width - left() - rightW(); }
     private int catY(int i) { return 104 + i * 20; }
     private int itemY(int i) { return 84 + i * 22; }
@@ -181,13 +181,13 @@ public abstract class CosmeticsScreenBase extends Screen {
                 g.pose().pushMatrix();
                 g.pose().translate(R + 44 + off, y + 10);
                 g.pose().scale(0.7f, 0.7f);
-                g.text(font, spaced(item.rarity().label), 0, 0, alpha(item.rarity().color, a), false);
+                g.text(font, item.rarity().label, 0, 0, alpha(item.rarity().color, a), false);
                 g.pose().popMatrix();
             }
             boolean isEq = item.id().equals(equipped);
             String st = isEq ? "equipped" : i == sel ? "trying on" : "equip";
             int sc = isEq ? ROSE : i == sel ? GOLDC : DIM;
-            g.text(font, st, R + RW - 8 - font.width(st), y + 3, alpha(sc, a), false);
+            g.text(font, st, R + RW - 8 - font.width(st), y, alpha(sc, a), false);
             g.fill(R, y + 18, R + RW, y + 19, alpha(0xFF1A171D, a));
         }
 
