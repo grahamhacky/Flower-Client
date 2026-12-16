@@ -50,7 +50,7 @@ public abstract class FlowerTitleBase extends Screen {
     private record Petal(double[] p, char c) {}
 
     private final List<Entry> entries = new ArrayList<>();
-    private final long t0 = System.currentTimeMillis();
+    private final long t0 = dev.flowerclient.cosmetics.Cosmetics.now();
     private final boolean playBoot;
     private long loadedAt = -1;
     private int sel = -1;
@@ -78,7 +78,7 @@ public abstract class FlowerTitleBase extends Screen {
         entries.add(new Entry("Options", "video · controls", () -> new OptionsScreen(this, minecraft.options)));
         entries.add(new Entry("Quit", "see you soon", null));
         for (int c = 32; c < 128; c++) charW[c] = font.width(String.valueOf((char) c));
-        if (!playBoot && loadedAt < 0) onLoaded(System.currentTimeMillis() - 4000);
+        if (!playBoot && loadedAt < 0) onLoaded(dev.flowerclient.cosmetics.Cosmetics.now() - 4000);
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
@@ -91,7 +91,7 @@ public abstract class FlowerTitleBase extends Screen {
     }
 
     protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        long now = System.currentTimeMillis();
+        long now = dev.flowerclient.cosmetics.Cosmetics.now();
         double t = (now - t0) / 1000.0;
         int cols = width / CW + 1, rows = height / CH + 1;
         double asp = (double) CH / CW;
@@ -322,8 +322,8 @@ public abstract class FlowerTitleBase extends Screen {
     }
 
     private void activate(int i) {
-        select(i, System.currentTimeMillis());
-        pressAt[i] = System.currentTimeMillis();
+        select(i, dev.flowerclient.cosmetics.Cosmetics.now());
+        pressAt[i] = dev.flowerclient.cosmetics.Cosmetics.now();
         pulse = 1.6f;
         Entry e = entries.get(i);
         if (e.open() == null) { minecraft.stop(); return; }
@@ -343,7 +343,7 @@ public abstract class FlowerTitleBase extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        if (loadedAt < 0) { loadedAt = System.currentTimeMillis() - 1100; onLoaded(loadedAt); return true; }
+        if (loadedAt < 0) { loadedAt = dev.flowerclient.cosmetics.Cosmetics.now() - 1100; onLoaded(loadedAt); return true; }
         int L = Math.max(16, width * 7 / 100), top = Math.max(24, height * 17 / 100), y0 = top + 76;
         for (int i = 0; i < entries.size(); i++) {
             int y = y0 + i * 22;
@@ -356,8 +356,8 @@ public abstract class FlowerTitleBase extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent e) {
-        if (loadedAt < 0) { onLoaded(System.currentTimeMillis() - 1100); return true; }
-        long now = System.currentTimeMillis();
+        if (loadedAt < 0) { onLoaded(dev.flowerclient.cosmetics.Cosmetics.now() - 1100); return true; }
+        long now = dev.flowerclient.cosmetics.Cosmetics.now();
         switch (e.key()) {
             case 264, 83 -> { select(Math.floorMod(sel + 1, entries.size()), now); return true; }  // down / S
             case 265, 87 -> { select(Math.floorMod(sel - 1, entries.size()), now); return true; }  // up / W
