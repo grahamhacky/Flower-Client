@@ -88,7 +88,7 @@ public abstract class CosmeticsScreenBase extends Screen {
         int L = left(), slide = (int) ((1 - in) * 14);
 
         // ---- left column
-        g.text(font, "← back to game   [esc]", L - slide, 14, alpha(DIM, in), false);
+        g.text(font, minecraft.player == null ? "← back to menu   [esc]" : "← back to game   [esc]", L - slide, 14, alpha(DIM, in), false);
         g.text(font, "W A R D R O B E", L - slide, 38, alpha(DIM, in), false);
         g.fill(L + 92 - slide, 42, L + 150 - slide, 43, alpha(FAINT, in));
         g.pose().pushMatrix();
@@ -138,9 +138,14 @@ public abstract class CosmeticsScreenBase extends Screen {
         } finally {
             spinActive = false;
         }
+        if (minecraft.player == null) {
+            String a = "your 3D preview shows up in a world", b = "equip here, then join any world and press O";
+            g.text(font, a, cx - font.width(a) / 2, (boxTop + boxBot) / 2 - 10, alpha(MAUVE, in), false);
+            g.text(font, b, cx - font.width(b) / 2, (boxTop + boxBot) / 2 + 2, alpha(DIM, in), false);
+        }
         // styled nametag preview + hints for the effects that only exist in the world
         Cosmetics.Loadout pv = Cosmetics.of(minecraft.player == null ? null : minecraft.player.getUUID());
-        String playerName = minecraft.player != null ? minecraft.player.getName().getString() : "Player";
+        String playerName = minecraft.player != null ? minecraft.player.getName().getString() : minecraft.getUser().getName();
         Component tag = NameStyles.apply(pv.tag(), playerName);
         Component shown = tag != null ? tag : Component.literal(playerName);
         int tw = font.width(shown);
