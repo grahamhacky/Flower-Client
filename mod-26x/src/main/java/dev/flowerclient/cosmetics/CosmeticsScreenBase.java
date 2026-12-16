@@ -17,6 +17,13 @@ public abstract class CosmeticsScreenBase extends Screen {
     private static final int BG = 0xE60B0A0D, BONE = 0xFFEFE7DF, MAUVE = 0xFFB7A9B8, DIM = 0xFF6F6570,
         FAINT = 0xFF3A3340, ROSE = 0xFFE8577E, GOLDC = 0xFFE0B04A;
 
+    /** Read by the GUI entity mixin: extra spin applied to the preview model while it is drawn. */
+    public static volatile boolean spinActive;
+    public static volatile float spinYaw;
+
+    private float yaw = (float) Math.PI * 0.85f;
+    private long lastFrame = System.currentTimeMillis(), lastDrag;
+
     protected final Screen parent;
     private int cat, sel;
     private long openedAt = System.currentTimeMillis(), catAt = openedAt;
@@ -120,7 +127,17 @@ public abstract class CosmeticsScreenBase extends Screen {
         int podW = Math.min(110, (midR - midL) - 20);
         g.fill(cx - podW / 2, boxBot - 2, cx + podW / 2, boxBot - 1, alpha(ROSE, in * 0.9f));
         g.fill(cx - podW / 2 + 10, boxBot + 2, cx + podW / 2 - 10, boxBot + 3, alpha(FAINT, in));
-        drawEntity(g, cx - podW / 2, boxTop, cx + podW / 2, boxBot, size, mx, my);
+        long t = System.currentTimeMillis();
+        float dt = Math.min(0.1f, (t - lastFrame) / 1000f);
+        lastFrame = t;
+        if (t - lastDrag > 2500) yaw += dt * 0.9f;   // slow turntable so capes are visible
+        spinYaw = yaw;
+        spinActive = true;
+        try {
+            drawEntity(g, cx - podW / 2, boxTop, cx + podW / 2, boxBot, size, mx, my);
+        } finally {
+            spinActive = false;
+        }
         // styled nametag preview + hints for the effects that only exist in the world
         Cosmetics.Loadout pv = Cosmetics.of(minecraft.player == null ? null : minecraft.player.getUUID());
         String playerName = minecraft.player != null ? minecraft.player.getName().getString() : "Player";
@@ -175,7 +192,7 @@ public abstract class CosmeticsScreenBase extends Screen {
         }
 
         // ---- footer
-        String hint = "click to equip · ← → categories · ↑ ↓ items · enter to equip";
+        String hint = "drag to spin \u00B7 click to equip · ← → categories · ↑ ↓ items · enter to equip";
         g.text(font, hint, width / 2 - font.width(hint) / 2, height - 16, alpha(FAINT | 0xFF000000, in), false);
     }
 
@@ -210,6 +227,17 @@ public abstract class CosmeticsScreenBase extends Screen {
             if (mx >= R && mx < R + RW && my >= y - 4 && my < y + 18) { sel = i; equipSelected(); return true; }
         }
         return super.mouseClicked(e, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+        int colW = Math.min(150, rightX() / 2 - left());
+        if (e.x() > left() + colW && e.x() < rightX()) {
+            yaw += (float) dx * 0.03f;
+            lastDrag = System.currentTimeMillis();
+            return true;
+        }
+        return super.mouseDragged(e, dx, dy);
     }
 
     @Override

@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.flowerclient.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["AbstractClientPlayerMixin", "PlayerMixin", "AvatarRendererMixin"],
+  "client": ["AbstractClientPlayerMixin", "PlayerMixin", "AvatarRendererMixin", "GuiGraphicsExtractorMixin"],
   "injectors": { "defaultRequire": 1 }
 }
