@@ -3,16 +3,25 @@
   "id": "flowerclient",
   "version": "${version}",
   "name": "Flower Client",
-  "description": "A clean PvP client: HUD mods, zoom, toggle sprint and a drag-and-drop HUD editor.",
-  "authors": ["Vizezx"],
+  "description": "A clean PvP client: HUD, cosmetics (capes, halos, trails, nametags) and more.",
+  "authors": [
+    "Vizezx"
+  ],
   "license": "MIT",
   "icon": "assets/flowerclient/icon.png",
   "environment": "client",
-  "entrypoints": { "client": ["dev.flowerclient.FlowerClient"] },
+  "entrypoints": {
+    "client": [
+      "dev.flowerclient.FlowerClient"
+    ]
+  },
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": ">=26.1",
     "fabric-api": "*",
     "java": ">=25"
-  }
+  },
+  "mixins": [
+    "flowerclient.mixins.json"
+  ]
 }

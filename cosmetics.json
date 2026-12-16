@@ -1,0 +1,4 @@
+{
+  "_comment": "Flower cosmetics other players see. Map a Minecraft UUID (with dashes) to what they wear. cape: bloom|ember|void|frost|petal|none, halo: gold|crown|orbit|none, trail: petals|sparks|hearts|none, tag: plain|rose|gilded|prism|glitch|none. Everyone running Flower reads this list every 5 minutes.",
+  "players": {}
+}
