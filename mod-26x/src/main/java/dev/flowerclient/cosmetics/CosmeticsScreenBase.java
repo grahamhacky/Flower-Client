@@ -113,7 +113,8 @@ public abstract class CosmeticsScreenBase extends Screen {
             g.text(font, String.format("%02d", i + 1), L - slide, y, alpha(on ? ROSE : DIM, in), false);
             g.text(font, c.name(), L + 18 + dx - slide, y, alpha(on ? BONE : hov ? 0xFFD9CFD6 : MAUVE, in), false);
             String eqName = nameOf(c, Cosmetics.mine().get(c.id()));
-            g.text(font, eqName, L + colW - font.width(eqName) - slide, y, alpha(FAINT | 0xFF000000, in), false);
+            if (18 + 6 + font.width(c.name()) + 8 + font.width(eqName) <= colW)
+                g.text(font, eqName, L + colW - font.width(eqName) - slide, y, alpha(FAINT | 0xFF000000, in), false);
             g.fill(L - slide, y + 12, L + colW - slide, y + 13, alpha(0xFF221E26, in));
         }
         g.fill(L - slide, (int) barY + 12, L + colW - slide, (int) barY + 13, alpha(ROSE, in));
