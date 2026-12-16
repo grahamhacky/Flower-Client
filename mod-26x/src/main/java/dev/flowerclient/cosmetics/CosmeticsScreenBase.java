@@ -139,12 +139,12 @@ public abstract class CosmeticsScreenBase extends Screen {
             spinActive = false;
         }
         if (minecraft.player == null) {
-            String a = "your 3D preview shows up in a world", b = "equip here, then join any world and press O";
+            String a = "3D preview", b = "shows in a world";
             g.text(font, a, cx - font.width(a) / 2, (boxTop + boxBot) / 2 - 10, alpha(MAUVE, in), false);
             g.text(font, b, cx - font.width(b) / 2, (boxTop + boxBot) / 2 + 2, alpha(DIM, in), false);
         }
         // styled nametag preview + hints for the effects that only exist in the world
-        Cosmetics.Loadout pv = Cosmetics.of(minecraft.player == null ? null : minecraft.player.getUUID());
+        Cosmetics.Loadout pv = minecraft.player == null ? Cosmetics.previewOrMine() : Cosmetics.of(minecraft.player.getUUID());
         String playerName = minecraft.player != null ? minecraft.player.getName().getString() : minecraft.getUser().getName();
         Component tag = NameStyles.apply(pv.tag(), playerName);
         Component shown = tag != null ? tag : Component.literal(playerName);

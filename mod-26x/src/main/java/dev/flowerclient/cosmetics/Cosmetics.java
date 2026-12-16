@@ -102,6 +102,7 @@ public final class Cosmetics {
     /** What the cosmetics screen is trying on right now (null when closed). */
     private static volatile Loadout preview;
     public static void setPreview(Loadout l) { preview = l; }
+    public static Loadout previewOrMine() { Loadout p = preview; return p != null ? p : mine; }
 
     public static void equip(String category, String id) {
         mine = mine.with(category, id);

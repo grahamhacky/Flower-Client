@@ -278,7 +278,7 @@ public abstract class FlowerTitleBase extends Screen {
 
         // boot log
         int ly = y0 + entries.size() * rowH + 8;
-        for (int i = 0; i < log.size(); i++) {
+        for (int i = 0; i < log.size() && ly + i * 10 + 9 < height - 26; i++) {
             String[] line = log.get(i);
             long st = Long.parseLong(line[2]);
             int chars = (int) clamp((now - st) / 14.0, 0, line[0].length());
