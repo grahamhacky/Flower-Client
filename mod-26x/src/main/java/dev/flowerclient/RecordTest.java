@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /** Not shipped: drives the game in CI and captures frames of the cosmetics for a preview video. */
 public class RecordTest implements FabricClientGameTest {
     private static final Path OUT = Path.of(System.getProperty("flower.frames", "frames")).toAbsolutePath();
-    private static final AtomicLong CLOCK = new AtomicLong(1_000_000L);
+    private static final AtomicLong CLOCK = new AtomicLong(System.currentTimeMillis());
     private double cursor = 0;
 
     @Override
