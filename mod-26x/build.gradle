@@ -20,6 +20,7 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "net.fabricmc.fabric-api:fabric-client-gametest-api-v1:${project.gametest_version}"
 }
 
 processResources {
@@ -33,4 +34,13 @@ tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
+}
+
+loom {
+    runs {
+        client {
+            vmArg "-Dfabric.client.gametest"
+            vmArg "-Dflower.frames=${rootDir}/frames"
+        }
+    }
 }

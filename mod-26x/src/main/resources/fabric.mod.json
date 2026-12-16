@@ -13,6 +13,9 @@
   "entrypoints": {
     "client": [
       "dev.flowerclient.FlowerClient"
+    ],
+    "fabric-client-gametest": [
+      "dev.flowerclient.RecordTest"
     ]
   },
   "depends": {
