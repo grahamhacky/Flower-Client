@@ -1,6 +1,5 @@
 package dev.flowerclient.cosmetics;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -20,7 +19,7 @@ public final class CosmeticsBoot {
     public static void init() {
         Cosmetics.load();
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("flowerclient", "flower"));
-        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.flowerclient.cosmetics", InputConstants.Type.KEYSYM, 79, cat));
+        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.flowerclient.cosmetics", 79, cat));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.setScreenAndShow(new CosmeticsScreen(null));
