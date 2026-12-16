@@ -1,5 +1,7 @@
 name: probe-26x-api
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -31,5 +33,10 @@ jobs:
           grep -E "$fpat" fabric-classes.txt > fpick.txt || true
           while read c; do javap -p -cp fac "$c" >> api.txt 2>&1 || true; done < fpick.txt
           cp classes.txt fabric-classes.txt api.txt ..
-      - uses: actions/upload-artifact@v4
-        with: { name: 'api-${{ matrix.mc }}', path: '*.txt' }
+      - name: Publish to probe branch
+        run: |
+          git init -q out && cd out
+          mkdir -p ${{ matrix.mc }} && cp ../*.txt ${{ matrix.mc }}/
+          git config user.email ci@x && git config user.name ci
+          git add -A && git commit -qm probe
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/probe-${{ matrix.mc }}
