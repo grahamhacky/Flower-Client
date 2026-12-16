@@ -1,0 +1,3 @@
+java.lang.AssertionError: Client gametest dev.flowerclient.RecordTest did not finish on the title screen. Current screen dev.flowerclient.title.FlowerTitleScreen
+net.fabricmc.loader.impl.FormattedException: java.lang.AssertionError: Client gametest dev.flowerclient.RecordTest did not finish on the title screen. Current screen dev.flowerclient.title.FlowerTitleScreen
+Caused by: java.lang.AssertionError: Client gametest dev.flowerclient.RecordTest did not finish on the title screen. Current screen dev.flowerclient.title.FlowerTitleScreen
