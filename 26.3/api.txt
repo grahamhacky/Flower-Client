@@ -1,0 +1,50 @@
+Compiled from "Button.java"
+public class net.minecraft.client.gui.components.Button$Builder {
+  private final net.minecraft.network.chat.Component message;
+  private final net.minecraft.client.gui.components.Button$OnPress onPress;
+  private net.minecraft.client.gui.components.Tooltip tooltip;
+  private int x;
+  private int y;
+  private int width;
+  private int height;
+  private net.minecraft.client.gui.components.Button$CreateNarration createNarration;
+  public net.minecraft.client.gui.components.Button$Builder(net.minecraft.network.chat.Component, net.minecraft.client.gui.components.Button$OnPress);
+  public net.minecraft.client.gui.components.Button$Builder pos(int, int);
+  public net.minecraft.client.gui.components.Button$Builder width(int);
+  public net.minecraft.client.gui.components.Button$Builder size(int, int);
+  public net.minecraft.client.gui.components.Button$Builder bounds(int, int, int, int);
+  public net.minecraft.client.gui.components.Button$Builder tooltip(net.minecraft.client.gui.components.Tooltip);
+  public net.minecraft.client.gui.components.Button$Builder createNarration(net.minecraft.client.gui.components.Button$CreateNarration);
+  public net.minecraft.client.gui.components.Button build();
+}
+        64: bipush        75
+        66: iadd
+        67: iload         6
+        69: bipush        78
+        71: iadd
+        72: bipush        30
+        74: ldc           #194                // float 0.0625f
+        76: aload_0
+        77: getfield      #156                // Field xMouse:F
+        80: aload_0
+        81: getfield      #160                // Field yMouse:F
+        84: aload_0
+        85: getfield      #49                 // Field minecraft:Lnet/minecraft/client/Minecraft;
+        88: getfield      #53                 // Field net/minecraft/client/Minecraft.player:Lnet/minecraft/client/player/LocalPlayer;
+        91: invokestatic  #195                // Method extractEntityInInventoryFollowsMouse:(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V
+        94: return
+
+  public static void extractEntityInInventoryFollowsMouse(net.minecraft.client.gui.GuiGraphicsExtractor, int, int, int, int, int, float, float, float, net.minecraft.world.entity.LivingEntity);
+  public void onClose();
+    Code:
+         0: aload_0
+         1: getfield      #69                 // Field minecraft:Lnet/minecraft/client/Minecraft;
+         4: getfield      #226                // Field net/minecraft/client/Minecraft.gui:Lnet/minecraft/client/gui/Gui;
+         7: aconst_null
+         8: invokevirtual #230                // Method net/minecraft/client/gui/Gui.setScreen:(Lnet/minecraft/client/gui/screens/Screen;)V
+        11: return
+
+  protected <T extends net.minecraft.client.gui.components.events.GuiEventListener & net.minecraft.client.gui.components.Renderable & net.minecraft.client.gui.narration.NarratableEntry> T addRenderableWidget(T);
+    Code:
+         0: aload_0
+         1: getfield      #37                 // Field renderables:Ljava/util/List;
