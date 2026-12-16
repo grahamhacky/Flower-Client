@@ -25,6 +25,6 @@ public final class CapeTextures {
             }
             return arr;
         });
-        return frames[(int) ((System.currentTimeMillis() / FRAME_MS) % FRAMES)];
+        return frames[(int) ((Cosmetics.now() / FRAME_MS) % FRAMES)];
     }
 }

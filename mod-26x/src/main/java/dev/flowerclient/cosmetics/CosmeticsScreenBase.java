@@ -22,11 +22,11 @@ public abstract class CosmeticsScreenBase extends Screen {
     public static volatile float spinYaw;
 
     private float yaw = (float) Math.PI * 0.85f;
-    private long lastFrame = System.currentTimeMillis(), lastDrag;
+    private long lastFrame = Cosmetics.now(), lastDrag;
 
     protected final Screen parent;
     private int cat, sel;
-    private long openedAt = System.currentTimeMillis(), catAt = openedAt;
+    private long openedAt = Cosmetics.now(), catAt = openedAt;
     private float barY = -1, selY = -1;
     private final float[] hover = new float[8];
 
@@ -50,7 +50,7 @@ public abstract class CosmeticsScreenBase extends Screen {
 
     private void selectCategory(int c) {
         cat = Math.floorMod(c, Cosmetics.CATEGORIES.size());
-        catAt = System.currentTimeMillis();
+        catAt = Cosmetics.now();
         String eq = Cosmetics.mine().get(Cosmetics.CATEGORIES.get(cat).id());
         sel = 0;
         List<Cosmetics.Item> it = items();
@@ -71,7 +71,7 @@ public abstract class CosmeticsScreenBase extends Screen {
 
     protected void drawBackground(GuiGraphicsExtractor g) {
         g.fill(0, 0, width, height, BG);
-        long now = System.currentTimeMillis();
+        long now = Cosmetics.now();
         for (int i = 0; i < 90; i++) {
             double h1 = hash(i, 1), h2 = hash(i, 2), h3 = hash(i, 3);
             int x = (int) (h1 * width), y = (int) (h2 * height);
@@ -82,7 +82,7 @@ public abstract class CosmeticsScreenBase extends Screen {
     }
 
     protected void draw(GuiGraphicsExtractor g, int mx, int my) {
-        long now = System.currentTimeMillis();
+        long now = Cosmetics.now();
         float in = ease(Math.min(1f, (now - openedAt) / 420f));
         float catIn = ease(Math.min(1f, (now - catAt) / 300f));
         int L = left(), slide = (int) ((1 - in) * 14);
@@ -127,7 +127,7 @@ public abstract class CosmeticsScreenBase extends Screen {
         int podW = Math.min(110, (midR - midL) - 20);
         g.fill(cx - podW / 2, boxBot - 2, cx + podW / 2, boxBot - 1, alpha(ROSE, in * 0.9f));
         g.fill(cx - podW / 2 + 10, boxBot + 2, cx + podW / 2 - 10, boxBot + 3, alpha(FAINT, in));
-        long t = System.currentTimeMillis();
+        long t = Cosmetics.now();
         float dt = Math.min(0.1f, (t - lastFrame) / 1000f);
         lastFrame = t;
         if (t - lastDrag > 2500) yaw += dt * 0.9f;   // slow turntable so capes are visible
@@ -234,7 +234,7 @@ public abstract class CosmeticsScreenBase extends Screen {
         int colW = Math.min(150, rightX() / 2 - left());
         if (e.x() > left() + colW && e.x() < rightX()) {
             yaw += (float) dx * 0.03f;
-            lastDrag = System.currentTimeMillis();
+            lastDrag = Cosmetics.now();
             return true;
         }
         return super.mouseDragged(e, dx, dy);

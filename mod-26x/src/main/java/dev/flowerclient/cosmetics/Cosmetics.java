@@ -95,6 +95,10 @@ public final class Cosmetics {
 
     public static Loadout mine() { return mine; }
 
+    /** Animation clock (swappable so recordings can step time frame by frame). */
+    public static volatile java.util.function.LongSupplier clock = System::currentTimeMillis;
+    public static long now() { return clock.getAsLong(); }
+
     /** What the cosmetics screen is trying on right now (null when closed). */
     private static volatile Loadout preview;
     public static void setPreview(Loadout l) { preview = l; }

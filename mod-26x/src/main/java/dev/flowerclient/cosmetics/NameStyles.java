@@ -11,7 +11,7 @@ public final class NameStyles {
 
     public static Component apply(String style, String name) {
         if (style == null || "none".equals(style)) return null;
-        long now = System.currentTimeMillis();
+        long now = Cosmetics.now();
         MutableComponent out = Component.empty();
         out.append(Component.literal("✿ ").withColor(0xE8577E));
         switch (style) {
