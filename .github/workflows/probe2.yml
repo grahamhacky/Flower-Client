@@ -1,0 +1,28 @@
+name: probe2
+on:
+  push:
+    branches: [probe2]
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - run: |
+          set -e; mkdir w && cd w
+          : > api.txt
+          for MC in 26.4 26.3; do
+            url=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r --arg v $MC '.versions[]|select(.id==$v)|.url')
+            curl -s "$(curl -s $url | jq -r .downloads.client.url)" -o c$MC.jar
+            rm -rf mc && unzip -q c$MC.jar -d mc '*.class'
+            echo "=== $MC" >> api.txt
+            for c in net.minecraft.client.gui.screens.worldselection.SelectWorldScreen net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen net.minecraft.client.gui.screens.options.OptionsScreen net.minecraft.client.gui.screens.TitleScreen net.minecraft.client.gui.Gui net.minecraft.client.gui.screens.LoadingOverlay net.minecraft.SharedConstants net.minecraft.client.multiplayer.ClientPacketListener; do
+              javap -p -cp mc "$c" | grep -vE "lambda|private static final" >> api.txt 2>&1 || echo "MISSING $c" >> api.txt
+            done
+            javap -p -cp mc net.minecraft.client.Minecraft | grep -E "stop\(|getFps|fps|getVersion|getLaunchedVersion|isDemo|getUser|public .*Gui gui|getProfile" >> api.txt
+            javap -p -cp mc net.minecraft.client.User | grep -E "getName" >> api.txt || true
+            javap -c -p -cp mc net.minecraft.client.gui.screens.TitleScreen | grep -E "invokespecial.*Screen.\"<init>\"|SelectWorldScreen|JoinMultiplayerScreen|OptionsScreen|Minecraft.stop" | head -20 >> api.txt
+          done
+          git init -q out && cp api.txt out/ && cd out && git config user.email ci@x && git config user.name ci && git add -A && git commit -qm p && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/probe2-out
