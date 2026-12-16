@@ -299,6 +299,7 @@ public abstract class FlowerTitleBase extends Screen {
         String left = "fps " + minecraft.getFps() + "  ·  fabric " + version("fabricloader") + "  ·  flower v" + version("flowerclient").split("\\+")[0];
         g.text(font, left, L, height - 14, alpha(DIM, in), false);
         String right = "© mojang ab — not affiliated  ·  [v] vanilla menu";
+        if (font.width(left) + font.width(right) + 24 > width - 2 * L) right = "[v] vanilla menu";
         g.text(font, right, width - L - font.width(right), height - 14, alpha(FAINT | 0xFF000000, in), false);
     }
 
