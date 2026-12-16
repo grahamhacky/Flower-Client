@@ -1,0 +1,35 @@
+name: probe-26x-api
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mc: ['26.4','26.3']
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - name: Dump API
+        run: |
+          set -e
+          mkdir w && cd w
+          url=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r --arg v "${{ matrix.mc }}" '.versions[]|select(.id==$v)|.url')
+          curl -s "$url" -o v.json
+          curl -s "$(jq -r .downloads.client.url v.json)" -o client.jar
+          unzip -q client.jar -d mc '*.class'
+          (cd mc && find . -name '*.class' | sed 's|^\./||;s|\.class$||;s|/|.|g' | sort) > classes.txt
+          fv=$(curl -s "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22${{ matrix.mc }}%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].files[0].url')
+          curl -sL "$fv" -o fapi.jar
+          mkdir fa && unzip -q fapi.jar 'META-INF/jars/*' -d fa
+          mkdir fac && for j in fa/META-INF/jars/*.jar; do unzip -qo "$j" '*.class' -d fac 2>/dev/null || true; done
+          (cd fac && find . -name '*.class' | sed 's|^\./||;s|\.class$||;s|/|.|g' | sort) > fabric-classes.txt
+          pat='(client\.player\.AbstractClientPlayer|client\.player\.LocalPlayer|PlayerSkin|client\.gui\.screens\.Screen$|GuiGraphicsExtractor$|screens\.inventory\.InventoryScreen$|components\.Button$|components\.Button\$Builder|components\.AbstractWidget$|network\.chat\.Component$|network\.chat\.MutableComponent$|network\.chat\.Style$|network\.chat\.TextColor$|texture\.DynamicTexture$|NativeImage$|texture\.TextureManager$|client\.Minecraft$|client\.KeyMapping$|core\.particles\.ParticleTypes$|core\.particles\.DustParticleOptions$|multiplayer\.ClientLevel$|world\.entity\.player\.Player$|world\.entity\.Entity$|resources\.Identifier$|ClientAsset|layers\.CapeLayer$|AvatarRenderState$|PlayerRenderState$|renderer\.entity\.player\.AvatarRenderer$|screens\.TitleScreen$|screens\.PauseScreen$|client\.Options$|client\.gui\.Font$|world\.entity\.Avatar$|input\.KeyEvent$|input\.MouseButtonEvent$|InputConstants$|SkinManager$|GameRenderer$|Camera$|client\.CameraType$)'
+          grep -E "$pat" classes.txt > pick.txt || true
+          : > api.txt
+          while read c; do javap -p -cp mc "$c" >> api.txt 2>&1 || true; done < pick.txt
+          fpat='(ClientTickEvents|KeyMappingHelper|KeyBindingHelper|ScreenEvents$|ClientLifecycleEvents|ScreenKeyboardEvents|LivingEntityFeatureRendererRegistrationCallback|WorldRenderEvents|HudElementRegistry$)'
+          grep -E "$fpat" fabric-classes.txt > fpick.txt || true
+          while read c; do javap -p -cp fac "$c" >> api.txt 2>&1 || true; done < fpick.txt
+          cp classes.txt fabric-classes.txt api.txt ..
+      - uses: actions/upload-artifact@v4
+        with: { name: 'api-${{ matrix.mc }}', path: '*.txt' }
