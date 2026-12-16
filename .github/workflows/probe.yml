@@ -25,13 +25,12 @@ jobs:
           mkdir fa && unzip -q fapi.jar 'META-INF/jars/*' -d fa
           mkdir fac && for j in fa/META-INF/jars/*.jar; do unzip -qo "$j" '*.class' -d fac 2>/dev/null || true; done
           (cd fac && find . -name '*.class' | sed 's|^\./||;s|\.class$||;s|/|.|g' | sort) > fabric-classes.txt
-          pat='(client\.player\.AbstractClientPlayer|client\.player\.LocalPlayer|PlayerSkin|client\.gui\.screens\.Screen$|GuiGraphicsExtractor$|screens\.inventory\.InventoryScreen$|components\.Button$|components\.Button\$Builder|components\.AbstractWidget$|network\.chat\.Component$|network\.chat\.MutableComponent$|network\.chat\.Style$|network\.chat\.TextColor$|texture\.DynamicTexture$|NativeImage$|texture\.TextureManager$|client\.Minecraft$|client\.KeyMapping$|core\.particles\.ParticleTypes$|core\.particles\.DustParticleOptions$|multiplayer\.ClientLevel$|world\.entity\.player\.Player$|world\.entity\.Entity$|resources\.Identifier$|ClientAsset|layers\.CapeLayer$|AvatarRenderState$|PlayerRenderState$|renderer\.entity\.player\.AvatarRenderer$|screens\.TitleScreen$|screens\.PauseScreen$|client\.Options$|client\.gui\.Font$|world\.entity\.Avatar$|input\.KeyEvent$|input\.MouseButtonEvent$|InputConstants$|SkinManager$|GameRenderer$|Camera$|client\.CameraType$)'
-          grep -E "$pat" classes.txt > pick.txt || true
           : > api.txt
-          while read c; do javap -p -cp mc "$c" >> api.txt 2>&1 || true; done < pick.txt
-          fpat='(ClientTickEvents|KeyMappingHelper|KeyBindingHelper|ScreenEvents$|ClientLifecycleEvents|ScreenKeyboardEvents|LivingEntityFeatureRendererRegistrationCallback|WorldRenderEvents|HudElementRegistry$)'
-          grep -E "$fpat" fabric-classes.txt > fpick.txt || true
-          while read c; do javap -p -cp fac "$c" >> api.txt 2>&1 || true; done < fpick.txt
+          for c in 'net.minecraft.client.KeyMapping$Category' 'net.minecraft.client.renderer.entity.LivingEntityRenderer' 'net.minecraft.client.renderer.entity.EntityRenderer' 'net.minecraft.world.entity.player.PlayerModelPart' 'net.minecraft.client.gui.render.pip.GuiEntityRenderer' 'net.minecraft.client.gui.components.Button$Builder' 'net.minecraft.client.gui.components.Button$OnPress' 'net.minecraft.client.gui.components.AbstractButton' 'net.minecraft.client.renderer.entity.state.EntityRenderState' 'net.minecraft.client.renderer.entity.EntityRenderDispatcher' 'net.minecraft.client.gui.components.PlayerSkinWidget'; do javap -p -cp mc "$c" >> api.txt 2>&1 || true; done
+          grep -rl --include='*.class' -a 'FollowsMouse' mc | sed 's|^mc/||;s|\.class$||;s|/|.|g' > fm.txt || true
+          cat fm.txt >> api.txt
+          while read c; do javap -p -cp mc "$c" | grep -i -E 'static|FollowsMouse|class ' >> api.txt 2>&1 || true; done < fm.txt
+          for c in 'net.fabricmc.fabric.api.client.screen.v1.Screens' 'net.fabricmc.fabric.api.client.screen.v1.ScreenEvents$AfterInit' 'net.fabricmc.fabric.api.client.screen.v1.ScreenEvents'; do javap -p -cp fac "$c" >> api.txt 2>&1 || true; done
           cp classes.txt fabric-classes.txt api.txt ..
       - name: Publish to probe branch
         run: |
