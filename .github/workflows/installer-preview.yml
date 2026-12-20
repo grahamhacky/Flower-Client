@@ -2,6 +2,8 @@ name: Installer preview
 on:
   push:
     branches: [installer-2]
+permissions:
+  contents: write
 jobs:
   preview:
     runs-on: windows-latest
@@ -41,5 +43,10 @@ jobs:
           Get-Process | Where-Object { $_.ProcessName -like 'Flower*' } | Stop-Process -Force -ErrorAction SilentlyContinue
           $un = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Uninstall*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($un) { $u = Start-Process $un.FullName -PassThru; Start-Sleep 6; [void]$wsh.AppActivate($u.Id); Start-Sleep 1; Shot '4-uninstall' }
-      - uses: actions/upload-artifact@v4
-        with: { name: installer-shots, path: shots }
+      - name: Publish screenshots to a branch
+        shell: bash
+        run: |
+          cd shots
+          git init -q && git checkout -q -b installer-shots
+          git -c user.name=ci -c user.email=ci@local add . && git -c user.name=ci -c user.email=ci@local commit -qm "installer screenshots $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" installer-shots
