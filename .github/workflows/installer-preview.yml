@@ -36,7 +36,8 @@ jobs:
           Start-Sleep 6; [void]$wsh.AppActivate($p.Id); Start-Sleep 1; Shot '1-welcome'
           [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
           Start-Sleep 2; Shot '2-installing'
-          Start-Sleep 25; [void]$wsh.AppActivate($p.Id); Start-Sleep 1; Shot '3-finish'
+          Start-Sleep 8; Shot '2b-installing'
+          Start-Sleep 70; [void]$wsh.AppActivate($p.Id); Start-Sleep 1; Shot '3-finish'
           [System.Windows.Forms.SendKeys]::SendWait(' ')
           Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
           Start-Sleep 4

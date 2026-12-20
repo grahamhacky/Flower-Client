@@ -82,6 +82,10 @@ Function flowerWelcomeShow
 FunctionEnd
 
 Function flowerInstShow
+  GetDlgItem $1 $HWNDPARENT 1028
+  ShowWindow $1 0
+  GetDlgItem $1 $HWNDPARENT 1256
+  ShowWindow $1 0
   FindWindow $0 "#32770" "" $HWNDPARENT
   SetCtlColors $0 "FFFFFF" "0B1430"
   GetDlgItem $1 $0 1006
