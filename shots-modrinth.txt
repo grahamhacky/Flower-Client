@@ -1,0 +1,14 @@
+mod results 21233 Fabric API (managed), Sodium (managed), Iris Shaders
+  project Iris Shaders gallery 4 versions 12 body 1394
+  installed Iris Shaders
+resourcepack results 21319 Fresh Animations, Translations for Sodium, Motschen's Better Leaves
+  project Fresh Animations gallery 8 versions 9 body 11263
+  installed Fresh Animations
+shader results 818 Complementary Shaders - Reimagined, Complementary Shaders - Unbound, BSL Shaders
+  project Complementary Shaders - Reimagined gallery 8 versions 12 body 3480
+  installed Complementary Shaders - Reimagined
+cats adventure,cursed,decoration,economy,equipment
+mods/iris-fabric-1.8.14-beta.1+mc1.21.1.jar
+resourcepacks/FreshAnimations_v1.11.2_1.20+.zip
+shaderpacks/ComplementaryReimagined_r5.10.1.zip
+left 0
