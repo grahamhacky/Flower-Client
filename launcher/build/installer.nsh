@@ -57,7 +57,7 @@ FunctionEnd
 Function flowerWelcomeShow
   ; there's no folder page any more, so the welcome page's button starts the install
   GetDlgItem $0 $HWNDPARENT 1
-  SendMessage $0 ${WM_SETTEXT} 0 "STR:Install"
+  SendMessage $0 0x000C 0 "STR:Install"
 FunctionEnd
 
 Function flowerInstShow
