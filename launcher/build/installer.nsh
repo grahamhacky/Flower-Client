@@ -32,6 +32,26 @@
   !insertmacro MUI_PAGE_WELCOME
 !macroend
 
+; Same finish page electron-builder makes, plus a show function so the checkbox reads on dark.
+!macro customFinishPage
+  Function StartApp
+    ${if} ${isUpdated}
+      StrCpy $1 "--updated"
+    ${else}
+      StrCpy $1 ""
+    ${endif}
+    ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"
+  FunctionEnd
+  !define MUI_FINISHPAGE_RUN
+  !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW flowerFinishShow
+  !insertmacro MUI_PAGE_FINISH
+  Function flowerFinishShow
+    System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
+    SetCtlColors $mui.FinishPage.Run "FFFFFF" "0B1430"
+  FunctionEnd
+!macroend
+
 ; Runs right before the Installing page is added, so this show function belongs to it.
 !macro customPageAfterChangeDir
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW flowerInstShow
@@ -39,10 +59,11 @@
 
 !macro flowerColorWindow
   SetCtlColors $HWNDPARENT "FFFFFF" "0B1430"
+  ; the "Flower Client 2.0.0" branding label (and its shadow copy) draws badly on a dark window
   GetDlgItem $1 $HWNDPARENT 1028
-  SetCtlColors $1 "5D6A88" "0B1430"
+  ShowWindow $1 0
   GetDlgItem $1 $HWNDPARENT 1256
-  SetCtlColors $1 "5D6A88" "0B1430"
+  ShowWindow $1 0
 !macroend
 
 !ifdef BUILD_UNINSTALLER
