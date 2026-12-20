@@ -1,0 +1,43 @@
+name: Installer preview
+on: workflow_dispatch
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Build installer
+        working-directory: launcher
+        shell: bash
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+        run: |
+          mkdir -p resources/mods
+          npm install
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Run it and take screenshots
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          New-Item -ItemType Directory -Force shots | Out-Null
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("shots\$name.png"); $g.Dispose(); $bmp.Dispose()
+          }
+          $wsh = New-Object -ComObject WScript.Shell
+          $exe = (Get-ChildItem launcher\dist\*.exe | Where-Object { $_.Name -notlike '*uninstaller*' } | Select-Object -First 1).FullName
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 6; [void]$wsh.AppActivate($p.Id); Start-Sleep 1; Shot '1-welcome'
+          [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+          Start-Sleep 2; Shot '2-installing'
+          Start-Sleep 25; [void]$wsh.AppActivate($p.Id); Start-Sleep 1; Shot '3-finish'
+          [System.Windows.Forms.SendKeys]::SendWait(' ')
+          Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+          Start-Sleep 4
+          Get-Process | Where-Object { $_.ProcessName -like 'Flower*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+          $un = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Uninstall*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($un) { $u = Start-Process $un.FullName -PassThru; Start-Sleep 6; [void]$wsh.AppActivate($u.Id); Start-Sleep 1; Shot '4-uninstall' }
+      - uses: actions/upload-artifact@v4
+        with: { name: installer-shots, path: shots }

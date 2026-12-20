@@ -51,7 +51,9 @@ contextBridge.exposeInMainWorld('flower', {
   modrinth: {
     search: (opts) => call('modrinth:search', opts),
     installed: () => call('modrinth:installed'),
-    install: (id) => call('modrinth:install', id),
+    install: (id, opts) => call('modrinth:install', id, opts),
+    project: (id) => call('modrinth:project', id),
+    categories: (type) => call('modrinth:categories', type),
     uninstall: (id) => call('modrinth:uninstall', id),
     onProgress: (cb) => on('modrinth:progress', cb),
   },

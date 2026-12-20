@@ -44,7 +44,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280,
     height: 800,
-    minWidth: 1200,
+    minWidth: 1280,
     minHeight: 740,
     frame: false,
     backgroundColor: '#060a1f',
@@ -139,7 +139,9 @@ handle('skins:reset', async () => {
 });
 handle('modrinth:search', (opts) => modrinth.search(inst(), store.load().mcVersion, opts || {}));
 handle('modrinth:installed', () => modrinth.installed(inst()));
-handle('modrinth:install', (id) => modrinth.install(inst(), store.load().mcVersion, id, (p) => send('modrinth:progress', p)));
+handle('modrinth:install', (id, opts) => modrinth.install(inst(), store.load().mcVersion, id, (p) => send('modrinth:progress', p), opts || {}));
+handle('modrinth:project', (id) => modrinth.project(inst(), store.load().mcVersion, id));
+handle('modrinth:categories', (type) => modrinth.categories(type));
 handle('modrinth:uninstall', (id) => modrinth.uninstall(inst(), id));
 handle('cape:status', () => mods.capeStatus(inst()));
 handle('cape:redeem', (code) => mods.redeemCape(inst(), code));
