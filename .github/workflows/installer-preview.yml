@@ -19,6 +19,25 @@ jobs:
           mkdir -p resources/mods
           npm install
           npx electron-builder --win nsis --x64 --publish never
+      - name: Modrinth smoke test (real API)
+        working-directory: launcher
+        shell: bash
+        run: |
+          node -e "
+          const m=require('./src/modrinth');const fs=require('fs'),path=require('path');
+          (async()=>{const dir=path.join(require('os').tmpdir(),'inst');fs.mkdirSync(dir,{recursive:true});
+            for (const type of ['mod','resourcepack','shader']) {
+              const r=await m.search(dir,'1.21.1',{type,sort:'downloads',limit:3});
+              console.log(type,'results',r.total,r.hits.map(h=>h.title+(h.managed?' (managed)':'')).join(', '));
+              const pick=r.hits.find(h=>!h.managed);
+              const p=await m.project(dir,'1.21.1',pick.id);
+              console.log('  project',p.title,'gallery',p.gallery.length,'versions',p.versions.length,'body',p.body.length);
+              const added=await m.install(dir,'1.21.1',pick.id);console.log('  installed',added.join(', '));
+            }
+            console.log('cats',(await m.categories('mod')).slice(0,5).join(','));
+            const inst=m.installed(dir);console.log(Object.values(inst).map(e=>e.folder+'/'+e.filename).join('\\n'));
+            for (const id of Object.keys(inst)) await m.uninstall(dir,id);console.log('left',Object.keys(m.installed(dir)).length);
+          })().catch(e=>{console.error(e);process.exit(1)})" | tee ../shots-modrinth.txt
       - name: Run it and take screenshots
         shell: powershell
         run: |
@@ -47,6 +66,7 @@ jobs:
       - name: Publish screenshots to a branch
         shell: bash
         run: |
+          cp shots-modrinth.txt shots/ 2>/dev/null || true
           cd shots
           git init -q && git checkout -q -b installer-shots
           git -c user.name=ci -c user.email=ci@local add . && git -c user.name=ci -c user.email=ci@local commit -qm "installer screenshots $GITHUB_SHA"

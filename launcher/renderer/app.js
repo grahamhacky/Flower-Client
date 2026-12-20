@@ -90,7 +90,7 @@ function renderAccount() {
     $('img', box).addEventListener('error', (e) => e.target.remove());
     $('#logout').addEventListener('click', async () => { await api.account.logout(); state.account = null; renderAccount(); toast('Signed out'); });
   } else {
-    box.innerHTML = `<button class="btn sm" id="login"><span class="ms"><i style="background:#f25022"></i><i style="background:#7fba00"></i><i style="background:#00a4ef"></i><i style="background:#ffb900"></i></span>Sign in with Microsoft</button>`;
+    box.innerHTML = `<button class="btn sm" id="login"><span class="ms"><i style="background:#f25022"></i><i style="background:#7fba00"></i><i style="background:#00a4ef"></i><i style="background:#ffb900"></i></span>Sign in</button>`;
     $('#login').addEventListener('click', login);
   }
   renderPlay();
