@@ -211,8 +211,9 @@ function renderReady() {
   const on = st ? st.filter((m) => m.enabled) : [];
   let cls = 'wait', icon = 'refresh', title = 'Checking mods', sub = 'Asking Modrinth for this version';
   if (st === false) { cls = 'warn'; icon = 'globe'; title = 'Offline'; sub = 'Cached mods will be used'; }
+  else if (st && on.length && on.every((m) => m.offline)) { cls = 'warn'; icon = 'globe'; title = "Couldn't reach Modrinth"; sub = 'Mods you already have will be used'; }
   else if (st) {
-    const missing = on.filter((m) => !m.latest), updates = on.filter((m) => m.latest && !m.upToDate);
+    const missing = on.filter((m) => !m.latest && !m.offline), updates = on.filter((m) => m.latest && !m.upToDate);
     if (missing.length) { cls = 'warn'; icon = 'bolt'; title = `${on.length - missing.length} of ${on.length} performance mods`; sub = `${missing.map((m) => m.name).join(', ')} ${missing.length === 1 ? 'has' : 'have'} no build for ${cur().id} yet`; }
     else if (updates.length) { cls = ''; icon = 'download'; title = `${updates.length} ${updates.length === 1 ? 'update' : 'updates'} ready`; sub = `${updates.map((m) => `${m.name} ${m.latest.version}`).slice(0, 2).join(', ')} install when you press Play`; }
     else { cls = ''; icon = 'check'; title = 'Ready to play'; sub = on.length ? `All ${on.length} performance mods are current` : 'Performance mods are off'; }
@@ -387,7 +388,7 @@ function renderModList() {
     list.innerHTML = rows.map((m) => {
       let tag = '<span class="vtag">Checking</span>';
       if (st === false || !st) tag = st === false ? '<span class="vtag">Offline</span>' : tag;
-      if (st) tag = !m.latest ? `<span class="vtag no">No ${esc(cur().id)} build yet</span>` : m.upToDate ? `<span class="vtag">${esc(m.latest.version)}</span>` : m.enabled ? `<span class="vtag up">${esc(m.latest.version)} ready</span>` : `<span class="vtag">${esc(m.latest.version)}</span>`;
+      if (st) tag = m.offline ? '<span class="vtag">Couldn\'t check</span>' : !m.latest ? `<span class="vtag no">No ${esc(cur().id)} build yet</span>` : m.upToDate ? `<span class="vtag">${esc(m.latest.version)}</span>` : m.enabled ? `<span class="vtag up">${esc(m.latest.version)} ready</span>` : `<span class="vtag">${esc(m.latest.version)}</span>`;
       return `<div class="mrow"><span class="tile" style="background:${tileColor(m.slug)}">${esc(m.name[0])}</span><div class="grow"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></div>${tag}<span class="toggle ${state.settings.performanceMods[m.slug] ? 'on' : ''}" data-perf="${esc(m.slug)}"></span></div>`;
     }).join('');
     $$('[data-perf]', list).forEach((t) => t.addEventListener('click', async () => {

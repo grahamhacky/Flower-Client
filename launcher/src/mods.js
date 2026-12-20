@@ -82,7 +82,7 @@ async function modrinthFile(slug, mcVersion) {
   const q = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}`;
   const versions = await getJson(`https://api.modrinth.com/v2/project/${slug}/version?${q}`);
   const v = versions.find((x) => x.version_type === 'release') || versions[0];
-  if (!v) throw new Error(`${slug} has no build for Minecraft ${mcVersion}.`);
+  if (!v) { const e = new Error(`${slug} has no build for Minecraft ${mcVersion}.`); e.noBuild = true; throw e; }
   const f = v.files.find((x) => x.primary) || v.files[0];
   return { url: f.url, filename: f.filename, sha1: f.hashes.sha1, version: v.version_number, published: v.date_published };
 }
@@ -205,11 +205,11 @@ async function perfStatus(instanceDir, mcVersion, perf) {
   try { managed = JSON.parse(fs.readFileSync(path.join(instanceDir, 'mods', '.flower-managed.json'), 'utf8')); } catch { /* not launched yet */ }
   const slugs = Object.keys(PERFORMANCE);
   return mapLimit(slugs, 4, async (slug) => {
-    let latest = null;
-    try { latest = await modrinthFile(slug, mcVersion); } catch { latest = null; }
+    let latest = null, offline = false;
+    try { latest = await modrinthFile(slug, mcVersion); } catch (e) { latest = null; offline = !e.noBuild; }
     const installed = managed[slug] || null;
     return {
-      slug, ...PERFORMANCE[slug], enabled: !!perf[slug], installed,
+      slug, ...PERFORMANCE[slug], enabled: !!perf[slug], installed, offline,
       latest: latest && { version: latest.version, filename: latest.filename, published: latest.published },
       upToDate: !!(installed && latest && installed === latest.filename),
     };
