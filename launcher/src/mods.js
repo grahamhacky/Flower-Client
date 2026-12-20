@@ -7,7 +7,7 @@ const versions = require('./versions');
 
 /** Optional performance mods (Modrinth slugs) the user can toggle in the launcher. */
 const PERFORMANCE = {
-  sodium: { name: 'Sodium', desc: 'Modern renderer — big FPS gains' },
+  sodium: { name: 'Sodium', desc: 'A much faster renderer, the biggest FPS gain' },
   lithium: { name: 'Lithium', desc: 'Faster game logic and physics' },
   'ferrite-core': { name: 'FerriteCore', desc: 'Lower memory usage' },
   immediatelyfast: { name: 'ImmediatelyFast', desc: 'Batches HUD, text and entity rendering' },
@@ -84,7 +84,7 @@ async function modrinthFile(slug, mcVersion) {
   const v = versions.find((x) => x.version_type === 'release') || versions[0];
   if (!v) throw new Error(`${slug} has no build for Minecraft ${mcVersion}.`);
   const f = v.files.find((x) => x.primary) || v.files[0];
-  return { url: f.url, filename: f.filename, sha1: f.hashes.sha1 };
+  return { url: f.url, filename: f.filename, sha1: f.hashes.sha1, version: v.version_number, published: v.date_published };
 }
 
 /**
@@ -106,8 +106,9 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
-async function syncMods(gameDir, mcVersion, perf, progress) {
-  const modsDir = path.join(gameDir, 'mods');
+async function syncMods(instanceDir, mcVersion, perf, progress) {
+  const modsDir = path.join(instanceDir, 'mods');
+  const updated = [];
   await fs.promises.mkdir(modsDir, { recursive: true });
   const manifestPath = path.join(modsDir, '.flower-managed.json');
   let managed = {};
@@ -164,7 +165,10 @@ async function syncMods(gameDir, mcVersion, perf, progress) {
       else warnings.push(`${label} skipped: ${error.message}`);
       continue;
     }
-    if (managed[slug] && managed[slug] !== file.filename) await fs.promises.rm(path.join(modsDir, managed[slug]), { force: true });
+    if (managed[slug] && managed[slug] !== file.filename) {
+      await fs.promises.rm(path.join(modsDir, managed[slug]), { force: true });
+      if (slug !== 'fabric-api') updated.push(`${label} ${file.version}`);
+    }
     managed[slug] = file.filename;
   }
 
@@ -183,12 +187,33 @@ async function syncMods(gameDir, mcVersion, perf, progress) {
       await fs.promises.rm(path.join(modsDir, managed.flowerclient), { force: true });
       delete managed.flowerclient;
     }
-    warnings.push(`Flower HUD isn't bundled for Minecraft ${mcVersion} yet — launching with Fabric and the performance mods. Pick a version that ships the HUD (e.g. 1.21.1) for the full experience.`);
+    warnings.push(`Flower isn't built for Minecraft ${mcVersion} yet, so this instance runs with Fabric and the performance mods only.`);
   }
 
   await fs.promises.writeFile(manifestPath, JSON.stringify(managed, null, 2));
   progress('mods', 1, 'Mods ready');
+  warnings.updated = updated;
   return warnings;
+}
+
+/**
+ * Where each performance mod stands for an instance: what's installed and what Modrinth has
+ * for this exact game version. latest is null when the mod has no build for it yet.
+ */
+async function perfStatus(instanceDir, mcVersion, perf) {
+  let managed = {};
+  try { managed = JSON.parse(fs.readFileSync(path.join(instanceDir, 'mods', '.flower-managed.json'), 'utf8')); } catch { /* not launched yet */ }
+  const slugs = Object.keys(PERFORMANCE);
+  return mapLimit(slugs, 4, async (slug) => {
+    let latest = null;
+    try { latest = await modrinthFile(slug, mcVersion); } catch { latest = null; }
+    const installed = managed[slug] || null;
+    return {
+      slug, ...PERFORMANCE[slug], enabled: !!perf[slug], installed,
+      latest: latest && { version: latest.version, filename: latest.filename, published: latest.published },
+      upToDate: !!(installed && latest && installed === latest.filename),
+    };
+  });
 }
 
 function configPath(gameDir) { return path.join(gameDir, 'config', 'flowerclient.json'); }
@@ -270,4 +295,4 @@ function setBackground(gameDir, srcPath) {
 }
 function clearBackground(gameDir) { fs.rmSync(backgroundPath(gameDir), { force: true }); return true; }
 
-module.exports = { syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar, hasFlowerJar, mapLimit };
+module.exports = { perfStatus, syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar, hasFlowerJar, mapLimit };

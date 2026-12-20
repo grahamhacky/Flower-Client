@@ -70,7 +70,15 @@ public abstract class CosmeticsScreenBase extends Screen {
     // ------------------------------------------------------------------ drawing
 
     protected void drawBackground(GuiGraphicsExtractor g) {
-        g.fill(0, 0, width, height, BG);
+        // Flower 2.0: the menu scene behind the wardrobe on the title screen, the world (tinted) in game
+        dev.flowerclient.title.Glass.reload();
+        if (minecraft.level == null) {
+            dev.flowerclient.title.Glass.SCENE.configure(dev.flowerclient.title.Glass.background, dev.flowerclient.title.Glass.animated);
+            dev.flowerclient.title.Glass.SCENE.draw(g, width, height, Cosmetics.now());
+            g.fill(0, 0, width, height, 0x66060A1F);
+        } else {
+            g.fill(0, 0, width, height, 0x99060A1F);
+        }
         long now = Cosmetics.now();
         for (int i = 0; i < 90; i++) {
             double h1 = hash(i, 1), h2 = hash(i, 2), h3 = hash(i, 3);

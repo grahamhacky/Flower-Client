@@ -8,6 +8,8 @@ const { ensureFabric } = require('./fabric');
 const { syncMods } = require('./mods');
 const versions = require('./versions');
 const jvm = require('./jvm');
+const path = require('path');
+const instances = require('./instances');
 
 const MC_VERSION = versions.DEFAULT;
 let running = null;
@@ -40,7 +42,7 @@ function serverLaunchArgs(s, mcVersion) {
   return { args: ['--server', sv.host, '--port', String(sv.port)], target };
 }
 
-async function launch(emit) {
+async function launch(emit, opts = {}) {
   if (running) throw new Error('Minecraft is already running.');
   const s = store.load();
   const mcVersion = versions.resolve(s.mcVersion);
@@ -54,17 +56,23 @@ async function launch(emit) {
   progress('auth', 1, 'Signed in');
 
   await fs.promises.mkdir(s.gameDir, { recursive: true });
-  const javaPath = await ensureJava(s.javaPath, progress, versions.javaFor(mcVersion));
+  const instanceDir = instances.ensure(s, mcVersion);
+  const javaMajor = versions.javaFor(mcVersion);
+  const javaPath = await ensureJava(s.javaPath, progress, javaMajor);
   const custom = await ensureFabric(s.gameDir, mcVersion, progress);
-  const warnings = await syncMods(s.gameDir, mcVersion, s.performanceMods, progress);
+  const warnings = await syncMods(instanceDir, mcVersion, s.performanceMods, progress);
   warnings.forEach((w) => emit('log', '[warn] ' + w));
+  if (warnings.updated && warnings.updated.length) emit('updated', warnings.updated);
+  writeLook(instanceDir, s);
 
   const launcher = new Client();
   running = launcher;
   let lastPct = 0;
 
-  launcher.on('debug', (m) => emit('log', String(m)));
-  launcher.on('data', (m) => emit('log', String(m).trimEnd()));
+  const tail = [];
+  const keep = (line) => { tail.push(line); if (tail.length > 80) tail.shift(); };
+  launcher.on('debug', (m) => { keep(String(m)); emit('log', String(m)); });
+  launcher.on('data', (m) => { const l = String(m).trimEnd(); keep(l); emit('log', l); });
   launcher.on('progress', (e) => {
     if (!e || !e.total) return;
     const p = e.task / e.total;
@@ -81,27 +89,74 @@ async function launch(emit) {
   launcher.on('close', (code) => {
     running = null;
     emit('state', 'closed');
-    if (code && code !== 0 && !started) emit('error', `Minecraft exited with code ${code}. Check the log for details.`);
+    // 1.x only reported a bad exit before the game had started; a crash mid-game vanished silently.
+    if (code !== 0 && code !== null && code !== undefined) {
+      const report = crashReport(code, tail, instanceDir, mcVersion);
+      emit('crash', report);
+      emit('log', `[flower] Minecraft exited with code ${code}. Saved ${report.file}`);
+    }
   });
 
   progress('game', 0, 'Preparing Minecraft ' + mcVersion);
-  const mem = jvm.effective(s, jvm.totalMb());
-  const server = serverLaunchArgs(s, mcVersion);
+  const mem = jvm.effective(s, jvm.totalMb(), javaMajor);
+  let server = serverLaunchArgs(s, mcVersion);
+  // Opening a world from the launcher's "Jump back in" goes straight into it (1.20+).
+  if (opts.world && versions.supportsQuickPlay(mcVersion)) server = { args: ['--quickPlaySingleplayer', String(opts.world)], target: '' };
   if (server.target) emit('log', `[flower] Joining server on launch: ${server.target}`);
   const proc = await launcher.launch({
     authorization,
     root: s.gameDir,
+    // Shared downloads stay in gameDir; mods, worlds and settings live in the instance.
     version: { number: mcVersion, type: 'release', custom },
     memory: { max: `${mem.ramMb}M`, min: `${Math.min(1024, mem.ramMb)}M` },
     javaPath,
     customArgs: String(mem.jvmArgs || '').split(/\s+/).filter(Boolean),
     customLaunchArgs: server.args,
     window: s.fullscreen ? { fullscreen: true } : { width: s.width, height: s.height },
-    overrides: { maxSockets: 8, detached: false },
+    overrides: { maxSockets: 8, detached: false, gameDirectory: instanceDir },
   });
   if (!proc) { running = null; throw new Error('Minecraft failed to start. Check the log for details.'); }
   emit('state', 'starting');
   return true;
 }
 
-module.exports = { launch, isRunning: () => !!running, MC_VERSION };
+/** Look settings the Flower mod reads for its menus (background, glass clarity). */
+function writeLook(instanceDir, s) {
+  const file = path.join(instanceDir, 'config', 'flowerclient.json');
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* new */ }
+  cfg.menuBackground = s.menuBackground;
+  cfg.glass = s.glass;
+  cfg.animatedBackground = s.animatedBackground !== false;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+}
+
+const WIN_CODES = {
+  '-1073741819': 'Java hit an access violation (0xC0000005)',
+  '3221225477': 'Java hit an access violation (0xC0000005)',
+  '-1073740791': 'Java stopped itself after a native crash (0xC0000409)',
+  '3221226505': 'Java stopped itself after a native crash (0xC0000409)',
+  '-1073740940': 'Java ran out of native memory (0xC0000374)',
+};
+
+/** Explains a crash in plain words and saves the last lines of the log next to the instance. */
+function crashReport(code, tail, instanceDir, mcVersion) {
+  const text = tail.join('\n');
+  let cause = WIN_CODES[String(code)] || `Minecraft exited with code ${code}`;
+  let hint = 'Open the log to see the last thing the game did before it closed.';
+  if (/OpenAL|SoundEngine|Sound engine|audio device/i.test(text)) hint = 'It crashed while starting sound. Bluetooth headphones (especially AirPods) are a known trigger: switch Windows to speakers or wired headphones and try again.';
+  else if (/OutOfMemoryError|Java heap space/i.test(text)) hint = 'The game ran out of memory. Raise memory in Settings, or turn on automatic memory.';
+  else if (/Mixin apply|MixinApplyError|Incompatible mod set|requires/i.test(text)) hint = 'A mod is not compatible with this version. Turn off the mod you added most recently in the Mods tab.';
+  else if (/Unrecognized VM option|Could not create the Java Virtual Machine/i.test(text)) hint = 'Java rejected one of the launch flags. Turn on automatic memory and Java flags in Settings.';
+  let file = '';
+  try {
+    const dir = path.join(instanceDir, 'logs');
+    fs.mkdirSync(dir, { recursive: true });
+    file = path.join(dir, `flower-crash-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`);
+    fs.writeFileSync(file, `Flower crash report\nMinecraft ${mcVersion}\nExit code ${code}\n${cause}\n\n${hint}\n\n--- last lines ---\n${text}\n`);
+  } catch { /* best effort */ }
+  return { code, cause, hint, file, tail: tail.slice(-30) };
+}
+
+module.exports = { crashReport, launch, isRunning: () => !!running, MC_VERSION };

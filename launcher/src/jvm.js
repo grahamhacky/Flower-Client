@@ -37,27 +37,31 @@ function g1Flags(ramMb) {
   ];
 }
 
-// Generational ZGC (Java 21) — lowest pause times, best on large heaps.
-function zgcFlags() {
+// Generational ZGC: lowest pause times, best on large heaps. Java 21-22 need -XX:+ZGenerational to
+// turn it on; from Java 23 it is the only mode and the flag is obsolete (warned about, then rejected),
+// so it is only passed where it still means something.
+function zgcFlags(javaMajor = 21) {
   return [
-    '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+AlwaysPreTouch',
+    '-XX:+UseZGC', ...(javaMajor < 23 ? ['-XX:+ZGenerational'] : []), '-XX:+AlwaysPreTouch',
     '-XX:+ParallelRefProcEnabled', '-XX:+DisableExplicitGC', '-XX:+PerfDisableSharedMem',
   ];
 }
 
 /** Picks heap size and the GC + flags that suit it. */
-function recommend(total) {
+function recommend(total, javaMajor = 21) {
   total = total || totalMb();
   const ramMb = recommendRam(total);
   const gc = ramMb >= 8192 ? 'ZGC' : 'G1'; // only the top tier (big RAM) gets ZGC
-  const jvmArgs = (gc === 'ZGC' ? zgcFlags() : g1Flags(ramMb)).join(' ');
+  const jvmArgs = (gc === 'ZGC' ? zgcFlags(javaMajor) : g1Flags(ramMb)).join(' ');
   return { ramMb, jvmArgs, gc };
 }
 
 /** What the game should actually launch with, honouring the auto toggle. */
-function effective(settings, total) {
-  if (settings.autoJvm) { const r = recommend(total); return { ramMb: r.ramMb, jvmArgs: r.jvmArgs }; }
-  return { ramMb: settings.ramMb, jvmArgs: settings.jvmArgs };
+function effective(settings, total, javaMajor = 21) {
+  if (settings.autoJvm) { const r = recommend(total, javaMajor); return { ramMb: r.ramMb, jvmArgs: r.jvmArgs }; }
+  // Hand-written flags from older setups may still carry -XX:+ZGenerational, which newer Java rejects.
+  const args = javaMajor >= 23 ? String(settings.jvmArgs || '').replace(/\s*-XX:[+-]ZGenerational\b/g, '') : settings.jvmArgs;
+  return { ramMb: settings.ramMb, jvmArgs: args };
 }
 
 module.exports = { totalMb, recommend, recommendRam, effective };

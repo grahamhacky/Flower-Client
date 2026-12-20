@@ -13,11 +13,16 @@ const skins = require('./src/skins');
 const jvm = require('./src/jvm');
 const hwinfo = require('./src/hwinfo');
 const updater = require('./src/updater');
+const instances = require('./src/instances');
+const { getJson } = require('./src/net');
+/** The folder the game uses for the selected version: its mods, worlds and settings. */
+const inst = () => instances.ensure(store.load());
 let autoUpdater = null;
 try { autoUpdater = require('electron-updater').autoUpdater; } catch { /* dev without the dep */ }
 
 let win;
 let updates = null;
+let migrationReport = null;
 
 const AUTH_ERRORS = {
   'error.gui.closed': 'Sign-in window was closed.',
@@ -37,12 +42,12 @@ const friendly = (e) => {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1120,
-    height: 700,
-    minWidth: 940,
-    minHeight: 600,
+    width: 1280,
+    height: 800,
+    minWidth: 1200,
+    minHeight: 740,
     frame: false,
-    backgroundColor: '#0c0a0c',
+    backgroundColor: '#060a1f',
     show: false,
     title: 'Flower Client',
     icon: path.join(__dirname, 'build', 'icon.png'),
@@ -87,14 +92,14 @@ handle('settings:pickJava', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: process.platform === 'win32' ? [{ name: 'Java', extensions: ['exe'] }] : [] });
   return r.canceled ? null : r.filePaths[0];
 });
-handle('settings:openGameDir', () => shell.openPath(store.load().gameDir));
+handle('settings:openGameDir', () => shell.openPath(inst()));
 
 handle('account:get', () => auth.publicAccount());
 handle('account:login', () => auth.login());
 handle('account:logout', () => auth.logout());
 
-handle('modules:get', () => mods.readModules(store.load().gameDir));
-handle('modules:set', (name, enabled) => mods.setModule(store.load().gameDir, name, enabled));
+handle('modules:get', () => mods.readModules(inst()));
+handle('modules:set', (name, enabled) => mods.setModule(inst(), name, enabled));
 handle('mods:performance', () => mods.PERFORMANCE);
 
 handle('system:get', () => ({ totalMb: jvm.totalMb(), recommended: jvm.recommend() }));
@@ -105,7 +110,7 @@ handle('presets:apply', (key) => {
   const p = presets.PRESETS[key];
   if (!p) throw new Error('Unknown preset.');
   const s = store.load();
-  presets.writeOptions(s.gameDir, p.options);
+  presets.writeOptions(inst(), p.options);
   const settings = store.save({ performanceMods: p.perf, fpsPreset: key });
   return { selected: key, settings };
 });
@@ -132,30 +137,56 @@ handle('skins:reset', async () => {
   if (!t) throw new Error('Sign in first.');
   return skins.reset(t);
 });
-handle('modrinth:search', (opts) => modrinth.search(store.load().gameDir, store.load().mcVersion, opts || {}));
-handle('modrinth:installed', () => modrinth.installed(store.load().gameDir));
-handle('modrinth:install', (id) => modrinth.install(store.load().gameDir, store.load().mcVersion, id, (p) => send('modrinth:progress', p)));
-handle('modrinth:uninstall', (id) => modrinth.uninstall(store.load().gameDir, id));
-handle('cape:status', () => mods.capeStatus(store.load().gameDir));
-handle('cape:redeem', (code) => mods.redeemCape(store.load().gameDir, code));
-handle('cape:set', (wear) => mods.setCape(store.load().gameDir, wear));
-handle('bg:has', () => mods.hasBackground(store.load().gameDir));
+handle('modrinth:search', (opts) => modrinth.search(inst(), store.load().mcVersion, opts || {}));
+handle('modrinth:installed', () => modrinth.installed(inst()));
+handle('modrinth:install', (id) => modrinth.install(inst(), store.load().mcVersion, id, (p) => send('modrinth:progress', p)));
+handle('modrinth:uninstall', (id) => modrinth.uninstall(inst(), id));
+handle('cape:status', () => mods.capeStatus(inst()));
+handle('cape:redeem', (code) => mods.redeemCape(inst(), code));
+handle('cape:set', (wear) => mods.setCape(inst(), wear));
+handle('bg:has', () => mods.hasBackground(inst()));
 handle('bg:choose', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }] });
   if (r.canceled || !r.filePaths[0]) return false;
-  mods.setBackground(store.load().gameDir, r.filePaths[0]);
+  mods.setBackground(inst(), r.filePaths[0]);
   return true;
 });
-handle('bg:clear', () => mods.clearBackground(store.load().gameDir));
-handle('discord:getAppId', () => mods.getDiscordAppId(store.load().gameDir));
-handle('discord:setAppId', (id) => mods.setDiscordAppId(store.load().gameDir, id));
+handle('bg:clear', () => mods.clearBackground(inst()));
+handle('discord:getAppId', () => mods.getDiscordAppId(inst()));
+handle('discord:setAppId', (id) => mods.setDiscordAppId(inst(), id));
 handle('versions:get', () => ({ list: versions.list(), selected: store.load().mcVersion }));
+
+/* ------------------------------- instances ------------------------------ */
+handle('instances:list', () => instances.list(store.load()));
+handle('instances:select', (id) => {
+  if (!versions.has(id)) throw new Error(`Minecraft ${id} isn't available.`);
+  const s = store.save({ mcVersion: id });
+  instances.ensure(s, id);
+  return { settings: s, list: instances.list(s) };
+});
+handle('instances:rename', (id, name) => {
+  const names = { ...(store.load().instanceNames || {}) };
+  const n = String(name || '').trim().slice(0, 40);
+  if (n) names[id] = n; else delete names[id];
+  store.save({ instanceNames: names });
+  return instances.list(store.load());
+});
+handle('instances:worlds', (id) => instances.worlds(store.load(), id || store.load().mcVersion));
+handle('instances:open', async (id, sub) => {
+  const d = instances.ensure(store.load(), id || store.load().mcVersion);
+  const p = sub ? path.join(d, sub) : d;
+  await require('fs').promises.mkdir(p, { recursive: true });
+  return shell.openPath(p);
+});
+handle('mods:status', () => { const s = store.load(); return mods.perfStatus(inst(), s.mcVersion, s.performanceMods); });
+handle('migration:get', () => migrationReport);
 handle('app:info', () => ({ version: app.getVersion(), mc: store.load().mcVersion, flowerBundled: !!mods.findBundledFlowerJar(store.load().mcVersion), flowerNative: mods.hasFlowerJar(store.load().mcVersion), platform: process.platform }));
 
-handle('game:launch', () => game.launch((type, payload) => {
+handle('game:launch', (opts) => game.launch((type, payload) => {
   if (type === 'state' && payload === 'running' && store.load().closeOnLaunch) setTimeout(() => app.quit(), 1500);
   send('game:' + type, payload);
-}));
+}, opts || {}));
+handle('game:openLog', (file) => shell.showItemInFolder(file));
 
 /* ----------------------------- hosted server ---------------------------- */
 const emitServer = (type, payload) => send('server:' + type, payload);
@@ -189,7 +220,14 @@ ipcMain.on('window:close', () => win && win.close());
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(createWindow);
+  app.whenReady().then(() => {
+    try {
+      const s = store.load();
+      if (!s.migrated2) { migrationReport = instances.migrate(s); store.save({ migrated2: true }); }
+    } catch (e) { console.error('[flower] migration', e); migrationReport = { error: friendly(e) }; }
+    versions.refresh(getJson).then((added) => { if (added.length) send('versions:added', added); });
+    createWindow();
+  });
   app.on('before-quit', () => { if (mcserver.isRunning()) mcserver.stop(); });
   app.on('window-all-closed', () => { if (!game.isRunning() || process.platform !== 'darwin') app.quit(); });
 }

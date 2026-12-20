@@ -9,8 +9,7 @@
  * skips the Flower jar (so an incompatible build never crashes the game).
  */
 const VERSIONS = [
-  // 2026 year-based releases (Java 25). The Flower HUD isn't rebuilt for these yet,
-  // so they launch with Fabric + the performance mods.
+  // 2026 year-based releases (Java 25).
   { id: '26.4', flower: true },
   { id: '26.3', flower: true },
   { id: '26.2', flower: false },
@@ -30,6 +29,25 @@ const VERSIONS = [
 ];
 
 const DEFAULT = '1.21.1';
+
+/**
+ * New Minecraft releases show up without a launcher update: on start the launcher asks the
+ * Fabric meta for stable game versions and adds any that are newer than the newest one listed
+ * here. Their performance mods are fetched from Modrinth for that exact version at launch.
+ */
+async function refresh(getJson) {
+  try {
+    const remote = await getJson('https://meta.fabricmc.net/v2/versions/game');
+    const known = new Set(VERSIONS.map((v) => v.id));
+    const fresh = [];
+    for (const r of remote) {
+      if (known.has(r.version)) break; // the meta lists newest first
+      if (r.stable && /^\d+(\.\d+)+$/.test(r.version)) fresh.push({ id: r.version, flower: false, added: true });
+    }
+    if (fresh.length) VERSIONS.unshift(...fresh);
+    return fresh.map((f) => f.id);
+  } catch { return []; }
+}
 
 const ids = () => VERSIONS.map((v) => v.id);
 const has = (id) => VERSIONS.some((v) => v.id === id);
@@ -55,6 +73,6 @@ const javaFor = (id) => {
   return maj >= 26 ? 25 : 21;
 };
 /** Public list for the renderer, newest first, each { id, flower, recommended? }. */
-const list = () => VERSIONS.map((v) => ({ id: v.id, flower: !!v.flower, recommended: !!v.recommended }));
+const list = () => VERSIONS.map((v) => ({ id: v.id, flower: !!v.flower, recommended: !!v.recommended, added: !!v.added }));
 
-module.exports = { VERSIONS, DEFAULT, ids, has, resolve, isFlowerNative, supportsQuickPlay, javaFor, list };
+module.exports = { refresh, VERSIONS, DEFAULT, ids, has, resolve, isFlowerNative, supportsQuickPlay, javaFor, list };

@@ -25,6 +25,14 @@ const DEFAULTS = {
     moreculling: true, badoptimizations: true, entityculling: false, krypton: false, indium: false,
   },
   fpsPreset: 'custom',
+  // Flower 2.0
+  menuBackground: 'aurora', // aurora | lagoon | bloom: behind the launcher and the in-game menus
+  glass: 0.28,              // 0 = clear, 1 = frosted
+  accent: 'petal',
+  animatedBackground: true,
+  instanceNames: {},
+  migrated2: false,
+  seen2: false,
   autoJvm: true,
   bloomTheme: 'auto',
   jvmArgs: '-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200',
@@ -110,6 +118,9 @@ function save(patch) {
   next.height = Math.max(480, Number(next.height) || 720);
   next.server = cleanServer(next.server);
   next.joinOnLaunch = !!next.joinOnLaunch && !!next.server;
+  if (!['aurora', 'lagoon', 'bloom'].includes(next.menuBackground)) next.menuBackground = 'aurora';
+  next.glass = Math.max(0, Math.min(1, Number(next.glass)));
+  if (!Number.isFinite(next.glass)) next.glass = 0.28;
   if (!next.gameDir) next.gameDir = DEFAULTS.gameDir;
   cache = next;
   fs.mkdirSync(path.dirname(file()), { recursive: true });

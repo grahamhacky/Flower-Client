@@ -136,7 +136,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Flower Client $TAG" \
-            --notes "Flower Client $TAG. Download the Setup .exe below, then run it. Windows SmartScreen will warn (unsigned): More info, then Run anyway. The launcher auto-updates after install." \
+            --notes-file ../.github/release-notes.md \
             --latest="$MAKE_LATEST"
       - uses: actions/upload-artifact@v4
         with:
