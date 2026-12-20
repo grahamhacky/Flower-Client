@@ -1,5 +1,7 @@
 name: Installer preview
-on: workflow_dispatch
+on:
+  push:
+    branches: [installer-2]
 jobs:
   preview:
     runs-on: windows-latest
