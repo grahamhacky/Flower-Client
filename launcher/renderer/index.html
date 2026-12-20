@@ -20,6 +20,7 @@
       <button data-page="home" data-i="home" aria-current="page">Home</button>
       <button data-page="instances" data-i="stack">Instances</button>
       <button data-page="mods" data-i="mods">Mods<span class="badge" id="mods-badge" hidden></span></button>
+      <button data-page="modrinth" data-i="compass">Modrinth</button>
       <button data-page="wardrobe" data-i="shirt">Wardrobe</button>
       <button data-page="server" data-i="server">Server<span class="badge live" id="srv-badge" hidden></span></button>
       <button data-page="settings" data-i="gear">Settings</button>
@@ -85,14 +86,29 @@
               <button aria-pressed="true" data-tab="perf" data-i="bolt">Performance <span class="t3" id="n-perf"></span></button>
               <button aria-pressed="false" data-tab="flower">Flower <span class="t3" id="n-flower"></span></button>
               <button aria-pressed="false" data-tab="yours">Added by you <span class="t3" id="n-yours"></span></button>
-              <button aria-pressed="false" data-tab="browse" data-i="search">Browse Modrinth</button>
             </div>
-            <label class="search lg pill lens" data-blur="4" id="search-box" hidden><span data-i="search"></span><input id="mr-q" placeholder="Search Modrinth" spellcheck="false" autocomplete="off" /></label>
+            <button class="btn" id="to-modrinth" data-i="compass">Find more on Modrinth</button>
           </div>
           <div class="upd lg mint lens" data-blur="4" id="mods-banner" hidden></div>
           <div class="mlist lg deep lens" data-blur="12" id="mlist"></div>
         </div>
         <aside class="col-r" id="mods-side"></aside>
+      </div>
+    </section>
+
+    <!-- ============================= MODRINTH ============================= -->
+    <section class="page" id="modrinth">
+      <div class="mr-wrap">
+        <div class="ph pourme"><div class="d2">Modrinth</div><p id="mr-sub">Mods, resource packs and shaders built for this version.</p>
+          <div class="side"><div class="seg" id="mr-types"><button aria-pressed="true" data-type="mod" data-i="mods">Mods</button><button aria-pressed="false" data-type="resourcepack" data-i="image">Resource packs</button><button aria-pressed="false" data-type="shader" data-i="spark">Shaders</button></div></div></div>
+        <div class="mr-bar">
+          <label class="search wide lg pill lens" data-blur="4"><span data-i="search"></span><input id="mr-q" placeholder="Search Modrinth" spellcheck="false" autocomplete="off" /><span class="t3 sm num" id="mr-count"></span></label>
+          <div class="seg" id="mr-sorts"><button aria-pressed="true" data-sort="relevance">Best match</button><button aria-pressed="false" data-sort="downloads">Downloads</button><button aria-pressed="false" data-sort="follows">Follows</button><button aria-pressed="false" data-sort="updated">Updated</button></div>
+        </div>
+        <div class="mr-body">
+          <nav class="mr-cats lg deep lens" data-blur="12" id="mr-cats"></nav>
+          <div class="mr-grid" id="mr-grid"></div>
+        </div>
       </div>
     </section>
 
@@ -265,6 +281,10 @@
       <div class="t2 sm" style="margin-bottom:12px">Pick a Minecraft version. It gets its own folder for mods, worlds and settings.</div>
       <div class="vlist" id="vlist"></div>
     </div>
+  </div>
+
+  <div class="overlay" id="mrp">
+    <div class="sheet lg deep lens mrp" data-blur="16" id="mrp-sheet"></div>
   </div>
 
   <div class="overlay" id="welcome">

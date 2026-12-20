@@ -1,7 +1,7 @@
 {
   "name": "flower-client",
   "productName": "Flower Client",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Flower Client launcher for Minecraft (Fabric) with a version selector",
   "main": "main.js",
   "author": "Vizezx",
@@ -59,8 +59,20 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "shortcutName": "Flower Client"
+      "allowToChangeInstallationDirectory": false,
+      "shortcutName": "Flower Client",
+      "perMachine": false,
+      "include": "build/installer.nsh",
+      "installerIcon": "build/installer.ico",
+      "uninstallerIcon": "build/installer.ico",
+      "installerHeaderIcon": "build/installer.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
     },
     "mac": {
       "target": "dmg",

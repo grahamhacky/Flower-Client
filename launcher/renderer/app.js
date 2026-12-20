@@ -71,12 +71,13 @@ function go(page) {
   if (page === 'home') renderHome();
   if (page === 'instances') renderInstances();
   if (page === 'mods') renderModsPage();
+  if (page === 'modrinth') renderModrinth();
   if (page === 'wardrobe') startWardrobe();
   if (page === 'settings') renderSettings();
 }
 nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.page); });
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey && /^[1-6]$/.test(e.key)) go(['home', 'instances', 'mods', 'wardrobe', 'server', 'settings'][+e.key - 1]);
+  if (e.ctrlKey && /^[1-7]$/.test(e.key)) go(['home', 'instances', 'mods', 'modrinth', 'wardrobe', 'server', 'settings'][+e.key - 1]);
   if (e.key === 'Escape') $$('.overlay.on').forEach((o) => { if (o.id !== 'welcome') o.classList.remove('on'); });
 });
 const sheet = (id, on = true) => { const o = $('#' + id); o.classList.toggle('on', on); if (on) { paintIcons(o); requestAnimationFrame(() => applyLenses(o)); } };
@@ -89,7 +90,7 @@ function renderAccount() {
     $('img', box).addEventListener('error', (e) => e.target.remove());
     $('#logout').addEventListener('click', async () => { await api.account.logout(); state.account = null; renderAccount(); toast('Signed out'); });
   } else {
-    box.innerHTML = `<button class="btn sm" id="login"><span class="ms"><i style="background:#f25022"></i><i style="background:#7fba00"></i><i style="background:#00a4ef"></i><i style="background:#ffb900"></i></span>Sign in with Microsoft</button>`;
+    box.innerHTML = `<button class="btn sm" id="login"><span class="ms"><i style="background:#f25022"></i><i style="background:#7fba00"></i><i style="background:#00a4ef"></i><i style="background:#ffb900"></i></span>Sign in</button>`;
     $('#login').addEventListener('click', login);
   }
   renderPlay();
@@ -123,7 +124,7 @@ async function selectInstance(id) {
     const r = await api.instances.select(id);
     state.settings = r.settings; state.instances = r.list;
     state.perfStatus = null; state.modules = await api.modules.get().catch(() => []);
-    mr.loaded = false; mr.hits = [];
+    mr.loaded = false; mr.hits = []; mr.cats = null;
     toast(`Switched to ${cur().name}`, 'Its own mods, worlds and settings are loaded');
     renderPlay(); go(state.page);
     refreshPerfStatus();
@@ -345,7 +346,6 @@ $('#clear-log').addEventListener('click', () => { logEl.textContent = ''; logLin
 
 /* ------------------------------------------------------------- mods page */
 const mods = { tab: 'perf' };
-const mr = { sort: 'relevance', q: '', offset: 0, total: 0, hits: [], busy: new Map(), installed: {}, loaded: false, reqId: 0 };
 function renderModsPage() {
   const i = cur();
   $('#mods-title').textContent = `Mods in ${i.name}`;
@@ -372,15 +372,11 @@ function modsBanner() {
   if (mods.tab === 'perf' && updates.length) {
     ban.hidden = false;
     ban.innerHTML = `<span class="tile" style="background:rgba(255,255,255,.9);color:#16a27a">${ico('refresh')}</span><div class="grow"><b>${updates.length} ${updates.length === 1 ? 'update' : 'updates'} ready for ${esc(cur().id)}</b><span>${esc(updates.map((m) => `${m.name} ${m.latest.version}`).join(', '))} ${updates.length === 1 ? 'installs' : 'install'} the next time you press Play.</span></div>`;
-  } else if (mods.tab === 'browse') {
-    ban.hidden = false;
-    ban.innerHTML = `<span class="tile" style="background:rgba(255,255,255,.9);color:#16a27a">${ico('shield')}</span><div class="grow"><b>Results are filtered to Fabric builds for ${esc(cur().id)}</b><span>Anything you install here goes into this instance only, together with what it needs.</span></div>`;
   } else ban.hidden = true;
   requestAnimationFrame(() => applyLenses($('#mods')));
 }
 function renderModList() {
   const list = $('#mlist'), side = $('#mods-side');
-  $('#search-box').hidden = mods.tab !== 'browse';
   modsBanner();
   if (mods.tab === 'perf') {
     const st = state.perfStatus;
@@ -407,20 +403,16 @@ function renderModList() {
       catch (e) { t.classList.toggle('on'); fail(e); }
     }));
     side.innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">Flower modules</div><div class="t2 sm" style="margin:8px 0 10px">HUD widgets and tools inside the game. Press H in game to move HUD widgets around, and K for the wardrobe.</div><div class="kv" style="margin-bottom:0"><div><span>Turned on</span><b>${state.modules.filter((m) => m.enabled).length} of ${state.modules.length}</b></div><div><span>Saved in</span><b>${esc(cur().id)} only</b></div></div></div>`;
-  } else if (mods.tab === 'yours') {
+  } else {
     api.modrinth.installed().then((m) => {
       mr.installed = m;
       const e = Object.entries(m);
-      list.innerHTML = e.length ? e.map(([id, x]) => `<div class="mrow">${x.icon ? `<img class="tile" alt="" src="${esc(x.icon)}" />` : `<span class="tile" style="background:${tileColor(id)}">${esc((x.title || '?')[0])}</span>`}<div class="grow"><b>${esc(x.title)}<small>${esc(x.version || '')}</small></b><span>${x.dependency ? 'Installed because another mod needs it' : esc(x.filename)}</span></div><button class="btn sm" data-remove="${esc(id)}">Remove</button></div>`).join('')
-        : `<div class="empty"><b>Nothing added to ${esc(cur().name)} yet</b>Find mods in Browse Modrinth. They only go into this instance.</div>`;
+      list.innerHTML = e.length ? e.map(([id, x]) => `<div class="mrow">${x.icon ? `<img class="tile" alt="" src="${esc(x.icon)}" />` : `<span class="tile" style="background:${tileColor(id)}">${esc((x.title || '?')[0])}</span>`}<div class="grow"><b>${esc(x.title)}<small>${esc(x.version || '')}</small></b><span>${x.dependency ? (x.type === 'mod' && x.slug === 'iris' ? 'Installed so shaders work' : 'Installed because another mod needs it') : esc(x.filename)}</span></div><span class="vtag">${esc(TYPE_NAME[x.type || 'mod'])}</span><button class="btn sm" data-remove="${esc(id)}">Remove</button></div>`).join('')
+        : `<div class="empty"><b>Nothing added to ${esc(cur().name)} yet</b>Find mods, resource packs and shaders on the Modrinth page. They only go into this instance.</div>`;
       $$('[data-remove]', list).forEach((b) => b.addEventListener('click', async () => { b.disabled = true; try { await api.modrinth.uninstall(b.dataset.remove); toast('Removed'); } catch (err) { fail(err); } renderModList(); }));
     }).catch(fail);
-    side.innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">Added by you</div><div class="t2 sm" style="margin-top:8px">Mods you installed from Modrinth for ${esc(cur().id)}. Flower never touches these when it updates the performance mods.</div><button class="btn sm" style="margin-top:12px" id="open-mods">${ico('folder')}Open mods folder</button></div>`;
+    side.innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">Added by you</div><div class="t2 sm" style="margin-top:8px">Mods, resource packs and shaders you installed from Modrinth for ${esc(cur().id)}. Flower never touches these when it updates the performance mods.</div><button class="btn sm" style="margin-top:12px" id="open-mods">${ico('folder')}Open mods folder</button></div>`;
     $('#open-mods').addEventListener('click', () => api.instances.open(cur().id, 'mods').catch(fail));
-  } else {
-    if (!mr.loaded) mrLoad(true); else renderBrowse();
-    side.innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">Sort by</div><div class="presets" id="mr-sort" style="margin-top:10px">${[['relevance', 'Best match'], ['downloads', 'Downloads'], ['follows', 'Follows'], ['updated', 'Recently updated']].map(([k, l]) => `<button class="preset ${mr.sort === k ? 'on' : ''}" data-sort="${k}"><b>${l}</b></button>`).join('')}</div></div>`;
-    $$('#mr-sort .preset').forEach((b) => b.addEventListener('click', () => { mr.sort = b.dataset.sort; renderModList(); mrLoad(true); }));
   }
   paintIcons(side);
   requestAnimationFrame(() => applyLenses($('#mods')));
@@ -456,50 +448,156 @@ async function runBench() {
   } catch (e) { fail(e); }
   b.disabled = false; b.textContent = 'Test again';
 }
+/* ------------------------------------------------------------- modrinth page */
+const TYPE_NAME = { mod: 'Mod', resourcepack: 'Resource pack', shader: 'Shader' };
+const TYPE_PLURAL = { mod: 'mods', resourcepack: 'resource packs', shader: 'shaders' };
+const mr = { type: 'mod', sort: 'relevance', q: '', category: '', offset: 0, total: 0, hits: [], busy: new Map(), installed: {}, loaded: false, reqId: 0, cats: null };
+$('#to-modrinth').addEventListener('click', () => go('modrinth'));
+const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
+const banVars = (h) => { const c = typeof h.color === 'number' ? '#' + h.color.toString(16).padStart(6, '0') : `hsl(${hue(h.id)} 55% 45%)`; return `--c1:${c};--c2:hsl(${hue(h.id + 'x')} 45% 14%)`; };
+function renderModrinth() {
+  $('#mr-sub').textContent = `${TYPE_NAME[mr.type] === 'Mod' ? 'Fabric mods' : TYPE_PLURAL[mr.type][0].toUpperCase() + TYPE_PLURAL[mr.type].slice(1)} built for Minecraft ${cur().id}. Everything you install goes into ${cur().name} only.`;
+  UI.segs($('#modrinth'));
+  if (!mr.cats) loadCats();
+  if (!mr.loaded) mrLoad(true); else renderGrid();
+}
+async function loadCats() {
+  mr.cats = [];
+  try { mr.cats = await api.modrinth.categories(mr.type); } catch { mr.cats = []; }
+  const box = $('#mr-cats');
+  box.innerHTML = `<div class="lbl">Categories</div><button data-cat="" ${mr.category ? '' : 'aria-current="true"'}>All ${TYPE_PLURAL[mr.type]}</button>` + mr.cats.map((c) => `<button data-cat="${esc(c)}" ${mr.category === c ? 'aria-current="true"' : ''}>${esc(c.replace(/-/g, ' '))}</button>`).join('');
+  $$('button', box).forEach((b) => b.addEventListener('click', () => { mr.category = b.dataset.cat; $$('button', box).forEach((x) => x.toggleAttribute('aria-current', x === b)); mrLoad(true); }));
+  requestAnimationFrame(() => applyLenses($('#modrinth')));
+}
+$('#mr-types').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.dataset.type === mr.type) return; mr.type = b.dataset.type; mr.category = ''; mr.cats = null; mr.loaded = false; renderModrinth(); });
+$('#mr-sorts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mr.sort = b.dataset.sort; mrLoad(true); });
+let mrTimer;
+$('#mr-q').addEventListener('input', (e) => { clearTimeout(mrTimer); mrTimer = setTimeout(() => { mr.q = e.target.value.trim(); mrLoad(true); }, 320); });
 async function mrLoad(reset) {
   const id = ++mr.reqId;
-  if (reset) { mr.offset = 0; mr.hits = []; mr.loaded = false; renderBrowse(); }
+  if (reset) { mr.offset = 0; mr.hits = []; mr.loaded = false; mr.error = null; renderGrid(); }
   try {
-    const [res, inst] = await Promise.all([api.modrinth.search({ query: mr.q, sort: mr.sort, offset: mr.offset, limit: 20 }), api.modrinth.installed()]);
+    const [res, inst] = await Promise.all([api.modrinth.search({ type: mr.type, query: mr.q, sort: mr.sort, category: mr.category, offset: mr.offset, limit: 24 }), api.modrinth.installed()]);
     if (id !== mr.reqId) return;
     mr.installed = inst; mr.total = res.total;
     mr.hits = reset ? res.hits : mr.hits.concat(res.hits);
-    mr.offset = mr.hits.length; mr.loaded = true;
-  } catch (e) { if (id !== mr.reqId) return; mr.loaded = true; mr.error = e.message; }
-  renderBrowse();
+    mr.offset = mr.hits.length;
+  } catch (e) { if (id !== mr.reqId) return; mr.error = e.message; }
+  mr.loaded = true;
+  renderGrid();
 }
-function mrButton(h) {
-  if (h.managed) return '<span class="vtag">In Performance</span>';
+function mrButton(h, big) {
+  const cls = big ? 'btn' : 'btn sm';
+  if (h.managed) return `<span class="vtag">Managed in Mods</span>`;
   const b = mr.busy.get(h.id);
-  if (b) return `<button class="btn sm" disabled>${esc(b.label)} ${b.pct ? Math.round(b.pct * 100) + '%' : ''}</button>`;
-  return mr.installed[h.id] ? `<button class="btn sm" data-remove="${esc(h.id)}">Remove</button>` : `<button class="btn sm rose" data-install="${esc(h.id)}">Install</button>`;
+  if (b) return `<button class="${cls}" disabled>${esc(b.label)}${b.pct ? ' ' + Math.round(b.pct * 100) + '%' : ''}</button>`;
+  return mr.installed[h.id] ? `<button class="${cls}" data-remove="${esc(h.id)}">${ico('check')}Installed</button>` : `<button class="${cls} rose" data-install="${esc(h.id)}">${ico('download')}Install</button>`;
 }
-function renderBrowse() {
-  if (mods.tab !== 'browse') return;
-  const list = $('#mlist');
-  if (!mr.loaded && !mr.hits.length) { list.innerHTML = '<div class="empty"><b>Searching Modrinth</b>Only Fabric mods built for this version</div>'; return; }
-  if (mr.error && !mr.hits.length) { list.innerHTML = `<div class="empty"><b>Couldn't reach Modrinth</b>${esc(mr.error)}</div>`; mr.error = null; return; }
-  list.innerHTML = (mr.hits.length ? mr.hits.map((h) => `<div class="mrow">${h.icon ? `<img class="tile" alt="" loading="lazy" src="${esc(h.icon)}" />` : `<span class="tile" style="background:${tileColor(h.id)}">${esc(h.title[0])}</span>`}<div class="grow"><b>${esc(h.title)}<small>by ${esc(h.author)}</small></b><span>${esc(h.description)}</span><span>${h.categories.map((c) => `<i class="cat">${esc(c)}</i>`).join('')}<i class="cat">${fmtNum(h.downloads)} downloads</i></span></div>${mrButton(h)}</div>`).join('') : `<div class="empty"><b>No mods found for ${esc(cur().id)}</b>Try another search</div>`)
-    + (mr.hits.length && mr.hits.length < mr.total ? '<button class="btn sm more" id="mr-more">Load more</button>' : '');
-  $$('img.tile', list).forEach((img) => img.addEventListener('error', () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'tile', textContent: '•' }))));
-  $$('[data-install]', list).forEach((b) => b.addEventListener('click', () => mrInstall(b.dataset.install)));
-  $$('[data-remove]', list).forEach((b) => b.addEventListener('click', async () => { mr.busy.set(b.dataset.remove, { label: 'Removing' }); renderBrowse(); try { await api.modrinth.uninstall(b.dataset.remove); } catch (e) { fail(e); } mr.busy.delete(b.dataset.remove); mr.installed = await api.modrinth.installed(); renderBrowse(); }));
+function renderGrid() {
+  const grid = $('#mr-grid');
+  $('#mr-count').textContent = mr.loaded && !mr.error ? `${fmtNum(mr.total)} results` : '';
+  if (!mr.loaded && !mr.hits.length) { grid.innerHTML = Array.from({ length: 6 }, () => '<div class="mcard lg skel"><div class="ban"></div><div class="bd"><i style="width:50%"></i><i></i><i style="width:80%"></i></div></div>').join(''); return; }
+  if (mr.error && !mr.hits.length) { grid.innerHTML = `<div class="empty lg deep" style="grid-column:1/-1"><b>Couldn't reach Modrinth</b>${esc(mr.error)}<br><button class="btn sm" style="margin-top:10px" id="mr-retry">Try again</button></div>`; $('#mr-retry').addEventListener('click', () => mrLoad(true)); return; }
+  if (!mr.hits.length) { grid.innerHTML = `<div class="empty lg deep" style="grid-column:1/-1"><b>Nothing found for ${esc(cur().id)}</b>Try another search or category</div>`; return; }
+  grid.innerHTML = mr.hits.map((h) => `<div class="mcard lg lens" data-blur="5" data-id="${esc(h.id)}" style="${banVars(h)}"><div class="ban"><div class="bi">${h.banner ? `<img alt="" loading="lazy" src="${esc(h.banner)}" />` : ''}</div>${h.icon ? `<img class="ic" alt="" loading="lazy" src="${esc(h.icon)}" />` : `<span class="ic">${esc(h.title[0])}</span>`}</div>
+    <div class="bd"><div class="ti"><b>${esc(h.title)}</b><span>by ${esc(h.author)}</span></div><p>${esc(h.description)}</p>
+    <div class="ft"><span>${ico('download')}${fmtNum(h.downloads)}</span><span>${ico('heart')}${fmtNum(h.follows)}</span>${mrButton(h)}</div></div></div>`).join('')
+    + (mr.hits.length < mr.total ? '<button class="btn mr-more" id="mr-more">Show more</button>' : '');
+  $$('img', grid).forEach((img) => img.addEventListener('error', () => { if (img.classList.contains('ic')) img.replaceWith(Object.assign(document.createElement('span'), { className: 'ic', textContent: '•' })); else img.remove(); }));
+  $$('.mcard[data-id]', grid).forEach((c) => c.addEventListener('click', (e) => { if (e.target.closest('button')) return; openProject(c.dataset.id); }));
+  wireInstallButtons(grid);
   const more = $('#mr-more'); if (more) more.addEventListener('click', () => mrLoad(false));
+  requestAnimationFrame(() => applyLenses(grid));
 }
-async function mrInstall(id) {
-  mr.busy.set(id, { label: 'Installing', pct: 0 }); renderBrowse();
+function wireInstallButtons(root) {
+  $$('[data-install]', root).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); mrInstall(b.dataset.install, b.dataset.version); }));
+  $$('[data-remove]', root).forEach((b) => b.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const id = b.dataset.remove;
+    mr.busy.set(id, { label: 'Removing' }); refreshMr();
+    try { await api.modrinth.uninstall(id); toast('Removed', `From ${cur().name}`); } catch (err) { fail(err); }
+    mr.busy.delete(id); mr.installed = await api.modrinth.installed().catch(() => mr.installed); refreshMr();
+  }));
+}
+function refreshMr() { renderGrid(); if ($('#mrp').classList.contains('on') && mrp.data) renderProject(); }
+async function mrInstall(id, versionId) {
+  mr.busy.set(id, { label: 'Installing', pct: 0 }); refreshMr();
   try {
-    const added = await api.modrinth.install(id);
-    toast(added.length ? `Installed ${added[added.length - 1]}` : 'Already installed', added.length > 1 ? `Plus ${added.length - 1} ${added.length === 2 ? 'mod it needs' : 'mods it needs'}` : `Only in ${cur().name}`);
+    const added = await api.modrinth.install(id, versionId ? { versionId } : {});
+    const main = added[added.length - 1];
+    const extra = added.length - 1;
+    toast(added.length ? `Installed ${main}` : 'Already up to date', extra ? `Plus ${added.slice(0, -1).join(', ')}, which ${extra === 1 ? 'it needs' : 'they need'}` : `In ${cur().name}. It loads the next time you press Play.`);
   } catch (e) { fail(e); }
   mr.busy.delete(id);
   mr.installed = await api.modrinth.installed().catch(() => mr.installed);
-  $('#n-yours').textContent = Object.keys(mr.installed).length || '';
-  renderBrowse();
+  refreshMr();
 }
-api.modrinth.onProgress(({ pct }) => { for (const b of mr.busy.values()) if (b.label === 'Installing') b.pct = pct; renderBrowse(); });
-let mrTimer;
-$('#mr-q').addEventListener('input', (e) => { clearTimeout(mrTimer); mrTimer = setTimeout(() => { mr.q = e.target.value.trim(); mrLoad(true); }, 320); });
+let mrTick = 0;
+api.modrinth.onProgress(({ id, pct }) => {
+  const b = mr.busy.get(id) || [...mr.busy.values()].find((x) => x.label === 'Installing');
+  if (b) b.pct = pct;
+  const now = performance.now();
+  if (now - mrTick > 200) { mrTick = now; refreshMr(); }
+});
+
+/* project details sheet */
+const mrp = { data: null, gi: 0 };
+async function openProject(id) {
+  mrp.data = null; mrp.gi = 0;
+  const h = mr.hits.find((x) => x.id === id) || { id, title: '', color: null };
+  $('#mrp-sheet').setAttribute('style', banVars(h));
+  $('#mrp-sheet').innerHTML = `<div class="hero"></div><div class="empty" style="padding:60px">Loading ${esc(h.title)}</div>`;
+  sheet('mrp');
+  try { mrp.data = await api.modrinth.project(id); renderProject(); }
+  catch (e) { $('#mrp-sheet').innerHTML = `<div class="empty" style="padding:60px"><b>Couldn't load this project</b>${esc(e.message)}</div>`; }
+}
+function md(src) {
+  const safe = (u) => /^https:\/\//.test(u) ? u : '';
+  let s = String(src).replace(/\r/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<img[^>]*src="([^"]+)"[^>]*>/gi, '![]($1)').replace(/<[^>]+>/g, '');
+  s = esc(s);
+  const inline = (t) => t
+    .replace(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)/g, (m, u) => (/^https:\/\/cdn\.modrinth\.com\//.test(u) ? `<img alt="" loading="lazy" src="${u}" />` : ''))
+    .replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, (m, t2, u) => (safe(u) ? `<a data-href="${u}">${t2}</a>` : t2))
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\W)\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = []; let list = false;
+  for (const line of s.split('\n')) {
+    const l = line.trim();
+    if (/^[-*] /.test(l)) { if (!list) { out.push('<ul>'); list = true; } out.push(`<li>${inline(l.slice(2))}</li>`); continue; }
+    if (list) { out.push('</ul>'); list = false; }
+    if (!l || /^(-{3,}|_{3,})$/.test(l)) continue;
+    const hm = l.match(/^#{1,6}\s+(.*)/);
+    out.push(hm ? `<h4>${inline(hm[1])}</h4>` : `<p>${inline(l)}</p>`);
+  }
+  if (list) out.push('</ul>');
+  return out.join('');
+}
+function renderProject() {
+  const p = mrp.data, box = $('#mrp-sheet');
+  const inst = mr.installed[p.id];
+  const g = p.gallery;
+  box.innerHTML = `<div class="hero">${g[0] ? `<img alt="" src="${esc(g[0].url)}" />` : ''}<button class="btn icon sm x" id="mrp-x" aria-label="Close">${ico('x')}</button>
+      <div class="head">${p.icon ? `<img class="ic" alt="" src="${esc(p.icon)}" />` : `<span class="ic">${esc(p.title[0])}</span>`}<div class="grow"><b>${esc(p.title)}</b><span>${esc(p.description)}</span></div>
+      <div class="row">${p.managed ? '<span class="vtag">Managed in Mods</span>' : inst ? `<button class="btn" data-remove="${esc(p.id)}">Remove</button>` : ''}${p.managed ? '' : mrButton({ id: p.id, managed: false }, true).replace('Installed', inst ? `Installed ${esc(inst.version || '')}` : 'Installed')}</div></div></div>
+    <div class="cols"><div class="main">
+      <div class="stats"><span>${ico('download')}${fmtNum(p.downloads)} downloads</span><span>${ico('heart')}${fmtNum(p.follows)} follows</span><span>${ico('clock')}Updated ${esc(ago(Date.parse(p.updated)))}</span>${p.license ? `<span>${ico('shield')}${esc(p.license)}</span>` : ''}</div>
+      ${g.length ? `<div class="gal"><div class="big"><img alt="" src="${esc(g[mrp.gi].url)}" /></div>${g.length > 1 ? `<div class="thumbs">${g.map((x, i) => `<button data-gi="${i}" class="${i === mrp.gi ? 'on' : ''}"><img alt="" loading="lazy" src="${esc(x.url)}" /></button>`).join('')}</div>` : ''}</div>` : ''}
+      <div class="md">${md(p.body) || `<p>${esc(p.description)}</p>`}</div>
+    </div><div class="side">
+      <div class="h" style="margin-top:0">Versions for ${esc(cur().id)}</div>
+      ${p.versions.length ? p.versions.map((v) => `<div class="vrow"><span class="kind ${esc(v.kind)}">${esc(v.kind)}</span><div class="grow"><b title="${esc(v.name)}">${esc(v.number)}</b><span>${esc(ago(Date.parse(v.date)))}</span></div>${p.managed ? '' : inst && inst.versionId === v.id ? '<span class="vtag up">Installed</span>' : `<button class="btn sm" data-install="${esc(p.id)}" data-version="${esc(v.id)}">Install</button>`}</div>`).join('') : `<div class="t3 sm">No build for ${esc(cur().id)} yet.</div>`}
+      <div class="h">Categories</div><div class="links">${p.categories.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+      <div class="h">Links</div><div class="links">${Object.entries({ 'Modrinth page': p.links.page, Source: p.links.source, Issues: p.links.issues, Wiki: p.links.wiki, Discord: p.links.discord }).filter(([, u]) => u).map(([n, u]) => `<button class="btn sm" data-href="${esc(u)}">${ico('link')}${n}</button>`).join('')}</div>
+      ${p.type === 'shader' ? '<div class="hint lg clear tight" style="margin-top:14px">Shaders need Iris, so Flower installs it with the first shader. Pick the shader in Options, Video, Shader Packs.</div>' : ''}
+      ${p.type === 'resourcepack' ? '<div class="hint lg clear tight" style="margin-top:14px">Turn it on in Options, Resource Packs once the game is open.</div>' : ''}
+    </div></div>`;
+  $('#mrp-x').addEventListener('click', () => sheet('mrp', false));
+  $$('[data-gi]', box).forEach((b) => b.addEventListener('click', () => { mrp.gi = +b.dataset.gi; renderProject(); }));
+  $$('[data-href]', box).forEach((b) => b.addEventListener('click', () => window.open(b.dataset.href, '_blank')));
+  $$('img', box).forEach((img) => img.addEventListener('error', () => img.remove()));
+  wireInstallButtons(box);
+  requestAnimationFrame(() => applyLenses($('#mrp')));
+}
+$('#mrp').addEventListener('click', (e) => { if (e.target.id === 'mrp') sheet('mrp', false); });
 
 /* ------------------------------------------------------------- wardrobe */
 const ward = { yaw: -0.5, vel: 0.35, drag: null, raf: 0, skin: null, slim: false, cape: false, pending: null };
