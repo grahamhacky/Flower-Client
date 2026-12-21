@@ -34,6 +34,11 @@ const DEFAULTS = {
   migrated2: false,
   migrated3: false,
   seen3: false,
+  // Flower 3
+  profile: 'main',
+  profiles: [{ id: 'main', name: 'Main' }], // { id, name, perf, lastPlayed, from }
+  servers: [],                              // { name, address }
+  lastLaunch: null,                         // { mods, files, load } in seconds
   seen2: false,
   autoJvm: true,
   bloomTheme: 'auto',
@@ -88,7 +93,7 @@ function load() {
   if (cache) return cache;
   try {
     const raw = JSON.parse(fs.readFileSync(file(), 'utf8'));
-    cache = { ...DEFAULTS, ...raw, performanceMods: { ...DEFAULTS.performanceMods, ...(raw.performanceMods || {}) }, serverConfig: { ...DEFAULTS.serverConfig, ...(raw.serverConfig || {}) } };
+    cache = { ...DEFAULTS, ...raw, servers: Array.isArray(raw.servers) ? raw.servers : [], performanceMods: { ...DEFAULTS.performanceMods, ...(raw.performanceMods || {}) }, serverConfig: { ...DEFAULTS.serverConfig, ...(raw.serverConfig || {}) } };
   } catch {
     cache = { ...DEFAULTS };
   }
@@ -123,6 +128,9 @@ function save(patch) {
   if (!['aurora', 'lagoon', 'bloom'].includes(next.menuBackground)) next.menuBackground = 'aurora';
   next.glass = Math.max(0, Math.min(1, Number(next.glass)));
   if (!Number.isFinite(next.glass)) next.glass = 0.28;
+  if (!Array.isArray(next.profiles) || !next.profiles.some((p) => p.id === 'main')) next.profiles = [{ id: 'main', name: 'Main' }, ...(Array.isArray(next.profiles) ? next.profiles : [])];
+  if (!next.profiles.some((p) => p.id === next.profile)) next.profile = 'main';
+  next.servers = (Array.isArray(next.servers) ? next.servers : []).map((x) => ({ name: String(x.name || '').trim().slice(0, 40), address: cleanServer(x.address) })).filter((x) => x.address).slice(0, 50);
   if (!next.gameDir) next.gameDir = DEFAULTS.gameDir;
   cache = next;
   fs.mkdirSync(path.dirname(file()), { recursive: true });
@@ -152,4 +160,4 @@ function loadAccount() {
 
 function clearAccount() { fs.rmSync(tokenFile(), { force: true }); }
 
-module.exports = { load, save, saveAccount, loadAccount, clearAccount, DEFAULTS };
+module.exports = { cleanServer, load, save, saveAccount, loadAccount, clearAccount, DEFAULTS };

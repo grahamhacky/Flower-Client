@@ -56,7 +56,7 @@ public class HudEditorScreen extends Screen {
         String s = "Drag to move    Wheel resizes    Arrows nudge    Alt moves freely    R resets    Esc when you're done";
         float k = Math.min(1f, (width - 20f) / (A.w(s) + 16));
         g.pose().pushMatrix();
-        g.pose().translate(width / 2f, 6);
+        g.pose().translate(width / 2f, height * 0.76f);
         g.pose().scale(k, k);
         int w = A.w(s) + 16;
         g.fill(-w / 2, 0, w / 2, 14, 0xE00C070D);

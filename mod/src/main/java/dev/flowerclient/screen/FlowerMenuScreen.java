@@ -25,6 +25,15 @@ import java.util.function.Consumer;
  */
 public class FlowerMenuScreen extends FlowerScreen {
     private static final String[] TABS = {"Modules", "HUD layout", "Profiles", "Keybinds", "Wardrobe"};
+    /** One-line versions of the descriptions, short enough for the list. */
+    private static final java.util.Map<String, String> BRIEF = java.util.Map.ofEntries(
+        e("target", "who you're fighting"), e("reach", "distance of your last hit"), e("combo", "hits in a row"), e("pops", "yours and theirs"),
+        e("hitcolor", "the flash when hurt"), e("crosshair", "shape, gap and color"), e("cps", "clicks per second"), e("keystrokes", "WASD, jump and mouse"),
+        e("counter", "totems, pearls, gapples"), e("armor", "durability left"), e("fps", "frames per second"), e("ping", "latency to the server"),
+        e("coords", "where you are"), e("direction", "the way you're facing"), e("speed", "blocks per second"), e("effects", "with time left"),
+        e("biome", "where you're standing"), e("server", "where you're playing"), e("day", "days in this world"), e("clock", "real-world time"),
+        e("memory", "what the game uses"), e("togglesprint", "always sprint forward"), e("discord", "on your profile"), e("zoom", "hold C"));
+    private static java.util.Map.Entry<String, String> e(String k, String v) { return java.util.Map.entry(k, v); }
     private static int tab, group;
     private static Module sel;
 
@@ -125,10 +134,7 @@ public class FlowerMenuScreen extends FlowerScreen {
             line(g, x + 5, ry, w - 10, rh - 1, s, foc);
             if (!s && over(mx, my, x + 5, ry, w - 10, rh - 1)) g.fill(x + 5, ry, x + w - 5, ry + rh - 1, 0x18FFFFFF);
             A.b(g, m.name, x + 10, ry + 4, foc ? A.DARK : A.INK);
-            String d = m.description;
-            while (d.length() > 4 && A.w(d) > w - 58) d = d.substring(0, d.length() - 1);
-            if (d.length() < m.description.length()) d = d.stripTrailing() + "..";
-            A.t(g, d, x + 10, ry + 14, foc ? A.DARK : A.T3);
+            A.t(g, BRIEF.getOrDefault(m.id, ""), x + 10, ry + 14, foc ? A.DARK : A.T3);
             String t = m.enabled ? "[ on]" : "[off]";
             A.tr(g, t, x + w - 10, ry + 9, foc ? A.DARK : m.enabled ? m.hasColor() ? m.color : A.ROSE : A.T3);
             hit(x + 5, ry, w - 45, rh - 1, () -> { sel = m; col = 1; row = 0; setScroll = 0; });

@@ -38,7 +38,7 @@ public abstract class FlowerScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
-        g.fill(0, 0, width, height, minecraft.level == null ? A.BG : 0x9E0C070D);
+        g.fill(0, 0, width, height, minecraft.level == null ? A.BG : 0xC40C070D);
     }
 
     @Override

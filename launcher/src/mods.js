@@ -19,25 +19,32 @@ const PERFORMANCE = {
 };
 const REQUIRED = ['fabric-api'];
 
-/** In-game Flower 3 modules: [id, name, description, on by default, category]. Ids match the mod. */
+/** In-game Flower modules: [id, name, description, on by default, group]. Ids and defaults match the mod. */
 const MODULES = [
-  ['fps', 'FPS', 'Frames per second', true, 'HUD'],
-  ['coords', 'Coordinates', 'Where you are, in blocks', true, 'HUD'],
-  ['direction', 'Direction', "The way you're facing", true, 'HUD'],
-  ['speed', 'Speed', 'Blocks per second', false, 'HUD'],
-  ['ping', 'Ping', 'Latency to the server', true, 'HUD'],
-  ['effects', 'Potion Effects', 'Active effects with time left', true, 'HUD'],
-  ['cps', 'CPS', 'Clicks per second, both buttons', true, 'PvP'],
-  ['keystrokes', 'Keystrokes', 'WASD, jump and mouse buttons', true, 'PvP'],
-  ['armor', 'Armor Status', 'Armor and held item durability', true, 'PvP'],
-  ['counter', 'Item Counter', 'Totems, pearls, gapples and arrows', false, 'PvP'],
-  ['togglesprint', 'Toggle Sprint', 'Always sprint when walking forward', true, 'PvP'],
-  ['biome', 'Biome', "The biome you're standing in", false, 'World'],
-  ['server', 'Server', "The server you're on", false, 'World'],
-  ['day', 'Day Counter', 'Minecraft days in this world', false, 'World'],
-  ['clock', 'Clock', 'Real-world time', false, 'Utility'],
-  ['memory', 'Memory', 'Memory the game is using', false, 'Utility'],
-  ['zoom', 'Zoom', 'Hold C to zoom', true, 'Utility'],
+  ["target", "Target HUD", "Who you're fighting: health and armor", false, "PvP"],
+  ["reach", "Reach display", "Distance of your last hit", true, "PvP"],
+  ["combo", "Combo counter", "Hits in a row", true, "PvP"],
+  ["pops", "Totem pops", "Yours and theirs", true, "PvP"],
+  ["hitcolor", "Hit color", "The flash when something is hurt", false, "PvP"],
+  ["crosshair", "Crosshair", "Your own shape, gap and color", false, "PvP"],
+  ["cps", "CPS", "Clicks per second", true, "PvP"],
+  ["keystrokes", "Keystrokes", "WASD, jump and mouse", true, "PvP"],
+  ["counter", "Item counter", "Totems, pearls, gapples, crystals", false, "PvP"],
+  ["armor", "Armor status", "Durability left", true, "PvP"],
+  ["fps", "FPS", "Frames per second", true, "HUD"],
+  ["ping", "Ping", "Latency to the server", true, "HUD"],
+  ["coords", "Coordinates", "Where you are", true, "HUD"],
+  ["direction", "Direction", "The way you're facing", false, "HUD"],
+  ["speed", "Speed", "Blocks per second", false, "HUD"],
+  ["effects", "Potion effects", "Active effects and time left", true, "HUD"],
+  ["biome", "Biome", "Where you're standing", false, "World"],
+  ["server", "Server", "The server you're on", false, "World"],
+  ["day", "Day counter", "Days in this world", false, "World"],
+  ["clock", "Clock", "Real-world time", false, "Utility"],
+  ["memory", "Memory", "What the game is using", false, "Utility"],
+  ["togglesprint", "Toggle sprint", "Always sprint forward", true, "Utility"],
+  ["discord", "Discord presence", "Needs an ID in Settings", false, "Utility"],
+  ["zoom", "Zoom", "Hold C", true, "Utility"],
 ].map(([id, name, desc, def, category]) => ({ id, name, desc, def, category }));
 
 function bundledModDirs() {
@@ -76,7 +83,18 @@ function findBundledFlowerJar(mcVersion) {
 /** True when a Flower HUD jar is bundled for this exact Minecraft version. */
 function hasFlowerJar(mcVersion) { return !!findBundledFlowerJar(mcVersion); }
 
-async function modrinthFile(slug, mcVersion) {
+/** Modrinth answers are reused for ten minutes, so pressing Play right after opening the launcher doesn't ask twice. */
+const CACHE_MS = 10 * 60 * 1000;
+const lookups = new Map();
+function modrinthFile(slug, mcVersion) {
+  const key = `${slug}@${mcVersion}`, hit = lookups.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.p;
+  const p = lookupFile(slug, mcVersion);
+  lookups.set(key, { at: Date.now(), p });
+  p.catch((e) => { if (!e.noBuild) lookups.delete(key); });
+  return p;
+}
+async function lookupFile(slug, mcVersion) {
   const q = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}`;
   const versions = await getJson(`https://api.modrinth.com/v2/project/${slug}/version?${q}`);
   const v = versions.find((x) => x.version_type === 'release') || versions[0];
@@ -104,6 +122,17 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
+const MOD_ID = { 'ferrite-core': 'ferritecore' };
+/** Fabric ids of the jars in modsDir that Flower didn't put there. */
+async function modIds(modsDir, managed) {
+  const { readModJson } = require('./compat');
+  const ids = new Set();
+  let files = [];
+  try { files = fs.readdirSync(modsDir).filter((f) => f.endsWith('.jar') && !managed.has(f)); } catch { return ids; }
+  await mapLimit(files, 6, async (f) => { const r = await readModJson(path.join(modsDir, f)); if (r.json && r.json.id) ids.add(r.json.id); });
+  return ids;
+}
+
 async function syncMods(instanceDir, mcVersion, perf, progress) {
   const modsDir = path.join(instanceDir, 'mods');
   const updated = [];
@@ -112,7 +141,9 @@ async function syncMods(instanceDir, mcVersion, perf, progress) {
   let managed = {};
   try { managed = JSON.parse(await fs.promises.readFile(manifestPath, 'utf8')); } catch { /* first run */ }
 
-  const wanted = [...REQUIRED, ...Object.keys(PERFORMANCE).filter((s) => perf[s])];
+  // A modpack may bring its own Sodium, Fabric API and so on. Two copies clash, so the pack's one wins.
+  const have = await modIds(modsDir, new Set(Object.values(managed)));
+  const wanted = [...REQUIRED, ...Object.keys(PERFORMANCE).filter((s) => perf[s])].filter((s) => !have.has(MOD_ID[s] || s));
   const warnings = [];
 
   for (const [slug, file] of Object.entries(managed)) {
@@ -208,12 +239,13 @@ async function perfStatus(instanceDir, mcVersion, perf) {
   let managed = {};
   try { managed = JSON.parse(fs.readFileSync(path.join(instanceDir, 'mods', '.flower-managed.json'), 'utf8')); } catch { /* not launched yet */ }
   const slugs = Object.keys(PERFORMANCE);
+  const have = await modIds(path.join(instanceDir, 'mods'), new Set(Object.values(managed)));
   return mapLimit(slugs, 4, async (slug) => {
     let latest = null, offline = false;
     try { latest = await modrinthFile(slug, mcVersion); } catch (e) { latest = null; offline = !e.noBuild; }
     const installed = managed[slug] || null;
     return {
-      slug, ...PERFORMANCE[slug], enabled: !!perf[slug], installed, offline,
+      slug, ...PERFORMANCE[slug], enabled: !!perf[slug], fromPack: have.has(MOD_ID[slug] || slug), installed, offline,
       latest: latest && { version: latest.version, filename: latest.filename, published: latest.published },
       upToDate: !!(installed && latest && installed === latest.filename),
     };
@@ -237,7 +269,7 @@ function setModule(gameDir, key, enabled) {
   const file = modulesPath(gameDir);
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* new */ }
-  cfg[m.id] = { x: -1, y: -1, scale: 1, background: true, ...(cfg[m.id] || {}), enabled: !!enabled };
+  cfg[m.id] = { ...(cfg[m.id] || {}), enabled: !!enabled };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
   return readModules(gameDir);
@@ -301,4 +333,4 @@ function setBackground(gameDir, srcPath) {
 }
 function clearBackground(gameDir) { fs.rmSync(backgroundPath(gameDir), { force: true }); return true; }
 
-module.exports = { perfStatus, syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, findBundledFlowerJar, hasFlowerJar, mapLimit };
+module.exports = { perfStatus, syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, modIds, MOD_ID, findBundledFlowerJar, hasFlowerJar, mapLimit };

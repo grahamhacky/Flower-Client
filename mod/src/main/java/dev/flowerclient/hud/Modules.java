@@ -120,7 +120,7 @@ public final class Modules {
     }
 
     static class Combo extends Module {
-        Combo() { super("combo", "Combo counter", "Hits you've landed in a row without being hit back.", Group.PVP, true); opt("hide", "Hide after", 3, 1, 15, 1, "s"); opt("from", "Show from", 2, 1, 5, 1, "hits"); }
+        Combo() { super("combo", "Combo counter", "Hits you've landed in a row without being hit back.", Group.PVP, true); opt("hide", "Hide after", 3, 1, 15, 1, "s"); opt("from", "Show from", 2, 1, 5, 1, ""); }
         @Override public boolean isHud() { return true; }
         @Override public float[] home() { return new float[]{0.5f, 0.5f, -72, 0}; }
         private String s() { int n = sample ? 7 : Combat.combo; return n + (n == 1 ? " hit" : " hits"); }
