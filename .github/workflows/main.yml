@@ -20,14 +20,22 @@ permissions:
 
 jobs:
   mod:
-    name: Fabric mod (1.21.1)
+    name: Fabric mod (1.21.11)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.14.3' }
+        with: { gradle-version: '9.2.1' }
+      - name: Use the newest Fabric API and loader for 1.21.11
+        working-directory: mod
+        run: |
+          FAPI=$(curl -fsSL "https://api.modrinth.com/v2/project/fabric-api/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D" | jq -r '[.[] | select(.version_type=="release")][0].version_number')
+          LOADER=$(curl -fsSL https://meta.fabricmc.net/v2/versions/loader | jq -r 'map(select(.stable))[0].version')
+          [ -n "$FAPI" ] && [ "$FAPI" != null ] && sed -i "s#^fabric_version=.*#fabric_version=${FAPI}#" gradle.properties
+          [ -n "$LOADER" ] && [ "$LOADER" != null ] && sed -i "s#^loader_version=.*#loader_version=${LOADER}#" gradle.properties
+          cat gradle.properties
       - name: Build mod
         working-directory: mod
         run: gradle build --no-daemon
@@ -38,53 +46,13 @@ jobs:
             mod/build/libs/flowerclient-*.jar
             !mod/build/libs/*-sources.jar
 
-  mod26:
-    name: Fabric mod (26.x)
-    runs-on: ubuntu-latest
-    continue-on-error: true   # 26.x is a work-in-progress port — never block the release
-    strategy:
-      fail-fast: false
-      matrix:
-        mc: ['26.4', '26.3']
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '25' }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '9.9.0' }
-      - name: Resolve Fabric dependencies for ${{ matrix.mc }}
-        working-directory: mod-26x
-        run: |
-          MC="${{ matrix.mc }}"
-          LOADER=$(curl -fsSL https://meta.fabricmc.net/v2/versions/loader | jq -r 'map(select(.stable))[0].version')
-          FAPI=$(curl -fsSL "https://api.modrinth.com/v2/project/fabric-api/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22${MC}%22%5D" | jq -r '[.[] | select(.version_type=="release")][0].version_number // .[0].version_number')
-          if [ -z "$FAPI" ] || [ "$FAPI" = "null" ]; then
-            echo "::warning::No Fabric API build for Minecraft ${MC} yet — skipping."
-            exit 1
-          fi
-          echo "Minecraft $MC → loader $LOADER, fabric-api $FAPI"
-          sed -i "s/^minecraft_version=.*/minecraft_version=${MC}/" gradle.properties
-          sed -i "s/^loader_version=.*/loader_version=${LOADER}/" gradle.properties
-          sed -i "s#^fabric_version=.*#fabric_version=${FAPI}#" gradle.properties
-          cat gradle.properties
-      - name: Build mod
-        working-directory: mod-26x
-        run: gradle build --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flowerclient-mod-26x-${{ matrix.mc }}
-          path: |
-            mod-26x/build/libs/flowerclient-*.jar
-            !mod-26x/build/libs/*-sources.jar
-          if-no-files-found: ignore
-
   launcher:
     name: Launcher (Windows)
-    needs: [mod, mod26]
+    needs: [mod]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Collect bundled Flower mod jars (all versions)
+      - name: Collect the bundled Flower mod jar (1.21.11)
         uses: actions/download-artifact@v4
         with:
           pattern: flowerclient-mod*

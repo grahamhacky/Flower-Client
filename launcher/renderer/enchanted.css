@@ -1,0 +1,177 @@
+/* Flower 3 "Enchanted". Minecraft's own GUI language (bevelled slabs, item slots, tooltips, the
+   hotbar) done in obsidian and amethyst, with the enchantment glint on whatever is active.
+   Loaded after glass.css and styles.css and overrides their material, type and controls. */
+:root{
+  --void:#05030b; --obs:#120d1c; --obs2:#1b1429; --edgeL:#3d2e5c; --edgeD:#050309;
+  --ame:#b57bff; --ame2:#7a3cff; --glint1:#a36bff; --glint2:#ff7de9; --xp:#80ff20; --xp2:#3fa60a; --gold:#ffd43a; --aqua:#55ffff; --red:#ff5555;
+  --petal:#b57bff; --petal-2:#8b4dff; --mint:#80ff20; --ice:#55ffff; --sun:#ffd43a; --violet:#b57bff; --bad:#ff5555; --warn:#ffd43a;
+  --text:#f3ecff; --t2:#c9bce3; --t3:#9283b0; --t4:#6b5d88; --hair:#2e2245;
+  --display:"Pixelify Sans Variable",monospace; --px:"Pixelify Sans Variable",monospace; --sk:"Silkscreen",monospace;
+  --obsTex:none;
+}
+body{background:var(--void);text-shadow:none}
+canvas.bg{image-rendering:pixelated}
+.vignette{background:linear-gradient(90deg,rgba(5,3,11,.72),rgba(5,3,11,.12) 55%,rgba(5,3,11,.45)),linear-gradient(0deg,rgba(5,3,11,.8),transparent 35%)}
+::selection{background:var(--ame2);color:#fff}
+
+/* ---------- the material: obsidian slabs ---------- */
+.lg,.lg.deep,.lg.clear,.lg.pill,.lg.tight,.card{border-radius:0!important;backdrop-filter:none!important;
+  background:var(--obs) var(--obsTex) 0 0/48px 48px;image-rendering:pixelated;
+  box-shadow:inset 3px 3px 0 var(--edgeL),inset -3px -3px 0 var(--edgeD),0 0 0 3px #000,0 10px 0 -3px rgba(0,0,0,.45)}
+.lg.deep{background-color:rgba(14,10,22,.94)}
+.lg.clear{background:rgba(10,7,18,.78);box-shadow:inset 2px 2px 0 var(--edgeL),inset -2px -2px 0 var(--edgeD),0 0 0 2px #000}
+.lg::before{display:none!important}
+.lg::after{display:none}
+.lg.rose{background:linear-gradient(180deg,#8b4dff,#5b22d6 60%,#4a17b8)!important;
+  box-shadow:inset 4px 4px 0 #c9a3ff,inset -4px -4px 0 #2a0a70,0 0 0 3px #000,0 12px 0 -3px rgba(0,0,0,.5),0 0 36px rgba(163,107,255,.4)!important}
+.lg.mint{background:linear-gradient(180deg,#2d5a12,#1d3d0a)!important;box-shadow:inset 3px 3px 0 #6fcf2a,inset -3px -3px 0 #0e2205,0 0 0 3px #000!important}
+
+/* the enchantment glint, on hover for anything you can press and always on the primary action */
+.glinty,.btn,.lg.rose,.world,.mcard,.inst,.preset.on{isolation:isolate}
+.btn::after,.lg.rose::after,.world::after,.mcard::after,.preset.on::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0;display:block!important;
+  background:linear-gradient(115deg,transparent 0 30%,rgba(163,107,255,.55) 38%,rgba(255,125,233,.35) 42%,transparent 50% 62%,rgba(163,107,255,.4) 68%,transparent 74%) 0 0/250% 100%;
+  animation:glint 3.2s linear infinite;transition:opacity .2s;z-index:2;border-radius:0}
+.btn:hover::after,.world:hover::after,.mcard:hover::after{opacity:.5}
+.lg.rose::after,.preset.on::after{opacity:.45}
+@keyframes glint{from{background-position:120% 0}to{background-position:-130% 0}}
+
+/* ---------- type ---------- */
+.d1{font:700 78px/.92 var(--px);letter-spacing:0;text-shadow:5px 5px 0 #000}
+.d2{font:700 38px/1 var(--px);letter-spacing:0;text-shadow:3px 3px 0 #000}
+.d3{font:600 22px/1.1 var(--px);letter-spacing:0;text-shadow:2px 2px 0 #000}
+.h{font:600 16px/1.2 var(--px);letter-spacing:0;text-shadow:2px 2px 0 #000}
+b{font-weight:600}
+
+/* ---------- controls ---------- */
+.btn{position:relative;border-radius:0;height:36px;padding:0 15px;font:600 15px/1 var(--px);letter-spacing:.01em;color:var(--text);text-shadow:2px 2px 0 #000;
+  background:linear-gradient(180deg,#2a1f40,#1a1229);box-shadow:inset 2px 2px 0 #4a3870,inset -2px -2px 0 #0a0612,0 0 0 2px #000;transition:transform .08s}
+.btn:hover{background:linear-gradient(180deg,#3a2a5c,#241838);box-shadow:inset 2px 2px 0 #7a5cc0,inset -2px -2px 0 #0a0612,0 0 0 2px #fff}
+.btn:active{transform:translateY(2px)}
+.btn.rose{background:linear-gradient(180deg,#9a5cff,#6a2ee0);box-shadow:inset 2px 2px 0 #d2b0ff,inset -2px -2px 0 #3a138a,0 0 0 2px #000}
+.btn.rose:hover{box-shadow:inset 2px 2px 0 #e8d6ff,inset -2px -2px 0 #3a138a,0 0 0 2px #fff}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}
+.btn.icon{width:34px;padding:0}
+.btn:disabled{opacity:.45;cursor:default}
+.lnk{font-family:var(--px);color:var(--ame)}
+.chip{border-radius:0;height:26px;padding:0 9px;font:600 13px/1 var(--px);color:var(--t2);backdrop-filter:none;background:#120d1c;box-shadow:inset 2px 2px 0 #2e2245,inset -2px -2px 0 #000,0 0 0 2px #000}
+.chip .dot{border-radius:0;background:var(--xp);box-shadow:0 0 8px var(--xp)}
+.badge{border-radius:0;font:700 12px/1 var(--px);background:var(--red);box-shadow:0 0 0 2px #000;text-shadow:1px 1px 0 #000}
+.kbd{border-radius:0;font:600 12px/1 var(--px);background:#0a0711;box-shadow:inset 2px 2px 0 #000,inset -2px -2px 0 #2c2140}
+/* toggles are levers */
+.toggle{border-radius:0;width:44px;height:24px;background:#0a0711;box-shadow:inset 2px 2px 0 #000,inset -2px -2px 0 #2c2140}
+.toggle::after{border-radius:0;top:4px;left:4px;width:16px;height:16px;background:#5d4c7a;box-shadow:inset 2px 2px 0 #8b78ad,inset -2px -2px 0 #2a1f40;transition:left .18s steps(3)}
+.toggle:active::after{width:16px}
+.toggle.on{background:#1b0b33;box-shadow:inset 2px 2px 0 #000,inset -2px -2px 0 #2c2140}
+.toggle.on::after{left:24px;background:var(--ame);box-shadow:inset 2px 2px 0 #e2c8ff,inset -2px -2px 0 #6a2ee0,0 0 10px var(--ame)}
+.toggle.on:active::after{left:24px}
+/* segmented controls: a sunk tray with an amethyst slab under the choice */
+.seg{border-radius:0;padding:3px;background:#0a0711;box-shadow:inset 3px 3px 0 #000,inset -3px -3px 0 #2c2140}
+.seg button{border-radius:0;font:600 14px/1 var(--px);color:var(--t2)}
+.seg button[aria-pressed=true]{color:#fff;text-shadow:2px 2px 0 #2a0a70}
+.seg .ind{border-radius:0;transition:left .2s steps(4),width .2s steps(4);background:linear-gradient(180deg,#8b4dff,#5b22d6);box-shadow:inset 2px 2px 0 #c9a3ff,inset -2px -2px 0 #2a0a70}
+/* sliders look like the XP bar */
+.slider .track{border-radius:0;height:8px;top:10px;background:#000;box-shadow:0 0 0 2px #000}
+.slider .fill{border-radius:0;height:8px;top:10px;background:linear-gradient(180deg,#b4ff6a,var(--xp) 40%,var(--xp2))}
+.slider .knob{border-radius:0;width:14px;height:24px;margin-left:-7px;backdrop-filter:none;background:#5d4c7a;box-shadow:inset 2px 2px 0 #8b78ad,inset -2px -2px 0 #2a1f40,0 0 0 2px #000}
+input[type=range]{accent-color:var(--xp)}
+.field,input.field,textarea.field,select,.search{border-radius:0!important;background:#0a0711!important;color:var(--text);box-shadow:inset 2px 2px 0 #000,inset -2px -2px 0 #2c2140!important;border:0}
+.field:focus{box-shadow:inset 2px 2px 0 #000,inset -2px -2px 0 #2c2140,0 0 0 2px var(--ame)!important}
+.tile,.face,.thumb,.acct img{border-radius:0!important}
+.tile{box-shadow:inset 2px 2px 0 rgba(255,255,255,.35),inset -2px -2px 0 rgba(0,0,0,.35),0 0 0 2px #000}
+.sep{background:#2e2245;height:2px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#5d4c7a;border-radius:0;box-shadow:inset 2px 2px 0 #8b78ad,inset -2px -2px 0 #2a1f40}
+::-webkit-scrollbar-track{background:#0a0711}
+
+/* ---------- header: logo, account; the nav becomes the hotbar ---------- */
+header.top{top:12px;left:18px;right:18px}
+.brand{background:none!important;box-shadow:none!important;font:700 30px/1 var(--px);letter-spacing:0;padding:0 6px;text-shadow:3px 3px 0 #000;gap:12px}
+.brand #mark img,.brand #mark canvas{width:36px;height:36px;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 #000)}
+.ver{border-radius:0;font:700 14px/1 var(--px);padding:5px 7px 4px;color:#fff;background:linear-gradient(180deg,#9a5cff,#6a2ee0);box-shadow:inset 2px 2px 0 #d2b0ff,inset -2px -2px 0 #3a138a,0 0 0 2px #000;text-shadow:2px 2px 0 #3a138a}
+.acct{padding:0 10px 0 8px}
+.acct img{box-shadow:0 0 0 2px #000}
+.acct .who b{font:600 15px/1.1 var(--px);text-shadow:2px 2px 0 #000}
+.wctl button{border-radius:0;width:14px;height:14px;background:#3a2b52;box-shadow:inset 2px 2px 0 #5d4c7a,0 0 0 2px #000}
+.wctl button[data-win=close]:hover{background:var(--red)}
+
+.navcap{position:fixed!important;left:50%;top:auto!important;bottom:16px;transform:translateX(-50%);height:auto!important;padding:4px!important;gap:0!important;z-index:20;
+  background:rgba(0,0,0,.6)!important;box-shadow:0 0 0 3px #000,inset 0 0 0 3px #3a2b52!important}
+.navcap .drop{display:none!important}
+.navcap button{width:60px;height:60px!important;padding:0!important;border-radius:0!important;display:grid!important;place-items:center;font-size:0!important;color:transparent!important;
+  background:rgba(13,9,21,.88);box-shadow:inset 3px 3px 0 #000,inset -3px -3px 0 #2e2245}
+.navcap button .ico{display:none}
+.navcap button img.pix{width:33px;height:33px;image-rendering:pixelated;transition:transform .2s steps(3)}
+.navcap button:hover img.pix{transform:translateY(-3px)}
+.navcap button .k{position:absolute;left:5px;top:4px;font:600 11px/1 var(--px);color:var(--t3);text-shadow:1px 1px 0 #000}
+.navcap button[aria-current]{background:rgba(40,28,62,.95)}
+.navcap button[aria-current]::before{content:"";position:absolute;inset:-4px;z-index:3;pointer-events:none;box-shadow:inset 0 0 0 4px #e8e8e8,inset 0 0 0 6px #000,0 0 0 2px #000}
+.navcap button .badge{top:auto!important;bottom:3px;right:3px!important;transform:none!important;font-size:12px}
+.navcap .badge.live{width:10px;height:10px;min-width:10px}
+.hotname{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:20;font:600 18px/1 var(--px);color:#fff;text-shadow:2px 2px 0 #000;pointer-events:none;transition:opacity .5s}
+.hotname.fade{opacity:0;transition:opacity 1.2s 1.2s}
+
+main{inset:78px 0 96px 0}
+.update{bottom:96px!important}
+
+/* ---------- home ---------- */
+.hello .greet{font:600 16px/1 var(--px);color:var(--ame);text-shadow:2px 2px 0 #000;letter-spacing:0}
+.dock{border-radius:0!important;padding:10px!important}
+.play{border-radius:0!important;height:84px;min-width:300px;font:700 40px/1 var(--px)!important;letter-spacing:0!important;text-shadow:4px 4px 0 #2a0a70}
+.play .pi{border-radius:0!important;width:54px;height:54px;background:#1a0a3a!important;color:var(--xp)!important;box-shadow:inset 3px 3px 0 #000,inset -3px -3px 0 #6a3ad0!important}
+.play .pi .ico{width:24px;height:24px;fill:var(--xp);stroke:#000}
+.play small{font:500 14px/1.2 var(--px)!important;color:#e8d8ff;text-shadow:2px 2px 0 #2a0a70}
+.inst-sw{display:none!important}
+.ready{border-radius:0}
+.ready .ok{border-radius:0!important}
+/* worlds hang in item frames, the map inside */
+.world{position:relative;border-radius:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+.world .tw{padding:8px;background:#6b4a2b;box-shadow:inset 3px 3px 0 #9b7148,inset -3px -3px 0 #3e2914,0 0 0 3px #000,0 8px 0 -2px rgba(0,0,0,.5);border-radius:0!important;transition:transform .25s steps(4)}
+.world:hover .tw{transform:translateY(-4px) rotate(-1deg)}
+.world .tw canvas,.world .tw img{border-radius:0!important;outline:5px solid #e9dcb2;outline-offset:-5px;image-rendering:pixelated}
+.world .go{border-radius:0!important;background:var(--ame2)!important;box-shadow:0 0 0 2px #000}
+.world .meta b{font:600 15px/1.1 var(--px);text-shadow:2px 2px 0 #000}
+.world.none{background:var(--obs)!important;box-shadow:inset 3px 3px 0 var(--edgeL),inset -3px -3px 0 var(--edgeD),0 0 0 3px #000!important;padding:14px!important}
+.stat{border-radius:0!important}
+.stat .v{font:700 20px/1 var(--px)!important;color:var(--xp);text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000}
+
+/* ---------- lists, cards, mods ---------- */
+.mrow,.li,.preset,.vlist button,.inst,.mcard,.srow,.menu button{border-radius:0!important}
+.mrow:hover,.li:hover{background:#2a1f40!important}
+.mrow.sel{background:#2a1f40!important;box-shadow:inset 3px 0 0 var(--ame)!important}
+.mrow img.tile,.mrow .tile{width:38px;height:38px}
+.vtag{border-radius:0!important;font:600 12px/1 var(--px)!important}
+.vtag.up{background:#1d3d0a!important;color:var(--xp)!important}
+.preset{background:#0a0711;box-shadow:inset 2px 2px 0 #000,inset -2px -2px 0 #2c2140}
+.preset b{font:600 15px/1 var(--px)}
+.preset.on{position:relative;background:#2a1450;box-shadow:inset 2px 2px 0 #c9a3ff,inset -2px -2px 0 #2a0a70,0 0 0 2px #000}
+.mcard{position:relative}
+.mcard .ban,.mcard .ic{border-radius:0!important}
+.cat{border-radius:0!important;font-family:var(--px)}
+
+/* ---------- sheets, toasts ---------- */
+.overlay{background:rgba(5,3,11,.6)}
+.overlay .sheet{border-radius:0!important}
+#toasts{top:78px}
+.toast{border-radius:0!important;background:rgba(16,1,22,.96)!important;box-shadow:inset 0 0 0 2px #3a0f8a,inset 0 0 0 3px #1d0640,0 0 0 2px #100116!important}
+.toast .ok{border-radius:0!important;background:#1a1030!important;color:var(--gold)!important;box-shadow:inset 2px 2px 0 #000}
+.toast b{font:600 14px/1.2 var(--px);color:var(--gold);text-shadow:2px 2px 0 #3a2a00}
+.toast span{font:500 13px/1.25 var(--px);color:#fff}
+.toast .tb{border-radius:0;background:var(--ame)}
+.update{border-radius:0!important}
+.update .ok{border-radius:0!important;background:var(--xp)!important;color:#000!important}
+
+/* ---------- Flower 3 is 1.21.11 only: no version switching ---------- */
+#nav [data-page=instances],#vseg,#newinst,.inst-sw,#inst-new{display:none!important}
+.mc-lock{display:inline-flex;align-items:center;gap:8px}
+
+/* ---------- motion ---------- */
+.pour{animation:rise .45s steps(6) both}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.lnk,.btn.lnk,#open-saves,.card .hd button{border-radius:0!important}
+.new2 .big{font:700 120px/1 var(--px)!important;color:transparent!important;-webkit-text-stroke:2px rgba(181,123,255,.35);opacity:1!important}
+.new2 li .ico{color:var(--xp)!important}
+*,*::before,*::after{border-radius:0!important}
+.srow:has(#glass),.srow:has(#glass)+.sep,.srow:has(#accents),.srow:has(#accents)+.sep{display:none!important}
+.endprev{display:block;width:100%;height:180px;image-rendering:pixelated;box-shadow:0 0 0 3px #000}
+.snav button[aria-pressed=true],.snav button.on,.snav button[aria-current]{background:#2a1f40!important;box-shadow:inset 3px 0 0 var(--ame)!important}
+.mr-cats button.on,.mr-cats button[aria-pressed=true]{background:#2a1f40!important;box-shadow:inset 3px 0 0 var(--ame)!important}

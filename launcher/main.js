@@ -226,6 +226,7 @@ else {
     try {
       const s = store.load();
       if (!s.migrated2) { migrationReport = instances.migrate(s); store.save({ migrated2: true }); }
+      if (!store.load().migrated3) { const r = instances.migrate3(store.load()); if (r) migrationReport = { ...(migrationReport || {}), ...r }; store.save({ migrated3: true }); }
     } catch (e) { console.error('[flower] migration', e); migrationReport = { error: friendly(e) }; }
     versions.refresh(getJson).then((added) => { if (added.length) send('versions:added', added); });
     createWindow();

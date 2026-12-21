@@ -19,28 +19,26 @@ const PERFORMANCE = {
 };
 const REQUIRED = ['fabric-api'];
 
-/** In-game Flower modules. Names must match the mod's module names. */
+/** In-game Flower 3 modules: [id, name, description, on by default, category]. Ids match the mod. */
 const MODULES = [
-  ['FPS', 'Frames per second', true, 'HUD'],
-  ['CPS', 'Clicks per second (left | right)', true, 'HUD'],
-  ['Keystrokes', 'WASD, mouse and space display', true, 'HUD'],
-  ['Coordinates', 'XYZ position and biome', true, 'HUD'],
-  ['Armor Status', 'Armor and held item durability', true, 'HUD'],
-  ['Potion Effects', 'Active effects with time left', true, 'HUD'],
-  ['Ping', 'Latency to the server', true, 'HUD'],
-  ['Direction', 'Compass heading', false, 'HUD'],
-  ['Clock', 'Real-world time', false, 'HUD'],
-  ['Speed', 'Horizontal blocks per second', false, 'HUD'],
-  ['FPS Graph', 'Frame rate history graph', false, 'HUD'],
-  ['Memory', 'Heap usage with a bar', false, 'HUD'],
-  ['Health', 'Health, absorption and hunger', false, 'HUD'],
-  ['Server Info', 'Server, players and latency', false, 'HUD'],
-  ['Zoom', 'Hold C to zoom, scroll to adjust', true, 'Utility'],
-  ['Toggle Sprint', 'Always sprint when walking forward', false, 'Utility'],
-  ['Biome Tint', "HUD accent follows the biome you're in", true, 'Utility'],
-  ['Custom Sky', 'Recolor the sky with a preset (cycle in the pause menu)', false, 'Utility'],
-  ['Discord Presence', 'Show Flower Client on your Discord profile', false, 'Utility'],
-].map(([name, desc, def, category]) => ({ name, desc, def, category }));
+  ['fps', 'FPS', 'Frames per second', true, 'HUD'],
+  ['coords', 'Coordinates', 'Where you are, in blocks', true, 'HUD'],
+  ['direction', 'Direction', "The way you're facing", true, 'HUD'],
+  ['speed', 'Speed', 'Blocks per second', false, 'HUD'],
+  ['ping', 'Ping', 'Latency to the server', true, 'HUD'],
+  ['effects', 'Potion Effects', 'Active effects with time left', true, 'HUD'],
+  ['cps', 'CPS', 'Clicks per second, both buttons', true, 'PvP'],
+  ['keystrokes', 'Keystrokes', 'WASD, jump and mouse buttons', true, 'PvP'],
+  ['armor', 'Armor Status', 'Armor and held item durability', true, 'PvP'],
+  ['counter', 'Item Counter', 'Totems, pearls, gapples and arrows', false, 'PvP'],
+  ['togglesprint', 'Toggle Sprint', 'Always sprint when walking forward', true, 'PvP'],
+  ['biome', 'Biome', "The biome you're standing in", false, 'World'],
+  ['server', 'Server', "The server you're on", false, 'World'],
+  ['day', 'Day Counter', 'Minecraft days in this world', false, 'World'],
+  ['clock', 'Clock', 'Real-world time', false, 'Utility'],
+  ['memory', 'Memory', 'Memory the game is using', false, 'Utility'],
+  ['zoom', 'Zoom', 'Hold C to zoom', true, 'Utility'],
+].map(([id, name, desc, def, category]) => ({ id, name, desc, def, category }));
 
 function bundledModDirs() {
   return [
@@ -191,6 +189,12 @@ async function syncMods(instanceDir, mcVersion, perf, progress) {
   }
 
   await fs.promises.writeFile(manifestPath, JSON.stringify(managed, null, 2));
+
+  // Flower 3 is 1.21.11 only: park any jar someone dropped in that was built for another version.
+  progress('mods', 0.99, 'Checking your mods are for 1.21.11');
+  const parked = await require('./compat').enforce(modsDir, Object.values(managed));
+  for (const p of parked) warnings.push(`Moved ${p.file} to mods/${require('./compat').PARKED} (${p.reason}). Flower only runs 1.21.11 mods.`);
+  warnings.parked = parked;
   progress('mods', 1, 'Mods ready');
   warnings.updated = updated;
   return warnings;
@@ -218,20 +222,22 @@ async function perfStatus(instanceDir, mcVersion, perf) {
 
 function configPath(gameDir) { return path.join(gameDir, 'config', 'flowerclient.json'); }
 
+function modulesPath(gameDir) { return path.join(gameDir, 'config', 'flowerclient', 'modules.json'); }
+
 function readModules(gameDir) {
   let cfg = {};
-  try { cfg = JSON.parse(fs.readFileSync(configPath(gameDir), 'utf8')); } catch { /* defaults */ }
-  const mods = cfg.modules || {};
-  return MODULES.map((m) => ({ ...m, enabled: mods[m.name] && typeof mods[m.name].enabled === 'boolean' ? mods[m.name].enabled : m.def }));
+  try { cfg = JSON.parse(fs.readFileSync(modulesPath(gameDir), 'utf8')); } catch { /* defaults */ }
+  return MODULES.map((m) => ({ ...m, enabled: cfg[m.id] && typeof cfg[m.id].enabled === 'boolean' ? cfg[m.id].enabled : m.def }));
 }
 
-/** Only touches "enabled" so HUD positions set in-game survive. */
-function setModule(gameDir, name, enabled) {
-  const file = configPath(gameDir);
+/** Only touches "enabled" so HUD positions set in game survive. Accepts the module id or its name. */
+function setModule(gameDir, key, enabled) {
+  const m = MODULES.find((x) => x.id === key || x.name === key);
+  if (!m) return readModules(gameDir);
+  const file = modulesPath(gameDir);
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* new */ }
-  cfg.modules = cfg.modules || {};
-  cfg.modules[name] = { ...(cfg.modules[name] || {}), enabled: !!enabled };
+  cfg[m.id] = { x: -1, y: -1, scale: 1, background: true, ...(cfg[m.id] || {}), enabled: !!enabled };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
   return readModules(gameDir);

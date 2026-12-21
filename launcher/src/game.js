@@ -63,6 +63,7 @@ async function launch(emit, opts = {}) {
   const warnings = await syncMods(instanceDir, mcVersion, s.performanceMods, progress);
   warnings.forEach((w) => emit('log', '[warn] ' + w));
   if (warnings.updated && warnings.updated.length) emit('updated', warnings.updated);
+  if (warnings.parked && warnings.parked.length) emit('parked', warnings.parked);
   writeLook(instanceDir, s);
 
   const launcher = new Client();

@@ -120,4 +120,39 @@ function migrate(s) {
   return { instance: s.mcVersion, moved, keptMods, oldModsDir };
 }
 
-module.exports = { dir, ensure, list, info, worlds, migrate, root };
+/**
+ * Flower 3 runs only 1.21.11. The first time it starts, worlds from older instances (1.21.x and
+ * below, which Minecraft can upgrade) are copied into the 1.21.11 instance, along with the server
+ * list and settings if it doesn't have its own yet. Originals are left where they were, and worlds
+ * from 26.x are skipped because a world can't be opened in an older version.
+ */
+function migrate3(s) {
+  const target = ensure(s, '1.21.11');
+  const older = (id) => {
+    const [a, b, c] = String(id).split('.').map((n) => parseInt(n, 10) || 0);
+    return a === 1 && (b < 21 || (b === 21 && c < 11));
+  };
+  let ids = [];
+  try { ids = fs.readdirSync(root(s), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== '1.21.11').map((e) => e.name); } catch { return null; }
+  ids = ids.filter(older).sort((x, y) => y.localeCompare(x, undefined, { numeric: true }));
+  const copied = [];
+  for (const id of ids) {
+    const src = path.join(root(s), id);
+    const saves = path.join(src, 'saves');
+    let worldsIn = [];
+    try { worldsIn = fs.readdirSync(saves, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { /* none */ }
+    for (const w of worldsIn) {
+      if (!fs.existsSync(path.join(saves, w, 'level.dat'))) continue;
+      const dest = freeName(path.join(target, 'saves', w));
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.cpSync(path.join(saves, w), dest, { recursive: true });
+      copied.push({ from: id, world: path.basename(dest) });
+    }
+    for (const f of ['servers.dat', 'options.txt']) {
+      if (fs.existsSync(path.join(src, f)) && !fs.existsSync(path.join(target, f))) fs.copyFileSync(path.join(src, f), path.join(target, f));
+    }
+  }
+  return copied.length ? { instance: '1.21.11', copied } : null;
+}
+
+module.exports = { dir, ensure, list, info, worlds, migrate, migrate3, root };

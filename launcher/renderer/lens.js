@@ -75,7 +75,8 @@
     el.style.backdropFilter = `url(#${id})`;
     el.style.webkitBackdropFilter = `url(#${id})`;
   }
-  window.applyLenses = function (root = document) {
+  window.applyLenses = function () { /* Flower 3: solid obsidian, no lensing */ };
+  window.applyLensesGlass = function (root = document) {
     [...(root.matches && root.matches('.lens') ? [root] : []), ...root.querySelectorAll('.lens')].forEach((el) => { if (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') apply(el); });
   };
 })();

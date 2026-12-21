@@ -214,6 +214,7 @@
     return [W, H];
   }
   function draw(canvas, theme, t) {
+    if (window.EndBG) return window.EndBG.still(canvas, t); // Flower 3: the End everywhere
     const [W, H] = size(canvas), g = canvas.getContext('2d');
     g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
     (THEMES[theme] || THEMES.aurora).draw(g, W, H, t);

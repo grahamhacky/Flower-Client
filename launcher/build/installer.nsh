@@ -1,9 +1,9 @@
 ; Flower 2.0 installer look: a short dark flow (Welcome, Installing, Done) on the launcher's colours.
 ; Included by electron-builder before its page definitions, so these defines reach MUI2.
 
-!define MUI_BGCOLOR "0B1430"
+!define MUI_BGCOLOR "120D1C"
 !define MUI_TEXTCOLOR "FFFFFF"
-!define MUI_INSTFILESPAGE_COLORS "D6DCEA 0B1430"
+!define MUI_INSTFILESPAGE_COLORS "C9BCE3 120D1C"
 !define MUI_INSTFILESPAGE_PROGRESSBAR "smooth"
 !ifndef BUILD_UNINSTALLER
   !define MUI_CUSTOMFUNCTION_GUIINIT flowerGuiInit
@@ -48,7 +48,7 @@
   !insertmacro MUI_PAGE_FINISH
   Function flowerFinishShow
     System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
-    SetCtlColors $mui.FinishPage.Run "FFFFFF" "0B1430"
+    SetCtlColors $mui.FinishPage.Run "FFFFFF" "120D1C"
   FunctionEnd
 !macroend
 
@@ -58,7 +58,7 @@
 !macroend
 
 !macro flowerColorWindow
-  SetCtlColors $HWNDPARENT "FFFFFF" "0B1430"
+  SetCtlColors $HWNDPARENT "FFFFFF" "120D1C"
   ; the "Flower Client 2.0.0" branding label (and its shadow copy) draws badly on a dark window
   GetDlgItem $1 $HWNDPARENT 1028
   ShowWindow $1 0
@@ -87,13 +87,13 @@ Function flowerInstShow
   GetDlgItem $1 $HWNDPARENT 1256
   ShowWindow $1 0
   FindWindow $0 "#32770" "" $HWNDPARENT
-  SetCtlColors $0 "FFFFFF" "0B1430"
+  SetCtlColors $0 "FFFFFF" "120D1C"
   GetDlgItem $1 $0 1006
-  SetCtlColors $1 "FFFFFF" "0B1430"
+  SetCtlColors $1 "FFFFFF" "120D1C"
   GetDlgItem $1 $0 1004
   ; a flat rose bar on a dark track (needs the control's visual style off to take colours)
   System::Call 'uxtheme::SetWindowTheme(p r1, w " ", w " ")'
-  SendMessage $1 0x0409 0 0x00B68FFF
-  SendMessage $1 0x2001 0 0x0048271C
+  SendMessage $1 0x0409 0 0x00FF7BB5
+  SendMessage $1 0x2001 0 0x0011070A
 FunctionEnd
 !endif

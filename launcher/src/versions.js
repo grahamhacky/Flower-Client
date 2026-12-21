@@ -2,52 +2,18 @@
 /*
  * Minecraft versions the launcher can install and run.
  *
- * Every id here has a stable Fabric loader plus Sodium / Lithium / FerriteCore
- * builds on Modrinth, so the whole performance stack works on all of them.
- * `flower: true` marks the versions the bundled Flower HUD mod is built against;
- * on the others the launcher still sets up Fabric and the performance mods, and
- * skips the Flower jar (so an incompatible build never crashes the game).
+ * Flower 3 runs Minecraft 1.21.11 and nothing else: the Flower mod, the performance
+ * mods and everything from the Modrinth page are all builds for 1.21.11.
  */
 const VERSIONS = [
-  // 2026 year-based releases (Java 25).
-  { id: '26.4', flower: true },
-  { id: '26.3', flower: true },
-  { id: '26.2', flower: false },
-  { id: '26.1', flower: false },
-  { id: '1.21.4', flower: false },
-  { id: '1.21.3', flower: false },
-  { id: '1.21.1', flower: true, recommended: true },
-  { id: '1.21', flower: false },
-  { id: '1.20.6', flower: false },
-  { id: '1.20.4', flower: false },
-  { id: '1.20.1', flower: false },
-  { id: '1.19.4', flower: false },
-  { id: '1.19.2', flower: false },
-  { id: '1.18.2', flower: false },
-  { id: '1.17.1', flower: false },
-  { id: '1.16.5', flower: false },
+  // Flower 3 is built for one game version only.
+  { id: '1.21.11', flower: true, recommended: true },
 ];
 
-const DEFAULT = '1.21.1';
+const DEFAULT = '1.21.11';
 
-/**
- * New Minecraft releases show up without a launcher update: on start the launcher asks the
- * Fabric meta for stable game versions and adds any that are newer than the newest one listed
- * here. Their performance mods are fetched from Modrinth for that exact version at launch.
- */
-async function refresh(getJson) {
-  try {
-    const remote = await getJson('https://meta.fabricmc.net/v2/versions/game');
-    const known = new Set(VERSIONS.map((v) => v.id));
-    const fresh = [];
-    for (const r of remote) {
-      if (known.has(r.version)) break; // the meta lists newest first
-      if (r.stable && /^\d+(\.\d+)+$/.test(r.version)) fresh.push({ id: r.version, flower: false, added: true });
-    }
-    if (fresh.length) VERSIONS.unshift(...fresh);
-    return fresh.map((f) => f.id);
-  } catch { return []; }
-}
+/** Kept for the IPC contract; Flower 3 never adds other game versions. */
+async function refresh() { return []; } // locked to 1.21.11: never add other versions
 
 const ids = () => VERSIONS.map((v) => v.id);
 const has = (id) => VERSIONS.some((v) => v.id === id);

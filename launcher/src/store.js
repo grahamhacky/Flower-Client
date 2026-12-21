@@ -32,6 +32,8 @@ const DEFAULTS = {
   animatedBackground: true,
   instanceNames: {},
   migrated2: false,
+  migrated3: false,
+  seen3: false,
   seen2: false,
   autoJvm: true,
   bloomTheme: 'auto',

@@ -65,6 +65,7 @@ contextBridge.exposeInMainWorld('flower', {
     onError: (cb) => on('game:error', cb),
     onCrash: (cb) => on('game:crash', cb),
     onUpdated: (cb) => on('game:updated', cb),
+    onParked: (cb) => on('game:parked', cb),
     openLog: (file) => call('game:openLog', file),
   },
   updater: {

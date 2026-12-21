@@ -238,7 +238,7 @@ async function renderHome() {
   try { state.worlds = await api.instances.worlds(i.id); } catch { state.worlds = []; }
   const w = $('#worlds');
   if (!state.worlds.length) {
-    w.innerHTML = `<div class="world lg none lens" data-blur="5"><span class="tile" style="background:rgba(255,255,255,.14)">${ico('globe')}</span><div><b>No worlds in this instance yet</b><div class="t3 sm">Press Play and create one. Worlds from older Flower versions were moved into the instance you used last.</div></div></div>`;
+    w.innerHTML = `<div class="world lg none lens" data-blur="5"><span class="tile" style="background:rgba(255,255,255,.14)">${ico('globe')}</span><div><b>No worlds in this instance yet</b><div class="t3 sm">Press Play and create one. Worlds from your older 1.21 instances were copied in here the first time Flower 3 started.</div></div></div>`;
   } else {
     w.innerHTML = state.worlds.slice(0, 3).map((x, k) => `<button class="world lg lens" data-blur="5" data-world="${esc(x.name)}"><div class="tw">${x.icon ? `<img alt="" src="${x.icon}" />` : `<canvas data-thumb="${['bloom', 'aurora', 'lagoon'][k % 3]}"></canvas>`}${quickPlayOk(i.id) ? `<span class="go">${ico('play')}</span>` : ''}</div><div class="meta"><b>${esc(x.name)}</b><span>${esc(ago(x.lastPlayed))}</span></div></button>`).join('');
     $$('canvas[data-thumb]', w).forEach((c, k) => FlowerBG.still(c, c.dataset.thumb, 2500 + k * 2100));
@@ -315,6 +315,7 @@ api.game.onState((s) => {
 api.game.onError((m) => fail(new Error(m)));
 api.game.onUpdated((list) => toast(`${list.length === 1 ? 'Updated' : list.length + ' mods updated'}`, list.join(', ')));
 let lastCrash = null;
+api.game.onParked((list) => toast(`${list.length === 1 ? '1 mod' : list.length + ' mods'} set aside`, `Not built for 1.21.11: ${list.map((p) => p.file).join(', ')}`));
 api.game.onCrash((r) => {
   lastCrash = r;
   $('#crash-cause').textContent = r.cause;
@@ -397,12 +398,12 @@ function renderModList() {
   } else if (mods.tab === 'flower') {
     const v = verInfo(cur().id);
     list.innerHTML = (v.flower ? '' : `<div class="empty"><b>Flower isn't built for ${esc(cur().id)} yet</b>These settings apply on versions where Flower is built in, like 26.4, 26.3 and 1.21.1.</div>`)
-      + state.modules.map((m) => `<div class="mrow"><span class="tile" style="background:${m.category === 'HUD' ? 'linear-gradient(160deg,#ff9ac2,#e2457f)' : 'linear-gradient(160deg,#9fd2ff,#4b86e6)'}">${esc(m.name[0])}</span><div class="grow"><b>${esc(m.name)}<small>${esc(m.category)}</small></b><span>${esc(m.desc)}</span></div><span class="toggle ${m.enabled ? 'on' : ''}" data-mod="${esc(m.name)}"></span></div>`).join('');
+      + state.modules.map((m) => `<div class="mrow"><span class="tile" style="background:${{ HUD: 'linear-gradient(160deg,#c9a3ff,#7a3cff)', PvP: 'linear-gradient(160deg,#ff8a8a,#c42b2b)', World: 'linear-gradient(160deg,#9be36b,#3f8f22)' }[m.category] || 'linear-gradient(160deg,#7ff3f3,#1fa8b8)'}">${esc(m.name[0])}</span><div class="grow"><b>${esc(m.name)}<small>${esc(m.category)}</small></b><span>${esc(m.desc)}</span></div><span class="toggle ${m.enabled ? 'on' : ''}" data-mod="${esc(m.id)}"></span></div>`).join('');
     $$('[data-mod]', list).forEach((t) => t.addEventListener('click', async () => {
       try { state.modules = await api.modules.set(t.dataset.mod, t.classList.contains('on')); $('#n-flower').textContent = state.modules.filter((m) => m.enabled).length; }
       catch (e) { t.classList.toggle('on'); fail(e); }
     }));
-    side.innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">Flower modules</div><div class="t2 sm" style="margin:8px 0 10px">HUD widgets and tools inside the game. Press H in game to move HUD widgets around, and K for the wardrobe.</div><div class="kv" style="margin-bottom:0"><div><span>Turned on</span><b>${state.modules.filter((m) => m.enabled).length} of ${state.modules.length}</b></div><div><span>Saved in</span><b>${esc(cur().id)} only</b></div></div></div>`;
+    side.innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">Flower modules</div><div class="t2 sm" style="margin:8px 0 10px">HUD widgets and tools inside the game. Press Right Shift in game for the Flower menu, where you can move the HUD, and K for the wardrobe.</div><div class="kv" style="margin-bottom:0"><div><span>Turned on</span><b>${state.modules.filter((m) => m.enabled).length} of ${state.modules.length}</b></div><div><span>Saved in</span><b>${esc(cur().id)} only</b></div></div></div>`;
   } else {
     api.modrinth.installed().then((m) => {
       mr.installed = m;
