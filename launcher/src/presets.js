@@ -9,7 +9,7 @@ const path = require('path');
  * distance — so these make a real difference.
  */
 /** Every toggle the launcher owns, so applying a preset always sets the full picture. */
-const PERF_KEYS = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling', 'badoptimizations', 'entityculling', 'krypton', 'indium'];
+const PERF_KEYS = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling', 'badoptimizations', 'entityculling', 'krypton'];
 const perf = (...on) => Object.fromEntries(PERF_KEYS.map((k) => [k, on.includes(k)]));
 
 const PRESETS = {

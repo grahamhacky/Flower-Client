@@ -20,7 +20,7 @@ const ok = (n, c) => { if (!c) fails++; console.log(`[live] ${c ? 'PASS' : 'FAIL
   const p = await pack.fetchPack(hits[0].id, () => {}), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pack-'));
   const n = await pack.unpack(p.file, dir, () => {}), bad = await compat.enforce(path.join(dir, 'mods'), []);
   ok(`installed ${p.title} ${p.version}: ${n} files`, n > 0 && fs.existsSync(path.join(dir, 'mods')));
-  console.log('[live] parked from the pack:', JSON.stringify(bad));
+  ok('none of its mods were set aside ' + JSON.stringify(bad), !bad.length);
   const list = JSON.parse(fs.readFileSync(path.join(dir, 'mods', '.flower-modrinth.json'))); ok('its mods are listed by name: ' + Object.values(list).slice(0, 4).map((x) => x.title).join(', '), Object.keys(list).length > 0);
   try { const r = await ping.ping('mc.hypixel.net'); ok(`real server ping: ${r.online} online, ${r.ms} ms`, r.online > 0); } catch (e) { console.log('[live] ping note', e.message); }
   console.log('[live] DONE fails=' + fails); process.exit(fails ? 1 : 0);
