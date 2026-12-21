@@ -50,7 +50,7 @@ function createWindow() {
     minWidth: 1280,
     minHeight: 740,
     frame: false,
-    backgroundColor: '#b8154f',
+    backgroundColor: '#161416',
     show: false,
     title: 'Flower Client',
     icon: path.join(__dirname, 'build', 'icon.png'),

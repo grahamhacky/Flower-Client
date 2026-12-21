@@ -14,25 +14,23 @@
   <canvas id="petals" aria-hidden="true"></canvas>
   <div id="flower" aria-hidden="true"></div>
 
-  <header>
-    <nav id="nav" aria-label="Pages"><button data-page="play">Play</button><button data-page="discover">Mods</button><button data-page="profiles">My setup</button><button data-page="gallery">Photos</button></nav>
-    <div class="drag"></div>
-    <button class="hb" id="open-settings">Settings</button>
+  <div id="drag"></div>
+  <div class="win"><button data-win="minimize" aria-label="Minimize"><i></i></button><button data-win="maximize" aria-label="Maximize"><i></i></button><button data-win="close" aria-label="Close"><i></i></button></div>
+  <aside>
+    <nav id="nav" aria-label="Pages"><button data-page="play">Play</button><button data-page="discover">Mods</button><button data-page="profiles">My setup</button><button data-page="gallery">Photos</button><button data-page="server">Friends</button><button data-page="settings">Settings</button></nav>
     <div id="account"></div>
-    <div class="win"><button data-win="minimize" aria-label="Minimize"><i></i></button><button data-win="maximize" aria-label="Maximize"><i></i></button><button data-win="close" aria-label="Close"><i></i></button></div>
-  </header>
+  </aside>
 
   <main>
     <section id="play" class="page">
       <img class="logo" src="art/logo.webp" alt="Flower" />
-      <button class="play" id="go"><span id="go-label">Play</span><small id="go-sub"></small></button>
       <p class="lead" id="ready"></p>
-      <h2>Jump back in</h2>
+      <button class="play" id="go"><span id="go-label">Play</span><small id="go-sub"></small></button>
       <div id="jump" class="jump"></div>
     </section>
 
     <section id="discover" class="page">
-      <h1>Add something new</h1>
+      <h1>Mods</h1>
       <div class="bar"><div class="seg" id="mr-types"><button data-v="mod" aria-pressed="true">Mods</button><button data-v="modpack">Modpacks</button><button data-v="resourcepack">Texture packs</button><button data-v="shader">Shaders</button></div>
         <label class="find"><input id="mr-q" placeholder="Search mods" spellcheck="false" autocomplete="off" /></label></div>
       <div class="hintrow"><p id="mr-hint"></p><select id="mr-sort" aria-label="Order"><option value="downloads">Most popular</option><option value="relevance">Best match</option><option value="updated">Newest updates</option></select><select id="mr-cat" aria-label="Category"></select></div>
@@ -92,7 +90,7 @@
           <div class="sec" data-sec="game"><div class="tr"><span>Window size<small>When the game isn't fullscreen</small></span><span><input id="width" type="number" min="640" /> by <input id="height" type="number" min="480" /></span></div>
             <div class="tr"><span>Start fullscreen</span><button class="tg" id="fullscreen"></button></div><div class="tr"><span>Close the launcher when the game starts<small>Frees some memory while you play</small></span><button class="tg" id="closeOnLaunch"></button></div>
             <div class="tr"><span>Join a server when you press Play</span><span><input id="server-addr" placeholder="play.example.net" spellcheck="false" /> <button class="tg" id="joinOnLaunch"></button></span></div>
-            <div class="tr"><span>Swaying flowers<small>Turn off to save a little power</small></span><button class="tg" id="animatedBackground"></button></div>
+            <div class="tr"><span>Moving flower<small>Turn off to save a little power</small></span><button class="tg" id="animatedBackground"></button></div>
             <div class="tr"><span>Launcher folder<small id="gameDir" class="path"></small></span><span><button class="btn" id="open-dir">Open</button> <button class="btn" id="browse-dir">Change</button></span></div></div>
           <div class="sec" data-sec="java"><div class="tr"><span>Pick memory and Java flags for me</span><button class="tg" id="autoJvm"></button></div><div class="tr"><span>Memory<small id="ram-out"></small></span><input type="range" id="ram" min="1024" max="16384" step="512" /></div>
             <div class="tr col"><span>Java flags<small>Used when the automatic option is off</small></span><textarea id="jvmArgs" rows="4" spellcheck="false"></textarea></div><div class="tr"><span>Java<small id="javaPath" class="path"></small></span><span><button class="btn" id="browse-java">Use my own</button> <button class="btn" id="clear-java">Automatic</button></span></div></div>

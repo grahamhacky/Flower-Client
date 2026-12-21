@@ -45,8 +45,8 @@ public final class AutoTest {
     }
 
     private static float f(Minecraft mc) { return Math.min(mc.screen.width / 640f, mc.screen.height / 360f); }
-    private static int L(Minecraft mc) { return (Math.round(mc.screen.width / f(mc)) - 600) / 2; }
-    private static int T(Minecraft mc) { return Math.max(8, (Math.round(mc.screen.height / f(mc)) - 346) / 2); }
+    private static int L(Minecraft mc) { return (Math.round(mc.screen.width / f(mc)) - 606) / 2 + 126; }
+    private static int T(Minecraft mc) { return Math.max(12, (Math.round(mc.screen.height / f(mc)) - 336) / 2); }
     /** A real click at a place on the menu's canvas. */
     private static void click(Minecraft mc, int x, int y) {
         var e = new net.minecraft.client.input.MouseButtonEvent(x * f(mc), y * f(mc), new net.minecraft.client.input.MouseButtonInfo(0, 0));
@@ -61,10 +61,14 @@ public final class AutoTest {
             case 80 -> { check("right shift opens the menu", mc.screen instanceof FlowerMenuScreen); shot(mc, "02-menu"); }
             case 84 -> { Module m = Modules.get("combo"); boolean was = m.enabled; mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent('c', 0)); for (char c : "ombo".toCharArray()) mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); key(mc, 257); check("search + Enter toggles the combo counter", m.enabled != was); key(mc, 257); }
             case 90 -> { key(mc, 256); String[] was = {""}; for (Module m : Modules.ALL) if (m.enabled) was[0] += m.id + ","; Modules.style("Survival"); check("Survival style", Modules.isStyle("Survival") && Modules.get("biome").enabled && !Modules.get("combo").enabled); for (Module m : Modules.ALL) m.setEnabled(was[0].contains(m.id + ",")); Modules.save(); check("first-time hint is off after opening the menu", Modules.menuSeen()); ((FlowerMenuScreen) mc.screen).openForTest("combo", false); }
-            case 93 -> { Module m = Modules.get("combo"); float s = m.scale; int c = m.color; click(mc, L(mc) + 588 - 160 + 70, T(mc) + 28 + 28 + 7 + 25 + 12); check("clicking the slider changes the size: " + m.scale, m.scale != s); click(mc, L(mc) + 588 - 22 * 3 + 12, T(mc) + 28 + 28 + 7 + 12); check("clicking a swatch changes the color", m.color != c); }
+            case 93 -> { Module m = Modules.get("combo"); float s = m.scale; int c = m.color; click(mc, L(mc) + 468 - 136 + 70, T(mc) + 28 + 7 + 25 + 12); check("clicking the slider changes the size: " + m.scale, m.scale != s); click(mc, L(mc) + 468 - 20 * 3 + 12, T(mc) + 28 + 7 + 12); check("clicking a swatch changes the color", m.color != c); }
             case 96 -> shot(mc, "03-menu-settings");
+            case 98 -> ((FlowerMenuScreen) mc.screen).tabForTest(3);
+            case 99 -> { shot(mc, "03b-setups"); }
             case 100 -> { key(mc, 256); mc.screen.onClose(); check("Esc closes settings first", true); mc.setScreen(new CosmeticsScreen(new FlowerTitleScreen())); }
             case 116 -> shot(mc, "04-wardrobe-title");
+            case 118 -> { FlowerMenuScreen m = new FlowerMenuScreen(new FlowerTitleScreen()); mc.setScreen(m); m.tabForTest(4); }
+            case 120 -> shot(mc, "04b-keys");
             case 124 -> { Modules.get("combo").resetLook(); Modules.save(); done(mc); }
             default -> {}
         }

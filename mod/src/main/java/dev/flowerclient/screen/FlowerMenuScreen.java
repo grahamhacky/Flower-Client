@@ -6,6 +6,7 @@ import dev.flowerclient.hud.Module;
 import dev.flowerclient.hud.Modules;
 import dev.flowerclient.hud.Opt;
 import dev.flowerclient.ui.A;
+import dev.flowerclient.ui.Art;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -26,7 +27,7 @@ public class FlowerMenuScreen extends FlowerScreen {
     private static final String[] TABS = {"Features", "Move things", "Wardrobe", "Setups", "Keys"};
     private static final String[] STYLES = {"PvP", "Survival", "Clean"}, ABOUT = {"Combos, reach, totems", "Coordinates and biome", "Just FPS and zoom"};
     private static final String[] GROUPS = {"Everything", "Fighting", "Handy info", "World", "Extras"};
-    private static final int CW = 600, COLS = 4, ROWS = 3, TW = 145, TH = 74, GAP = 6;
+    private static final int SIDE = 112, CW = 480, COLS = 3, ROWS = 3, TW = 155, TH = 74, GAP = 7;
     private static int tab, group;
 
     private Module edit;           // the feature whose settings are open, null = the tiles
@@ -64,26 +65,28 @@ public class FlowerMenuScreen extends FlowerScreen {
 
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
-        int L = (W - CW) / 2, T = Math.max(8, (H - 346) / 2), x = L;
+        int S = (W - SIDE - CW - 14) / 2, L = S + SIDE + 14, T = Math.max(12, (H - 336) / 2);
+        // the side bar: where you are, and the rose
+        g.fill(0, 0, S + SIDE, H, A.SIDE);
+        A.big(g, "Flower", S + 10, T - 1, 1.7f, A.WHITE);
         for (int i = 0; i < TABS.length; i++) {
-            int w = A.wb(TABS[i]) + 18;
+            int ty = T + 26 + i * 23;
             final int k = i;
-            boolean o = over(mx, my, x, T, w, 18);
-            if (i == tab) A.px(g, x, T, x + w, T + 18, A.WHITE); else if (o) A.px(g, x, T, x + w, T + 18, A.LIFT);
-            A.b(g, TABS[i], x + 9, T + 5, i == tab ? A.OINK : A.WHITE);
-            hit(x, T, w, 18, () -> go(k));
-            x += w + 2;
+            boolean o = over(mx, my, S, ty, SIDE - 8, 21);
+            if (i == tab) A.px(g, S, ty, S + SIDE - 8, ty + 21, A.LIFT);
+            A.b(g, TABS[i], S + 10, ty + 7, i == tab || o ? A.WHITE : A.SOFT);
+            hit(S, ty, SIDE - 8, 21, () -> go(k));
         }
-        A.go(g, "Done", L + CW - 60, T, 60, 18, over(mx, my, L + CW - 60, T, 60, 18));
-        hit(L + CW - 60, T, 60, 18, this::onClose);
-
-        int y = T + 28, bottom = T + 330;
+        Art.flower(g, Art.Flower.ROSE, S + 52, T + 212, .27f, 0, now, 1f);
+        int y = T, bottom = T + 318;
+        A.go(g, "Done", S, bottom - 6, SIDE - 8, 22, over(mx, my, S, bottom - 6, SIDE - 8, 22));
+        hit(S, bottom - 6, SIDE - 8, 22, this::onClose);
         String foot = "";
-        if (tab == 3) setups(g, L, y + 12, bottom, mx, my);
+        if (tab == 3) setups(g, L, y + 14, bottom, mx, my);
         else if (tab == 4) keys(g, L, y, bottom, mx, my);
         else if (edit != null) settings(g, L, y, bottom, mx, my, now);
         else foot = tiles(g, L, y, mx, my, now);
-        if (now - noteAt < 2600) A.b(g, note, L + 1, bottom + 5, A.GO); else A.t(g, foot, L + 1, bottom + 5, A.WHITE);
+        if (now - noteAt < 2600) A.b(g, note, L + 1, bottom + 6, A.GO); else A.t(g, foot, L + 1, bottom + 6, A.SOFT);
     }
 
     private void go(int k) {
@@ -94,13 +97,14 @@ public class FlowerMenuScreen extends FlowerScreen {
 
     /** The styles, the filter and the grid. Returns the line of help for whatever the mouse is on. */
     private String tiles(GuiGraphics g, int L, int y, int mx, int my, long now) {
-        String help = "Click something to turn it on or off. White means it's on.";
+        String help = "Click something to turn it on or off.";
         for (int i = 0; i < 3; i++) {
-            int x = L + i * 202, w = 196;
+            int x = L + i * (TW + GAP), w = TW;
             boolean on = Modules.isStyle(STYLES[i]), o = over(mx, my, x, y, w, 34);
-            A.px(g, x, y, x + w, y + 34, on ? A.PAPER : o ? A.DEEPER : A.DEEP);
-            A.big(g, STYLES[i], x + 9, y + 6, 1.3f, on ? A.OINK : A.WHITE);
-            A.t(g, ABOUT[i], x + 9, y + 21, on ? A.OSOFT : A.SOFT);
+            if (on) A.px(g, x - 1, y - 1, x + w + 1, y + 35, A.GO);
+            A.px(g, x, y, x + w, y + 34, on ? A.LIFT : o ? A.HOVER : A.DEEP);
+            A.big(g, STYLES[i], x + 9, y + 6, 1.3f, A.WHITE);
+            A.t(g, ABOUT[i], x + 9, y + 21, A.SOFT);
             final String s = STYLES[i];
             hit(x, y, w, 34, () -> { Modules.style(s); say(s + " style is on"); });
         }
@@ -108,14 +112,14 @@ public class FlowerMenuScreen extends FlowerScreen {
         for (int i = 0; i < GROUPS.length; i++) {
             int w = A.w(GROUPS[i]) + 14;
             boolean on = i == group && query.isEmpty();
-            if (on) A.px(g, x, cy, x + w, cy + 15, A.WHITE); else if (over(mx, my, x, cy, w, 15)) A.px(g, x, cy, x + w, cy + 15, A.LIFT);
-            A.t(g, GROUPS[i], x + 7, cy + 4, on ? A.OINK : A.WHITE);
+            if (on) A.px(g, x, cy, x + w, cy + 15, A.LIFT);
+            A.t(g, GROUPS[i], x + 7, cy + 4, on || over(mx, my, x, cy, w, 15) ? A.WHITE : A.SOFT);
             final int k = i;
             hit(x, cy, w, 15, () -> { group = k; query = ""; scroll = 0; sel = -1; });
             x += w + 2;
         }
-        A.px(g, L + CW - 160, cy, L + CW, cy + 15, A.DEEPER);
-        A.t(g, query.isEmpty() ? "Type to search" : query + (now / 500 % 2 == 0 ? "_" : ""), L + CW - 153, cy + 4, query.isEmpty() ? A.SOFT : A.WHITE);
+        A.px(g, L + CW - 130, cy, L + CW - 1, cy + 15, A.DEEPER);
+        A.t(g, query.isEmpty() ? "Type to search" : query + (now / 500 % 2 == 0 ? "_" : ""), L + CW - 123, cy + 4, query.isEmpty() ? A.SOFT : A.WHITE);
 
         List<Module> ms = list();
         int gy = cy + 21, rows = (ms.size() + COLS - 1) / COLS;
@@ -125,14 +129,15 @@ public class FlowerMenuScreen extends FlowerScreen {
             int tx = L + (i % COLS) * (TW + GAP), ty = gy + (i / COLS - scroll) * (TH + GAP), sx = tx + TW - 29, ex = sx - 27;
             boolean o = over(mx, my, tx, ty, TW, TH), eo = over(mx, my, ex, ty + 53, 24, 17);
             if (o) help = eo ? "Change its color, size and more." : m.description;
-            if (i == sel) A.px(g, tx - 2, ty - 2, tx + TW + 2, ty + TH + 2, A.GO);
-            A.px(g, tx, ty, tx + TW, ty + TH, m.enabled ? A.PAPER : o ? A.DEEPER : A.DEEP);
-            g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, m.enabled ? A.OINK : 0x40000000);
+            if (i == sel) A.px(g, tx - 1, ty - 1, tx + TW + 1, ty + TH + 1, A.WHITE);
+            A.px(g, tx, ty, tx + TW, ty + TH, m.enabled ? A.LIFT : o ? A.HOVER : A.DEEP);
+            g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, A.DEEPER);
             preview(g, m, tx + TW / 2, ty + 25, 40, TW - 12, now);
+            if (!m.enabled) g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, 0x900F0D0F); // off = dimmed
             float k = Math.min(1f, (ex - tx - 9f) / A.wb(m.name));
-            A.big(g, m.name, tx + 7, ty + 57 + (1 - k) * 4, k, m.enabled ? A.OINK : A.WHITE);
-            A.t(g, "Edit", ex + 3, ty + 57, eo ? m.enabled ? A.PAGE : A.GO : m.enabled ? A.OSOFT : A.SOFT);
-            A.sw(g, sx, ty + 55, m.enabled, A.DEEPER);
+            A.big(g, m.name, tx + 7, ty + 57 + (1 - k) * 4, k, m.enabled ? A.WHITE : A.SOFT);
+            A.t(g, "Edit", ex + 3, ty + 57, eo ? A.WHITE : A.SOFT);
+            A.sw(g, sx, ty + 55, m.enabled, A.TRACK);
             hit(tx, ty, TW, TH, () -> { sel = -1; toggle(m); });
             hit(ex, ty + 53, 24, 17, () -> open(m));
         }
@@ -148,15 +153,15 @@ public class FlowerMenuScreen extends FlowerScreen {
         A.button(g, "Back", L, y, 52, 18, over(mx, my, L, y, 52, 18), A.DEEP);
         hit(L, y, 52, 18, () -> { edit = null; binding = null; });
         A.big(g, m.name, L + 62, y + 1, 1.7f, A.WHITE);
-        int top = y + 28, mid = L + 270;
+        int top = y + 28, mid = L + 200;
         A.px(g, L, top, mid, bottom, A.DEEP);
         g.fill(L + 8, top + 8, mid - 8, top + 138, A.OINK);
-        preview(g, m, (L + mid) / 2, top + 73, 116, 238, now);
+        preview(g, m, (L + mid) / 2, top + 73, 116, 172, now);
         int ty = top + 148;
-        for (FormattedCharSequence l : font.split(A.ui(m.description), 250)) { g.drawString(font, l, L + 10, ty, A.WHITE, false); ty += 12; }
-        A.button(g, m.enabled ? "Turn off" : "", L + 10, bottom - 32, 250, 22, over(mx, my, L + 10, bottom - 32, 250, 22), A.LIFT);
-        if (!m.enabled) A.go(g, "Turn on", L + 10, bottom - 32, 250, 22, over(mx, my, L + 10, bottom - 32, 250, 22));
-        hit(L + 10, bottom - 32, 250, 22, () -> toggle(m));
+        for (FormattedCharSequence l : font.split(A.ui(m.description), 180)) { g.drawString(font, l, L + 10, ty, A.WHITE, false); ty += 12; }
+        A.button(g, m.enabled ? "Turn off" : "", L + 10, bottom - 32, 180, 22, over(mx, my, L + 10, bottom - 32, 180, 22), A.LIFT);
+        if (!m.enabled) A.go(g, "Turn on", L + 10, bottom - 32, 180, 22, over(mx, my, L + 10, bottom - 32, 180, 22));
+        hit(L + 10, bottom - 32, 180, 22, () -> toggle(m));
 
         int x = mid + 10, r = L + CW, rh = 25, vis = (bottom - top - 12) / rh;
         A.px(g, x, top, r, bottom, A.DEEP);
@@ -166,7 +171,7 @@ public class FlowerMenuScreen extends FlowerScreen {
             Row s = rows.get(i);
             int ry = top + 7 + (i - rowScroll) * rh;
             boolean o = s.act != null && over(mx, my, x + 4, ry, r - x - 8, rh - 1);
-            if (o) g.fill(x + 4, ry, r - 4, ry + rh - 1, A.DEEPER);
+            if (o) g.fill(x + 4, ry, r - 4, ry + rh - 1, A.HOVER);
             A.b(g, s.label, x + 12, ry + 8, A.WHITE);
             if (s.act != null) hit(x + 4, ry, r - x - 8, rh - 1, s.act);
             s.draw.at(g, r - 12, ry, o);
@@ -200,25 +205,25 @@ public class FlowerMenuScreen extends FlowerScreen {
         List<Row> r = new ArrayList<>();
         if (m.hasColor()) r.add(new Row("Color", null, (g, x, y, o) -> {
             for (int i = 0; i < A.SWATCHES.length; i++) {
-                int sx = x - (A.SWATCHES.length - i) * 22 + 4, c = A.SWATCHES[i];
-                if (c == m.color) A.px(g, sx - 2, y + 2, sx + 20, y + 24, A.WHITE);
-                A.px(g, sx, y + 4, sx + 18, y + 22, c);
-                hit(sx - 2, y, 22, 25, () -> { m.color = c; m.changed(); Modules.save(); });
+                int sx = x - (A.SWATCHES.length - i) * 20 + 4, c = A.SWATCHES[i];
+                if (c == m.color) A.px(g, sx - 2, y + 2, sx + 18, y + 23, A.WHITE);
+                A.px(g, sx, y + 5, sx + 16, y + 21, c);
+                hit(sx - 2, y, 20, 25, () -> { m.color = c; m.changed(); Modules.save(); });
             }
         }));
         if (m.isHud()) r.add(slider("Size", () -> m.scale, 0.5f, 2.5f, 0.1f, v -> m.scale = v, v -> Math.round(v * 100) + "%"));
         for (Opt o : m.opts) {
-            if (o.isSwitch()) r.add(new Row(o.label, () -> { o.set(o.on() ? 0 : 1); m.changed(); Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, o.on(), A.DEEPER)));
+            if (o.isSwitch()) r.add(new Row(o.label, () -> { o.set(o.on() ? 0 : 1); m.changed(); Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, o.on(), A.TRACK)));
             else r.add(slider(o.label, () -> o.value, o.min, o.max, o.step, v -> { o.set(v); m.changed(); }, v -> o.text()));
         }
         r.add(new Row(more ? "Fewer options" : "More options", () -> { more = !more; rowScroll = more ? 99 : 0; }, (g, x, y, h) -> A.b(g, more ? "-" : "+", x - 8, y + 8, A.GO)));
         if (!more) return r;
         if (m.isHud()) {
             r.add(slider("Background", () -> (float) m.back, 0, 100, 4, v -> m.back = Math.round(v), v -> Math.round(v) + "%"));
-            r.add(new Row("Minecraft font", () -> { m.mono = !m.mono; Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, !m.mono, A.DEEPER)));
+            r.add(new Row("Minecraft font", () -> { m.mono = !m.mono; Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, !m.mono, A.TRACK)));
         }
-        r.add(new Row("Key to turn it on or off", () -> binding = binding == m ? null : m, (g, x, y, h) -> { String s = binding == m ? "Press a key" : keyName(m.key); A.b(g, s, x - A.wb(s), y + 8, binding == m ? A.GO : A.SOFT); }));
-        if (m.isHud()) r.add(new Row("Use this look on everything", () -> {
+        r.add(new Row("On and off key", () -> binding = binding == m ? null : m, (g, x, y, h) -> { String s = binding == m ? "Press a key" : keyName(m.key); A.b(g, s, x - A.wb(s), y + 8, binding == m ? A.GO : A.SOFT); }));
+        if (m.isHud()) r.add(new Row("Use this look everywhere", () -> {
             for (Module o : Modules.ALL) if (o != m && o.hasColor()) { o.color = m.color; o.changed(); if (o.isHud()) { o.back = m.back; o.mono = m.mono; } }
             Modules.save(); say("Everything now has this color, background and font");
         }, (g, x, y, h) -> {}));
@@ -230,7 +235,7 @@ public class FlowerMenuScreen extends FlowerScreen {
     private interface Fmt { String s(float v); }
     private Row slider(String label, Get get, float min, float max, float step, Consumer<Float> set, Fmt fmt) {
         return new Row(label, null, (g, x, y, o) -> {
-            int bw = 120, bx = x - bw - 42, kx = bx + Math.round((bw - 7) * Math.max(0, Math.min(1, (get.v() - min) / (max - min))));
+            int bw = 96, bx = x - bw - 40, kx = bx + Math.round((bw - 7) * Math.max(0, Math.min(1, (get.v() - min) / (max - min))));
             g.fill(bx, y + 8, bx + bw, y + 16, A.DEEPER); g.fill(bx, y + 8, kx, y + 16, A.GO); g.fill(kx, y + 5, kx + 7, y + 19, A.WHITE);
             A.tr(g, fmt.s(get.v()), x, y + 8, A.WHITE);
             hit(bx - 4, y, bw + 8, 24, () -> {
@@ -247,34 +252,34 @@ public class FlowerMenuScreen extends FlowerScreen {
     // ================================================================ setups + keys
 
     private void setups(GuiGraphics g, int L, int y, int bottom, int mx, int my) {
-        A.box(g, L, y, L + 330, bottom, "Your setups", A.DEEP);
+        A.box(g, L, y, L + 270, bottom, "Your setups", A.DEEP);
         List<String> ps = Modules.profiles();
         for (int i = 0; i < Math.min(11, ps.size()); i++) {
             String p = ps.get(i);
             int ry = y + 8 + i * 25;
-            boolean on = p.equals(Modules.active), o = over(mx, my, L + 6, ry, 250, 23), d = over(mx, my, L + 262, ry, 62, 23);
-            A.px(g, L + 6, ry, L + 324, ry + 23, on ? A.PAPER : o ? A.LIFT : A.DEEPER);
-            A.b(g, p, L + 14, ry + 7, on ? A.OINK : A.WHITE);
+            boolean on = p.equals(Modules.active), o = over(mx, my, L + 6, ry, 190, 23), d = over(mx, my, L + 202, ry, 62, 23);
+            A.px(g, L + 6, ry, L + 264, ry + 23, on ? A.LIFT : o ? A.HOVER : A.DEEP);
+            A.b(g, p, L + 14, ry + 7, A.WHITE);
             String s = on ? "Using this" : "Delete";
-            A.t(g, s, L + 316 - A.w(s), ry + 7, on ? A.OSOFT : d ? A.GO : A.SOFT);
-            if (!on) { hit(L + 6, ry, 250, 23, () -> { Modules.use(p); say("Switched to " + p); }); hit(L + 262, ry, 62, 23, () -> { Modules.delete(p); say("Deleted " + p); }); }
+            A.t(g, s, L + 256 - A.w(s), ry + 7, on ? A.GO : d ? A.WHITE : A.SOFT);
+            if (!on) { hit(L + 6, ry, 190, 23, () -> { Modules.use(p); say("Switched to " + p); }); hit(L + 202, ry, 62, 23, () -> { Modules.delete(p); say("Deleted " + p); }); }
         }
-        int nx = L + 342;
-        A.box(g, nx, y, L + CW, y + 128, "Make another", A.DEEP);
+        int nx = L + 280;
+        A.box(g, nx, y, L + CW, y + 152, "Make another", A.DEEP);
         int ty = y + 11;
-        for (FormattedCharSequence l : font.split(A.ui("A setup remembers what's on your screen and where. Make one for PvP and one for building, then swap here. New ones start as a copy of this one."), 236)) { g.drawString(font, l, nx + 11, ty, A.WHITE, false); ty += 12; }
-        if (naming != null) { A.px(g, nx + 11, y + 96, L + CW - 11, y + 118, A.DEEPER); A.t(g, naming.isEmpty() ? "Type a name, then Enter" : naming + (System.currentTimeMillis() / 500 % 2 == 0 ? "_" : ""), nx + 19, y + 103, naming.isEmpty() ? A.SOFT : A.WHITE); }
-        else { A.go(g, "New setup", nx + 11, y + 96, 236, 22, over(mx, my, nx + 11, y + 96, 236, 22)); hit(nx + 11, y + 96, 236, 22, () -> naming = ""); }
+        for (FormattedCharSequence l : font.split(A.ui("A setup remembers what's on your screen and where. Make one for PvP and one for building, then swap here. New ones start as a copy of this one."), 180)) { g.drawString(font, l, nx + 11, ty, A.WHITE, false); ty += 12; }
+        if (naming != null) { A.px(g, nx + 11, y + 120, L + CW - 11, y + 142, A.DEEPER); A.t(g, naming.isEmpty() ? "Type a name, then Enter" : naming + (System.currentTimeMillis() / 500 % 2 == 0 ? "_" : ""), nx + 19, y + 127, naming.isEmpty() ? A.SOFT : A.WHITE); }
+        else { A.go(g, "New setup", nx + 11, y + 120, 178, 22, over(mx, my, nx + 11, y + 120, 178, 22)); hit(nx + 11, y + 120, 178, 22, () -> naming = ""); }
     }
 
     private void keys(GuiGraphics g, int L, int y, int bottom, int mx, int my) {
-        A.t(g, "Turn things on and off with a key. Click one, then press the key you want. Backspace clears it.", L + 1, y, A.WHITE);
-        A.px(g, L, y + 16, L + CW, bottom, A.DEEP);
+        A.t(g, "Click one, then press the key you want. Backspace clears it.", L + 1, y + 3, A.WHITE);
+        A.px(g, L, y + 18, L + CW, bottom, A.DEEP);
         for (int i = 0; i < Modules.ALL.size(); i++) {
             Module m = Modules.ALL.get(i);
-            int cx = L + 8 + (i / 12) * 296, ry = y + 23 + (i % 12) * 23, w = 288;
+            int cx = L + 8 + (i / 12) * 236, ry = y + 24 + (i % 12) * 24, w = 228;
             boolean on = binding == m;
-            if (on) A.px(g, cx, ry, cx + w, ry + 21, A.GO); else if (over(mx, my, cx, ry, w, 21)) A.px(g, cx, ry, cx + w, ry + 21, A.LIFT);
+            if (on) A.px(g, cx, ry, cx + w, ry + 21, A.GO); else if (over(mx, my, cx, ry, w, 21)) A.px(g, cx, ry, cx + w, ry + 21, A.HOVER);
             A.b(g, m.name, cx + 8, ry + 6, on ? A.OINK : A.WHITE);
             A.tr(g, on ? "Press a key" : keyName(m.key), cx + w - 8, ry + 6, on ? A.OINK : m.key == 0 ? A.SOFT : A.GO);
             hit(cx, ry, w, 21, () -> binding = binding == m ? null : m);
@@ -350,6 +355,8 @@ public class FlowerMenuScreen extends FlowerScreen {
 
     /** For the CI game test. */
     public void openForTest(String id, boolean all) { tab = 0; open(Modules.get(id)); more = all; }
+
+    public void tabForTest(int k) { go(k); }
 
     @Override public void removed() { Modules.save(); super.removed(); }
 }

@@ -19,9 +19,9 @@ public final class A {
     public static final int ROSE = 0xFFFF7AA8, SUN = 0xFFFFC04A, CORN = 0xFF83A6FF, LEAF = 0xFF8FE09A, POPPY = 0xFFFF7356, RED = 0xFFFF6470;
     public static final int[] SWATCHES = {ROSE, SUN, CORN, LEAF, 0xFFB98AFF, POPPY, 0xFF5FD6CF, INK};
 
-    // the menus: one flat page colour, darker panels, yellow for "go" and paper for "on". Same values as the launcher
-    public static final int PAGE = 0xFFB8154F, DEEP = 0xFF860A37, LIFT = 0xFFD43069, DEEPER = 0xFF5F0425, VPAGE = 0xFF6B2ED0, VDEEP = 0xFF491A99, VLIFT = 0xFF8449EC,
-        GO = 0xFFFFD43B, GO2 = 0xFFD99E00, PAPER = 0xFFFFF6EA, WHITE = 0xFFFFFFFF, SOFT = 0xFFFFD9E6, OINK = 0xFF2A0716, OSOFT = 0xFF5B4350;
+    // the menus: charcoal, off-white and rose. Rose is only the flower, the main button and "this is on". Same values as the launcher
+    public static final int PAGE = 0xFF161416, SIDE = 0xFF0F0D0F, DEEP = 0xFF211E21, HOVER = 0xFF2A262A, LIFT = 0xFF322D32, DEEPER = 0xFF0F0D0F, TRACK = 0xFF4A434A,
+        GO = 0xFFFF7AA6, WHITE = 0xFFF5F1F3, SOFT = 0xFFAAA1A7, OINK = 0xFF22060F;
 
     private static final Style UI = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "ui")));
     private static final Style UIBOLD = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "uibold")));
@@ -31,21 +31,21 @@ public final class A {
     public static Component bold(String s) { return Component.literal(s).withStyle(UIBOLD); }
     public static Component ui(String s) { return Component.literal(s).withStyle(UI); }
 
-    /** A block with its corners cut by a step, the shape every panel, tile and button uses. */
+    /** A block with softened corners, the shape every panel, tile and button uses. */
     public static void px(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
-        g.fill(x0 + 2, y0, x1 - 2, y0 + 2, c); g.fill(x0, y0 + 2, x1, y1 - 2, c); g.fill(x0 + 2, y1 - 2, x1 - 2, y1, c);
+        g.fill(x0 + 1, y0, x1 - 1, y0 + 1, c); g.fill(x0, y0 + 1, x1, y1 - 1, c); g.fill(x0 + 1, y1 - 1, x1 - 1, y1, c);
     }
-    /** The yellow button. Only ever used for the main thing to do. */
+    /** The rose button. Only ever used for the main thing to do. */
     public static void go(GuiGraphics g, String s, int x, int y, int w, int h, boolean over) {
-        px(g, x, y, x + w, y + h, over ? 0xFFFFE27A : GO); g.fill(x + 2, y + h - 2, x + w - 2, y + h, GO2);
-        b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 5, OINK);
+        px(g, x, y, x + w, y + h, over ? WHITE : GO);
+        b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 4, OINK);
     }
     public static void button(GuiGraphics g, String s, int x, int y, int w, int h, boolean over, int c) {
         px(g, x, y, x + w, y + h, over ? WHITE : c); b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 4, over ? OINK : WHITE);
     }
-    /** A real switch, 24x13: yellow and to the right is on. */
+    /** A real switch, 24x13: rose and to the right is on. */
     public static void sw(GuiGraphics g, int x, int y, boolean on, int track) {
-        px(g, x, y, x + 24, y + 13, on ? GO : track); g.fill(on ? x + 13 : x + 2, y + 2, on ? x + 22 : x + 11, y + 11, on ? OINK : SOFT);
+        px(g, x, y, x + 24, y + 13, on ? GO : track); g.fill(on ? x + 13 : x + 2, y + 2, on ? x + 22 : x + 11, y + 11, WHITE);
     }
 
     public static int w(String s) { return Minecraft.getInstance().font.width(ui(s)); }

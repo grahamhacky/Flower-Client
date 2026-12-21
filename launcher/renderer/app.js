@@ -33,19 +33,18 @@ $$('[data-win]').forEach((b) => b.addEventListener('click', () => api.window[b.d
 
 /* ------------------------------------------------------------- pages + sheets */
 const PAGES = ['play', 'discover', 'profiles', 'gallery', 'wardrobe', 'server', 'settings'];
-const NAMES = { play: 'Play', discover: 'Mods', profiles: 'My setup', gallery: 'Photos', wardrobe: 'You', server: 'Play with friends', settings: 'Settings' };
+const NAMES = { play: 'Play', discover: 'Mods', profiles: 'My setup', gallery: 'Photos', wardrobe: 'You', server: 'Friends', settings: 'Settings' };
 function go(page) {
   state.page = page;
   document.body.dataset.page = page;
   $$('.page').forEach((p) => p.classList.toggle('on', p.id === page));
   const mark = (b, on) => b && (on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $$('#nav button').forEach((b) => mark(b, b.dataset.page === page));
-  mark($('#open-settings'), page === 'settings'); mark($('#who'), page === 'wardrobe');
+  mark($('#who'), page === 'wardrobe');
   Art.page(page);
   ({ play: renderPlayPage, profiles: renderProfiles, discover: renderDiscover, gallery: loadGallery, wardrobe: startWardrobe, server: renderSrv, settings: renderSettings })[page]();
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { go(b.dataset.page); b.blur(); } });
-on('open-settings', 'click', () => go('settings'));
 const sheet = (id, show = true) => $('#' + id).classList.toggle('on', show);
 const openSheet = () => $('.over.on');
 
@@ -153,7 +152,7 @@ function renderServers() {
   $('#jump').innerHTML = (w ? `<div class="job" role="button" tabindex="0" data-world="${esc(w.name)}"><span><b>${esc(w.name)}</b><span class="t2">Your world, ${ago(w.lastPlayed)}</span></span></div>` : '') + list.map((s, i) => {
     const p = pings.get(s.address), n = s.name || s.address;
     return `<div class="job" role="button" tabindex="0" data-join="${i}"><span><b>${esc(n)}</b><span class="t2">${!p ? 'Checking' : p.err ? 'Offline right now' : `${num(p.online)} playing, ${p.ms} ms`}</span></span>${rm(i, n)}</div>`;
-  }).join('') + '<button class="job add" data-add><span><b>Add a server</b><span class="t2">Join it in one click</span></span></button><button class="job add" data-host><span><b>Play with friends</b><span class="t2">Host your own world, free</span></span></button>';
+  }).join('') + '<button class="job add" data-add><span><b>Add a server</b><span class="t2">Join it in one click</span></span></button>';
   for (const s of list) {
     const p = pings.get(s.address);
     if (p && Date.now() - p.at < 30000) continue;
@@ -166,7 +165,6 @@ async function jump(e) {
   if (d) return saveServers(state.settings.servers.filter((_, i) => i !== +d.dataset.del));
   if (t.dataset.world) play({ world: t.dataset.world });
   else if (t.dataset.join) play({ server: state.settings.servers[+t.dataset.join].address });
-  else if ('host' in t.dataset) go('server');
   else addServer();
 }
 $('#jump').addEventListener('click', jump);
@@ -232,7 +230,7 @@ function renderDetail() {
   box.scrollTop = top;
 }
 const tiles = (list) => `<div class="tiles">${list.map(([a, v, n, d, on]) => `<button class="tile ${on ? 'on' : ''}" data-${a}="${v}"><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join('')}</div>`;
-const tabScreen = () => `<p>Pick a style, or click anything below to turn it on or off. White means it's on.</p>
+const tabScreen = () => `<p>Pick a style, or click anything below to turn it on or off. </p>
   ${tiles(Object.entries(STYLE).map(([k, [n, d]]) => ['style', k, n, d, styleOn(k)]))}
   ${[['PvP', 'For fighting'], ['HUD', 'Handy info'], ['World', 'About the world'], ['Utility', 'Extras']].map(([c, n]) => `<h2>${n}</h2><div class="mods">${state.modules.filter((m) => m.category === c).map((m) => `<button class="tile mod ${m.enabled ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${m.enabled}"><div class="pv"><span>${LOOK[m.id] || ''}</span></div><div class="ft"><span><b>${esc(m.name)}</b>${esc(m.desc)}</span><i class="tg ${m.enabled ? 'on' : ''}"></i></div></button>`).join('')}</div>`).join('')}
   <p>To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>`;
@@ -427,7 +425,7 @@ function paintShot() {
   o.width = C; o.height = R; const oc = o.getContext('2d'); oc.drawImage(i, 0, 0, C, R);
   const d = oc.getImageData(0, 0, C, R).data, L = new Float32Array(C * R); let lo = 1, hi = 0;
   for (let k = 0; k < L.length; k++) { L[k] = (d[k * 4] * 0.3 + d[k * 4 + 1] * 0.59 + d[k * 4 + 2] * 0.11) / 255; lo = Math.min(lo, L[k]); hi = Math.max(hi, L[k]); }
-  g.fillStyle = '#0c070d'; g.fillRect(0, 0, W, H); g.font = `600 ${fs}px "Commit Mono"`; g.textBaseline = 'top';
+  g.fillStyle = '#0f0d0f'; g.fillRect(0, 0, W, H); g.font = `600 ${fs}px "Commit Mono"`; g.textBaseline = 'top';
   for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
     const k = y * C + x, v = Math.pow((L[k] - lo) / Math.max(0.05, hi - lo), 0.8), r = d[k * 4], gr = d[k * 4 + 1], b = d[k * 4 + 2];
     g.fillStyle = `rgba(${r},${gr},${b},.38)`; g.fillRect(x * cw, y * ch, cw + 0.5, ch + 0.5);

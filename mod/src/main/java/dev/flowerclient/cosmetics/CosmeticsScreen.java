@@ -37,31 +37,29 @@ public class CosmeticsScreen extends FlowerScreen {
     private void tryOn() { Cosmetics.setPreview(Cosmetics.mine().with(catId(), items().get(sel).id())); }
     private void wear() { Cosmetics.equip(catId(), items().get(sel).id()); tryOn(); }
 
-    @Override protected int page() { return A.VPAGE; }
-
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
         int L = (W - 580) / 2, T = Math.max(17, (H - 326) / 2), y = T + 32, bottom = y + 280;
         A.big(g, "Wardrobe", L, T - 3, 1.8f, A.WHITE);
         boolean od = over(mx, my, L + 510, T - 3, 70, 18); A.go(g, "Done", L + 510, T - 3, 70, 18, od); hit(L + 510, T - 3, 70, 18, this::onClose);
 
-        A.box(g, L, y, L + 130, y + 90, "What", A.VDEEP);
+        A.box(g, L, y, L + 130, y + 90, "What", A.DEEP);
         for (int i = 0; i < Cosmetics.CATEGORIES.size(); i++) {
             Cosmetics.Category c = Cosmetics.CATEGORIES.get(i);
             int ry = y + 9 + i * 18;
             boolean on = i == cat;
-            if (on) A.px(g, L + 5, ry, L + 125, ry + 17, A.PAPER);
-            else if (over(mx, my, L + 5, ry, 120, 17)) g.fill(L + 5, ry, L + 125, ry + 17, A.VLIFT);
-            A.t(g, c.name(), L + 10, ry + 5, on ? A.OINK : A.WHITE);
-            A.tr(g, name(c, Cosmetics.mine().get(c.id())), L + 120, ry + 5, on ? A.OINK : A.SOFT);
+            if (on) A.px(g, L + 5, ry, L + 125, ry + 17, A.LIFT);
+            else if (over(mx, my, L + 5, ry, 120, 17)) g.fill(L + 5, ry, L + 125, ry + 17, A.HOVER);
+            A.t(g, c.name(), L + 10, ry + 5, A.WHITE);
+            A.tr(g, name(c, Cosmetics.mine().get(c.id())), L + 120, ry + 5, A.SOFT);
             final int k = i;
             hit(L + 5, ry, 120, 17, () -> pick(k));
         }
-        if (minecraft.level == null) Art.flower(g, Art.Flower.TULIP, L + 64, y + 150, 0.62f, 0, now, 1f);
+        if (minecraft.level == null) Art.flower(g, Art.Flower.ROSE, L + 64, y + 178, 0.26f, 0, now, 1f);
 
         // the player
         int x0 = L + 143, x1 = L + 353, cx = (x0 + x1) / 2;
-        A.box(g, x0, y, x1, bottom, "You", A.VDEEP);
+        A.box(g, x0, y, x1, bottom, "You", A.DEEP);
         long t = Cosmetics.now();
         float dt = Math.min(0.1f, (t - lastFrame) / 1000f);
         lastFrame = t;
@@ -83,18 +81,18 @@ public class CosmeticsScreen extends FlowerScreen {
 
         // items
         int ix = L + 366, r = L + 580;
-        A.box(g, ix, y, r, bottom, Cosmetics.CATEGORIES.get(cat).name(), A.VDEEP);
+        A.box(g, ix, y, r, bottom, Cosmetics.CATEGORIES.get(cat).name(), A.DEEP);
         String eq = Cosmetics.mine().get(catId());
         for (int i = 0; i < items().size(); i++) {
             Cosmetics.Item it = items().get(i);
             int ry = y + 9 + i * 29;
             boolean on = i == sel, worn = it.id().equals(eq);
-            if (on) A.px(g, ix + 5, ry, r - 5, ry + 27, A.PAPER);
-            else if (over(mx, my, ix + 5, ry, r - ix - 10, 27)) g.fill(ix + 5, ry, r - 5, ry + 27, A.VLIFT);
-            A.b(g, it.name(), ix + 11, ry + 4, on ? A.OINK : it.rarity() == null ? A.WHITE : it.glyphColor());
+            if (on) A.px(g, ix + 5, ry, r - 5, ry + 27, A.LIFT);
+            else if (over(mx, my, ix + 5, ry, r - ix - 10, 27)) g.fill(ix + 5, ry, r - 5, ry + 27, A.HOVER);
+            A.b(g, it.name(), ix + 11, ry + 4, A.WHITE);
             String rare = it.rarity() == null ? "Take it off" : it.rarity().label.charAt(0) + it.rarity().label.substring(1).toLowerCase();
-            A.t(g, rare, ix + 11, ry + 16, on ? A.OINK : A.SOFT);
-            A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, on ? A.OINK : A.GO);
+            A.t(g, rare, ix + 11, ry + 16, A.SOFT);
+            A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, A.GO);
             final int k = i;
             hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); });
         }
