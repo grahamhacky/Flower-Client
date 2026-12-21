@@ -2,126 +2,150 @@ package dev.flowerclient.screen;
 
 import dev.flowerclient.hud.Module;
 import dev.flowerclient.hud.Modules;
-import dev.flowerclient.ui.Ench;
+import dev.flowerclient.ui.A;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
-/** Drag HUD modules around, scroll over one to resize it. Snaps to the screen centre and edges. */
-public class HudEditorScreen extends FlowerScreen {
-    private Module dragging;
-    private double grabX, grabY;
-    private boolean snapX, snapY;
-    private final int[] done = new int[4], reset = new int[4];
+import java.util.ArrayList;
+import java.util.List;
 
-    public HudEditorScreen(Screen parent) { super("Edit HUD", parent); }
+/**
+ * Move the HUD around. Boxes snap to the middle of the screen, its edges and each other (hold Alt to
+ * place freely), the wheel resizes and arrow keys nudge the last one you touched.
+ */
+public class HudEditorScreen extends Screen {
+    private final Screen parent;
+    private Module held, last;
+    private double gx, gy;
+    private int lineX = -1, lineY = -1;
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
-        if (minecraft.level == null) super.renderBackground(g, mx, my, delta);
-        else g.fill(0, 0, width, height, 0x38000000);
-        for (int x = 0; x < width; x += 20) g.fill(x, 0, x + 1, height, 0x10FFFFFF);
-        for (int y = 0; y < height; y += 20) g.fill(0, y, width, y + 1, 0x10FFFFFF);
-    }
+    public HudEditorScreen(Screen parent) { super(Component.literal("HUD layout")); this.parent = parent; }
+
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float d) { g.fill(0, 0, width, height, minecraft.level == null ? A.BG : 0x500C070D); }
+
+    private List<Module> shown() { List<Module> l = new ArrayList<>(); for (Module m : Modules.ALL) if (m.enabled && m.isHud()) l.add(m); return l; }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
         super.render(g, mx, my, delta);
-        long now = now();
-        if (snapX) g.fill(width / 2, 0, width / 2 + 1, height, 0xC0B57BFF);
-        if (snapY) g.fill(0, height / 2, width, height / 2 + 1, 0xC0B57BFF);
-
-        if (minecraft.player != null) {
-            Modules.layout(minecraft);
-            for (Module m : Modules.ALL) {
-                if (!m.enabled || !m.isHud()) continue;
-                m.renderAt(g, minecraft, now);
-                int x0 = (int) m.x - 1, y0 = (int) m.y - 1, x1 = (int) m.x + m.scaledW(minecraft) + 1, y1 = (int) m.y + m.scaledH(minecraft) + 1;
-                boolean over = m == dragging || (dragging == null && mx >= x0 && mx < x1 && my >= y0 && my < y1);
-                int c = over ? Ench.GOLD : 0x80B57BFF;
-                g.fill(x0, y0, x1, y0 + 1, c); g.fill(x0, y1 - 1, x1, y1, c);
-                g.fill(x0, y0, x0 + 1, y1, c); g.fill(x1 - 1, y0, x1, y1, c);
-                if (over) {
-                    String s = m.name + "  " + Math.round(m.scale * 100) + "%";
-                    int ty = y0 > 14 ? y0 - 11 : y1 + 2;
-                    g.drawString(font, s, x0, ty, Ench.GOLD, true);
+        long now = System.currentTimeMillis();
+        Modules.layout(minecraft);
+        Module.sample = true;
+        try {
+            Module over = held != null ? held : at(mx, my);
+            for (Module m : shown()) {
+                int x = m.x(minecraft), y = m.y(minecraft), w = m.w(minecraft), h = m.h(minecraft);
+                m.drawAt(g, minecraft, x, y, now);
+                int c = m == over ? A.ROSE : 0x60F6EAF0;
+                g.fill(x - 1, y - 1, x + w + 1, y, c); g.fill(x - 1, y + h, x + w + 1, y + h + 1, c);
+                g.fill(x - 1, y, x, y + h, c); g.fill(x + w, y, x + w + 1, y + h, c);
+                if (m == over) {
+                    String s = m.name + " " + Math.round(m.scale * 100) + "%";
+                    int tw = A.w(s) + 8, tx = Math.max(0, Math.min(width - tw, x)), ty = y > 16 ? y - 14 : y + h + 2;
+                    g.fill(tx, ty, tx + tw, ty + 12, A.ROSE);
+                    A.t(g, s, tx + 4, ty + 2, A.DARK);
                 }
             }
-        } else {
-            String s = "Join a world to see your HUD here";
-            g.drawString(font, s, width / 2 - font.width(s) / 2, height / 2 - 30, 0xFFFFFFFF, true);
-        }
+        } finally { Module.sample = false; }
+        if (lineX >= 0) g.fill(lineX, 0, lineX + 1, height, A.ROSE);
+        if (lineY >= 0) g.fill(0, lineY, width, lineY + 1, A.ROSE);
 
-        String hint = "Drag to move  ·  Scroll to resize  ·  Esc when you're done";
-        int hw = font.width(hint) + 12;
-        Ench.tooltip(g, width / 2 - hw / 2, 6, width / 2 + hw / 2, 22, 1f);
-        g.drawString(font, hint, width / 2 - font.width(hint) / 2, 10, 0xFFE6D6FF, true);
-
-        int bw = 90, by = height - 30;
-        set(reset, width / 2 - bw - 3, by, bw, 20);
-        set(done, width / 2 + 3, by, bw, 20);
-        Ench.button(g, font, reset[0], reset[1], reset[0] + bw, by + 20, "Reset layout", over(reset, mx, my) ? 1 : 0, false, 1f, now);
-        Ench.button(g, font, done[0], done[1], done[0] + bw, by + 20, "Done", over(done, mx, my) ? 1 : 0, true, 1f, now);
+        String s = "Drag to move    Wheel resizes    Arrows nudge    Alt moves freely    R resets    Esc when you're done";
+        float k = Math.min(1f, (width - 20f) / (A.w(s) + 16));
+        g.pose().pushMatrix();
+        g.pose().translate(width / 2f, height * 0.76f);
+        g.pose().scale(k, k);
+        int w = A.w(s) + 16;
+        g.fill(-w / 2, 0, w / 2, 14, 0xE00C070D);
+        A.t(g, s, -w / 2 + 8, 3, A.INK);
+        g.pose().popMatrix();
     }
 
-    private static void set(int[] r, int x, int y, int w, int h) { r[0] = x; r[1] = y; r[2] = w; r[3] = h; }
-    private static boolean over(int[] r, double mx, double my) { return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3]; }
-
-    private Module at(double mx, double my) {
-        if (minecraft.player == null) return null;
-        for (int i = Modules.ALL.size() - 1; i >= 0; i--) {
-            Module m = Modules.ALL.get(i);
-            if (!m.enabled || !m.isHud()) continue;
-            if (mx >= m.x && mx < m.x + m.scaledW(minecraft) && my >= m.y && my < m.y + m.scaledH(minecraft)) return m;
+    private Module at(double x, double y) {
+        List<Module> l = shown();
+        for (int i = l.size() - 1; i >= 0; i--) {
+            Module m = l.get(i);
+            int mx = m.x(minecraft), my = m.y(minecraft);
+            if (x >= mx && x < mx + m.w(minecraft) && y >= my && y < my + m.h(minecraft)) return m;
         }
         return null;
     }
 
+    /** Closest snap for a box edge/centre at p with size s; guides are {position, kind} pairs in out[1]. */
+    private int snap(float p, int s, int screen, boolean horizontal, int[] line) {
+        float best = 4.01f; int res = Math.round(p); line[0] = -1;
+        float c = p + s / 2f;
+        if (Math.abs(c - screen / 2f) < best) { best = Math.abs(c - screen / 2f); res = Math.round(screen / 2f - s / 2f); line[0] = screen / 2; }
+        for (int e : new int[]{4, screen - 4 - s}) if (Math.abs(p - e) < best) { best = Math.abs(p - e); res = e; line[0] = -1; }
+        for (Module o : shown()) {
+            if (o == held) continue;
+            int a = horizontal ? o.x(minecraft) : o.y(minecraft), b = a + (horizontal ? o.w(minecraft) : o.h(minecraft));
+            int[][] t = {{a, a}, {b - s, b}, {b + 2, b}, {a - 2 - s, a}};
+            for (int[] q : t) if (Math.abs(p - q[0]) < best) { best = Math.abs(p - q[0]); res = q[0]; line[0] = q[1]; }
+        }
+        return res;
+    }
+
     @Override
-    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        if (over(done, e.x(), e.y())) { onClose(); return true; }
-        if (over(reset, e.x(), e.y())) { Modules.resetLayout(); return true; }
-        Module m = at(e.x(), e.y());
-        if (m != null) { dragging = m; grabX = e.x() - m.x; grabY = e.y() - m.y; return true; }
-        return super.mouseClicked(e, doubleClick);
+    public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
+        Module.sample = true;
+        try {
+            Module m = at(e.x(), e.y());
+            if (m == null) return super.mouseClicked(e, twice);
+            held = last = m; gx = e.x() - m.x(minecraft); gy = e.y() - m.y(minecraft);
+            return true;
+        } finally { Module.sample = false; }
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
-        if (dragging == null) return super.mouseDragged(e, dx, dy);
-        float nx = (float) (e.x() - grabX), ny = (float) (e.y() - grabY);
-        int w = dragging.scaledW(minecraft), h = dragging.scaledH(minecraft);
-        snapX = Math.abs(nx + w / 2f - width / 2f) < 5;
-        snapY = Math.abs(ny + h / 2f - height / 2f) < 5;
-        if (snapX) nx = width / 2f - w / 2f;
-        if (snapY) ny = height / 2f - h / 2f;
-        if (nx < 4) nx = nx < 2 ? 0 : 2;
-        if (ny < 4) ny = ny < 2 ? 0 : 2;
-        dragging.x = Math.max(0, Math.min(nx, width - w));
-        dragging.y = Math.max(0, Math.min(ny, height - h));
+        if (held == null) return super.mouseDragged(e, dx, dy);
+        Module.sample = true;
+        try {
+            float x = (float) (e.x() - gx), y = (float) (e.y() - gy);
+            int w = held.w(minecraft), h = held.h(minecraft);
+            lineX = lineY = -1;
+            if (!e.hasAltDown()) {
+                int[] l = new int[1];
+                x = snap(x, w, width, true, l); lineX = l[0];
+                y = snap(y, h, height, false, l); lineY = l[0];
+            }
+            held.place(minecraft, Math.max(0, Math.min(width - w, x)), Math.max(0, Math.min(height - h, y)));
+        } finally { Module.sample = false; }
         return true;
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent e) {
-        if (dragging != null) { dragging = null; snapX = snapY = false; Modules.save(); return true; }
-        return super.mouseReleased(e);
+        if (held == null) return super.mouseReleased(e);
+        held = null; lineX = lineY = -1; Modules.save();
+        return true;
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        Module m = at(mx, my);
-        if (m == null) return super.mouseScrolled(mx, my, sx, sy);
-        m.scale = Math.max(0.5f, Math.min(2.5f, Math.round((m.scale + (sy > 0 ? 0.1f : -0.1f)) * 10) / 10f));
+        Module.sample = true;
+        try {
+            Module m = at(mx, my);
+            if (m == null) return false;
+            last = m;
+            m.scale = Math.max(0.5f, Math.min(2.5f, Math.round((m.scale + Math.signum((float) sy) * 0.1f) * 10) / 10f));
+        } finally { Module.sample = false; }
         Modules.save();
         return true;
     }
 
     @Override
-    public void onClose() {
-        Modules.save();
-        super.onClose();
+    public boolean keyPressed(KeyEvent e) {
+        if (e.key() == 82) { Modules.resetLayout(); return true; }
+        int dx = e.key() == 262 ? 1 : e.key() == 263 ? -1 : 0, dy = e.key() == 264 ? 1 : e.key() == 265 ? -1 : 0;
+        if (last != null && (dx != 0 || dy != 0)) { last.ox += dx; last.oy += dy; Modules.save(); return true; }
+        return super.keyPressed(e);
     }
 
+    @Override public void onClose() { Modules.save(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 }

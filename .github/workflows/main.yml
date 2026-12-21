@@ -69,6 +69,36 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run dist
+      - name: Install it and open every page
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force smoke | Out-Null
+          $exe = (Get-ChildItem launcher/dist/Flower-Client-Setup-*.exe)[0].FullName
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $gui = Start-Process $exe -PassThru; Start-Sleep 25
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$pwd/smoke/installer.png")
+          Stop-Process -Id $gui.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+          Start-Process $exe -ArgumentList '/S' -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Flower Client.exe' | Select-Object -First 1
+          if (-not $app) { throw 'Flower did not install' }
+          $jar = Get-ChildItem (Join-Path $app.DirectoryName 'resources/mods') -Filter 'flowerclient-*1.21.11.jar'
+          if (-not $jar) { throw 'the Flower mod is missing from the installed launcher' }
+          Write-Host "[smoke] installed $($app.FullName) with $($jar.Name)"
+          Get-Process 'Flower Client' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process $app.FullName -ArgumentList '--remote-debugging-port=9333'
+          node ci/smoke.js; $code = $LASTEXITCODE
+          Get-Process 'Flower Client' -ErrorAction SilentlyContinue | Stop-Process -Force
+          exit $code
+      - name: Keep the pictures
+        if: always()
+        shell: bash
+        run: |
+          cd smoke 2>/dev/null || exit 0
+          git init -q && git checkout -q -b ci-smoke && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm smoke
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/$GITHUB_REPOSITORY" ci-smoke
       - name: Publish release
         if: ${{ github.event.inputs.publish == 'true' || startsWith(github.ref, 'refs/tags/v') }}
         working-directory: launcher

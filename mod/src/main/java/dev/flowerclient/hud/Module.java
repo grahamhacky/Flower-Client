@@ -1,79 +1,112 @@
 package dev.flowerclient.hud;
 
-import dev.flowerclient.ui.Ench;
+import dev.flowerclient.ui.A;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * A Flower module. HUD modules draw a movable, scalable box; the others (zoom, toggle sprint...)
- * only tick. Each module is shown in the Flower menu as an item in a slot.
+ * A Flower module with its own look and toggle key. HUD modules remember which part of the screen they
+ * hang from (left/middle/right, top/middle/bottom) plus an offset, so a layout survives resizing the
+ * window or changing the GUI scale.
  */
 public abstract class Module {
-    public enum Category {
-        HUD("HUD"), PVP("PvP"), WORLD("World"), UTILITY("Utility");
+    public enum Group {
+        PVP("PvP"), HUD("HUD"), WORLD("World"), UTILITY("Utility");
         public final String label;
-        Category(String label) { this.label = label; }
+        Group(String label) { this.label = label; }
     }
 
     public final String id, name, description;
-    public final Category category;
-    private final java.util.function.Supplier<Item> icon;
+    public final Group group;
+    public final boolean onByDefault;
     public boolean enabled;
 
-    // HUD placement, in scaled GUI pixels. -1 = use the default layout.
-    public float x = -1, y = -1, scale = 1f;
-    public boolean background = true;
+    // look
+    public int color = A.ROSE;
+    public float scale = 1f;
+    public int back = 72;          // background opacity, percent
+    public boolean mono = true;    // Flower mono, or Minecraft's own font
+    public int key = 0;            // GLFW key that toggles the module, 0 = none
+    public final List<Opt> opts = new ArrayList<>();
 
-    protected Module(String id, String name, String description, Category category, java.util.function.Supplier<Item> icon, boolean enabled) {
-        this.id = id; this.name = name; this.description = description; this.category = category; this.icon = icon; this.enabled = enabled;
+    // place
+    public boolean placed;
+    public float ax, ay;           // 0, 0.5 or 1
+    public float ox, oy;
+
+    /** While true, modules draw example values (settings preview and HUD editor). */
+    public static boolean sample;
+
+    protected Module(String id, String name, String description, Group group, boolean on) {
+        this.id = id; this.name = name; this.description = description; this.group = group;
+        this.onByDefault = on; this.enabled = on;
     }
 
-    public ItemStack icon() { return new ItemStack(icon.get()); }
+    protected Opt opt(String id, String label, float def, float min, float max, float step, String unit) {
+        Opt o = new Opt(id, label, def, min, max, step, unit);
+        opts.add(o);
+        return o;
+    }
 
     public boolean isHud() { return false; }
+    /** Has a colour but isn't a box on the HUD (crosshair, hit color). */
+    public boolean hasColor() { return isHud(); }
     public void tick(Minecraft mc) {}
-    public void onToggle(boolean on) {}
+    public void changed() {}
 
-    public void setEnabled(boolean on) {
-        if (on == enabled) return;
-        enabled = on;
-        onToggle(on);
+    public void setEnabled(boolean on) { if (on != enabled) { enabled = on; changed(); } }
+
+    public void resetLook() {
+        color = A.ROSE; scale = 1f; back = 72; mono = true;
+        for (Opt o : opts) o.value = o.def;
+        changed();
     }
 
     // ---------------------------------------------------------------- HUD
     public int width(Minecraft mc) { return 0; }
-    public int height(Minecraft mc) { return 0; }
-    /** Draw content with its top-left at (0,0), unscaled. */
+    public int height(Minecraft mc) { return 15; }
     public void render(GuiGraphics g, Minecraft mc, long now) {}
-    /** Default spot: {x, y} or null to stack in the left column. */
-    public float[] defaultPos(int sw, int sh, Minecraft mc) { return null; }
+    /** False hides the box for now, e.g. the combo counter when there's no combo. */
+    public boolean visible(Minecraft mc, long now) { return true; }
+    /** Default place: {anchorX, anchorY, offsetX, offsetY}, or null to stack in the top-left column. */
+    public float[] home() { return null; }
 
-    public int scaledW(Minecraft mc) { return Math.round(width(mc) * scale); }
-    public int scaledH(Minecraft mc) { return Math.round(height(mc) * scale); }
+    public int w(Minecraft mc) { return Math.round(width(mc) * scale); }
+    public int h(Minecraft mc) { return Math.round(height(mc) * scale); }
+    public int x(Minecraft mc) { int sw = mc.getWindow().getGuiScaledWidth(), w = w(mc); return Math.max(0, Math.min(sw - w, Math.round(ax * (sw - w) + ox))); }
+    public int y(Minecraft mc) { int sh = mc.getWindow().getGuiScaledHeight(), h = h(mc); return Math.max(0, Math.min(sh - h, Math.round(ay * (sh - h) + oy))); }
 
-    public void renderAt(GuiGraphics g, Minecraft mc, long now) {
-        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
-        x = Math.max(0, Math.min(x, sw - scaledW(mc)));
-        y = Math.max(0, Math.min(y, sh - scaledH(mc)));
+    /** Puts the box at a screen position, hanging it from the nearest part of the screen. */
+    public void place(Minecraft mc, float px, float py) {
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight(), w = w(mc), h = h(mc);
+        float cx = (px + w / 2f) / sw, cy = (py + h / 2f) / sh;
+        ax = cx < 1 / 3f ? 0 : cx > 2 / 3f ? 1 : 0.5f;
+        ay = cy < 1 / 3f ? 0 : cy > 2 / 3f ? 1 : 0.5f;
+        ox = px - ax * (sw - w);
+        oy = py - ay * (sh - h);
+        placed = true;
+    }
+
+    public void drawAt(GuiGraphics g, Minecraft mc, float px, float py, long now) {
         g.pose().pushMatrix();
-        g.pose().translate(x, y);
+        g.pose().translate(px, py);
         g.pose().scale(scale, scale);
-        if (background) panel(g, 0, 0, width(mc), height(mc));
+        background(g, mc);
         render(g, mc, now);
         g.pose().popMatrix();
     }
 
-    /** The HUD box: a small tooltip-style panel. */
-    public static void panel(GuiGraphics g, int x0, int y0, int x1, int y1) {
-        g.fill(x0 + 1, y0, x1 - 1, y1, 0xB80C0714);
-        g.fill(x0, y0 + 1, x1, y1 - 1, 0xB80C0714);
-        g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, 0x707A3CFF);
-        g.fill(x0 + 1, y1 - 2, x1 - 1, y1 - 1, 0x403A1C7A);
-        g.fill(x0 + 1, y0 + 2, x0 + 2, y1 - 2, 0x50603CC0);
-        g.fill(x1 - 2, y0 + 2, x1 - 1, y1 - 2, 0x50603CC0);
+    protected void background(GuiGraphics g, Minecraft mc) {
+        if (back > 0) g.fill(0, 0, width(mc), height(mc), panel());
     }
+    protected int panel() { return ((back * 255 / 100) << 24) | 0x0C070D; }
 
-    public static final int LABEL = Ench.AMETHYST, VALUE = 0xFFFFFFFF;
+    // ---------------------------------------------------------------- text in this module's font
+    protected Component c(String s) { return mono ? A.mono(s) : Component.literal(s); }
+    protected int tw(Minecraft mc, String s) { return mc.font.width(c(s)); }
+    protected void text(GuiGraphics g, Minecraft mc, String s, int x, int y, int col) { g.drawString(mc.font, c(s), x, y, col, back < 40); }
 }

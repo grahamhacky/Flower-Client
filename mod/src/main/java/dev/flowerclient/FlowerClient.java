@@ -3,10 +3,13 @@ package dev.flowerclient;
 import dev.flowerclient.cosmetics.CosmeticFx;
 import dev.flowerclient.cosmetics.Cosmetics;
 import dev.flowerclient.cosmetics.CosmeticsScreen;
+import dev.flowerclient.hud.Combat;
 import dev.flowerclient.hud.Modules;
 import dev.flowerclient.hud.Zoom;
 import dev.flowerclient.screen.FlowerMenuScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -27,6 +30,8 @@ public final class FlowerClient implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("FlowerClient");
 
     public static KeyMapping menuKey, wardrobeKey;
+    /** Set once the zoom hook has run, so the CI game test can tell the hook is attached. */
+    public static boolean zoomHook;
 
     @Override
     public void onInitializeClient() {
@@ -40,6 +45,16 @@ public final class FlowerClient implements ClientModInitializer {
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
             Identifier.fromNamespaceAndPath(MOD_ID, "hud"), (graphics, delta) -> Modules.renderHud(graphics));
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
+            if (!Modules.drawCrosshair(graphics, net.minecraft.client.Minecraft.getInstance())) vanilla.render(graphics, delta);
+        });
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (level.isClientSide() && player == mc.player) Combat.onAttack(mc, entity);
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> Places.joined(mc));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> { Places.left(); Combat.reset(); });
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (menuKey.consumeClick()) mc.setScreen(new FlowerMenuScreen(null));

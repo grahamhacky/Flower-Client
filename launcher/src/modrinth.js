@@ -16,6 +16,7 @@ const TYPES = {
   mod: { folder: 'mods', loaders: ['fabric'], facet: [['categories:fabric']] },
   resourcepack: { folder: 'resourcepacks', loaders: ['minecraft'], facet: [] },
   shader: { folder: 'shaderpacks', loaders: ['iris'], facet: [] },
+  modpack: { folder: '', loaders: ['fabric'], facet: [['categories:fabric']] },
 };
 const IRIS = 'YL57xq9U';
 /** Handled elsewhere in the launcher: base requirement + the Performance toggles + Flower itself. */
@@ -112,6 +113,7 @@ async function install(dir, mcVersion, projectId, onProgress = () => {}, opts = 
     const project = await getJson(`${API}/project/${encodeURIComponent(id)}`);
     if (MANAGED.has(project.slug)) return;
     const type = typeOf(project.project_type);
+    if (type === 'modpack') throw new Error('Modpacks install into their own profile.');
     if (type === 'mod' && project.client_side === 'unsupported') {
       if (isDependency) return;
       throw new Error(`${project.title} only runs on servers, so it does nothing in your game.`);

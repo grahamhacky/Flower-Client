@@ -3,8 +3,8 @@ package dev.flowerclient.title;
 import dev.flowerclient.cosmetics.CosmeticsScreen;
 import dev.flowerclient.screen.FlowerMenuScreen;
 import dev.flowerclient.screen.FlowerScreen;
-import dev.flowerclient.ui.Ench;
-import dev.flowerclient.ui.Logo;
+import dev.flowerclient.ui.A;
+import dev.flowerclient.ui.Art;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,172 +13,94 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * Flower 3 title screen: the End behind a block-built FLOWER logo, a yellow splash, obsidian buttons
- * that glint when you hover them and an advancement toast the first time it opens.
- */
+/** The title screen: a garden of text-art flowers that sway, the Flower logo and a keyboard-friendly menu. */
 public class FlowerTitleScreen extends FlowerScreen {
     /** Set to open the vanilla title screen once (the swap mixin respects it). */
     public static boolean bypassOnce;
-    private static boolean welcomed;
+    private static boolean told;
 
-    private static final String[] SPLASHES = {
-        "Now in the End!", "1.21.11 only!", "Mounts of Mayhem!", "Spears out!", "Bloom where you spawn!",
-        "Also try Sodium!", "Right shift for mods!", "Enchanted!", "Glint included!", "Zoom with C!"
-    };
-
-    private record Btn(String label, int x, int y, int w, int h, boolean primary, Runnable action) {}
-
-    private final List<Btn> buttons = new ArrayList<>();
-    private final float[] hover = new float[8];
-    private final String splash = SPLASHES[(int) (Math.random() * SPLASHES.length)];
-    private final boolean showToast;
-    private int focus = 0;
+    private record Item(String label, String hint, Runnable run) {}
+    private final Item[] items;
+    private int sel;
+    private float selY = -1;
+    private int lastMx = -1, lastMy = -1;
 
     public FlowerTitleScreen() {
         super("Flower", null);
-        showToast = !welcomed;
-        welcomed = true;
-    }
-
-    @Override public boolean shouldCloseOnEsc() { return false; }
-    @Override public boolean isPauseScreen() { return false; }
-
-    private int cube() { return Math.max(3, Math.min(7, width / 70)); }
-    private int logoY() { return Math.max(18, height / 7); }
-
-    @Override
-    protected void init() {
-        buttons.clear();
-        int bw = 200, bh = 20, gap = 4;
-        int x = width / 2 - bw / 2;
-        int y = logoY() + Logo.height(cube()) + 34;
-        buttons.add(new Btn("Singleplayer", x, y, bw, bh, true, () -> open(() -> new SelectWorldScreen(this))));
-        y += bh + gap;
-        buttons.add(new Btn("Multiplayer", x, y, bw, bh, false, () -> open(() -> new JoinMultiplayerScreen(this))));
-        y += bh + gap;
-        int half = (bw - gap) / 2;
-        buttons.add(new Btn("Flower Mods", x, y, half, bh, false, () -> open(() -> new FlowerMenuScreen(this))));
-        buttons.add(new Btn("Wardrobe", x + half + gap, y, bw - half - gap, bh, false, () -> open(() -> new CosmeticsScreen(this))));
-        y += bh + gap + 8;
-        buttons.add(new Btn("Options...", x, y, half, bh, false, () -> open(() -> new OptionsScreen(this, minecraft.options))));
-        buttons.add(new Btn("Quit Game", x + half + gap, y, bw - half - gap, bh, false, () -> minecraft.stop()));
+        items = new Item[]{
+            new Item("Singleplayer", "", () -> open(() -> new SelectWorldScreen(this))),
+            new Item("Multiplayer", "", () -> open(() -> new JoinMultiplayerScreen(this))),
+            new Item("Mods", "Right Shift", () -> open(() -> new FlowerMenuScreen(this))),
+            new Item("Wardrobe", "K", () -> open(() -> new CosmeticsScreen(this))),
+            new Item("Options", "", () -> open(() -> new OptionsScreen(this, minecraft.options))),
+            new Item("Quit", "", () -> minecraft.stop())
+        };
     }
 
     private void open(Supplier<Screen> s) { minecraft.setScreen(s.get()); }
+    @Override public boolean shouldCloseOnEsc() { return false; }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
-        super.renderBackground(g, mx, my, delta);
-        // a dark band behind the logo so the beams don't fight it
-        int bottom = logoY() + Logo.height(cube()) + 40;
-        for (int y = 0; y < bottom; y += 2) g.fill(0, y, width, y + 2, Ench.a(0xFF05030B, 0.72f * (1f - (float) y / bottom)));
-        for (int y = height - 40; y < height; y += 2) g.fill(0, y, width, y + 2, Ench.a(0xFF05030B, 0.6f * (y - (height - 40)) / 40f));
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mx, int my, float delta) {
-        super.render(g, mx, my, delta);
-        long now = now();
-        int cube = cube();
-
-        // logo + edition line
-        float la = in(0, 700);
-        int lw = Logo.width(cube), lx = width / 2 - lw / 2, ly = logoY() - (int) ((1 - la) * 10);
-        Logo.draw(g, lx, ly, cube, la, now);
-        String ed = "1 . 2 1 . 1 1   E D I T I O N";
-        g.drawString(font, ed, width / 2 - font.width(ed) / 2, ly + Logo.height(cube) + 8, Ench.a(0xFFE6D6FF, la), true);
-
-        // splash
-        g.pose().pushMatrix();
-        g.pose().translate(lx + lw - cube * 2, ly + cube * 2);
-        g.pose().rotate((float) Math.toRadians(-20));
-        float pulse = 1.8f - (float) Math.abs(Math.sin(now / 1000.0 * Math.PI * 2 / 1.2)) * 0.1f;
-        pulse = pulse * 100f / (font.width(splash) + 32f);
-        g.pose().scale(pulse, pulse);
-        g.drawString(font, splash, -font.width(splash) / 2, -4, Ench.a(0xFFFFFF00, la), true);
-        g.pose().popMatrix();
-
-        // buttons
-        for (int i = 0; i < buttons.size(); i++) {
-            Btn b = buttons.get(i);
-            float a = in(180 + i * 60L, 450);
-            boolean over = mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h;
-            if (over) focus = i;
-            hover[i] += (((over || (focus == i && !anyOver(mx, my))) ? 1f : 0f) - hover[i]) * 0.3f;
-            int off = (int) ((1 - a) * 8);
-            Ench.button(g, font, b.x, b.y + off, b.x + b.w, b.y + b.h + off, b.label, hover[i], b.primary, a, now);
+    protected void draw(GuiGraphics g, int mx, int my, long now) {
+        if (!told) { told = true; LoggerFactory.getLogger("FlowerClient").info("[flower] title ready"); } // the launcher times the launch with this
+        // the garden hangs from the bottom right; u = canvas units per design unit
+        float u = 0.5f, R = W, B = H, a = in(0, 900), rise = (1 - a) * 14;
+        for (int i = 0; i < 26; i++) { // drifting petals
+            double t = now / 1000.0 * (4 + i % 5) + i * 97;
+            int x = (int) (((i * 173.3 + Math.sin(now / 2600.0 + i) * 9) % W + W) % W), y = (int) (t % (H + 20)) - 10;
+            A.t(g, "*.'`,~".substring(i % 6, i % 6 + 1), x, y, i % 3 == 0 ? 0xFF7A3A55 : i % 3 == 1 ? 0xFF5A3247 : 0xFF3F2A3A);
         }
+        Art.grass(g, R, B, u);
+        Art.flower(g, Art.Flower.CORNFLOWER, R - 575 * u, B - 240 * u + rise, u, 1.1f, now, a);
+        Art.flower(g, Art.Flower.SUNFLOWER, R - 160 * u, B - 290 * u + rise, u, 2.3f, now, a);
+        Art.flower(g, Art.Flower.TULIP, R - 655 * u, B - 135 * u + rise, u * .75f, .4f, now, a);
+        Art.flower(g, Art.Flower.ROSE, R - 375 * u, B - 420 * u + rise, u, 0, now, a);
+        Art.flower(g, Art.Flower.TULIP, R - 245 * u, B - 160 * u + rise, u, 1.9f, now, a);
+        Art.flower(g, Art.Flower.POPPY, R - 480 * u, B - 145 * u + rise, u, 3f, now, a);
+        Art.flower(g, Art.Flower.POPPY, R - 65 * u, B - 150 * u + rise, u * .95f, .8f, now, a);
 
-        // account chip top-right
-        String name = minecraft.getUser().getName();
-        float ca = in(400, 500);
-        int cw = font.width(name) + 30, cx = width - cw - 6, cy = 6;
-        Ench.slab(g, cx, cy, cx + cw, cy + 20, ca);
-        g.renderItem(new ItemStack(Items.PLAYER_HEAD), cx + 3, cy + 2);
-        g.drawString(font, name, cx + 22, cy + 6, Ench.a(0xFFFFFFFF, ca), true);
+        Art.logo(g, 21, Math.max(16, H / 2f - 141) - rise, u, a);
 
-        // footer
-        String left = "Flower " + version("flowerclient").split("\\+")[0] + "  ·  Minecraft 1.21.11  ·  " + minecraft.getFps() + " fps";
-        g.drawString(font, left, 4, height - 12, Ench.a(0xFFD9CCF2, la), true);
-        String right = "Vanilla menu: V   ·   Not affiliated with Mojang";
-        g.drawString(font, right, width - font.width(right) - 4, height - 12, Ench.a(0xFF8E80AA, la), true);
-
-        if (showToast) toast(g, now);
-    }
-
-    private boolean anyOver(int mx, int my) {
-        for (Btn b : buttons) if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) return true;
-        return false;
-    }
-
-    /** "Advancement Made!" toast sliding in from the top-right. */
-    private void toast(GuiGraphics g, long now) {
-        long t = now - openedAt - 900;
-        if (t < 0 || t > 6000) return;
-        float a = t < 400 ? Ench.ease(t / 400f) : t > 5500 ? 1 - (t - 5500) / 500f : 1;
-        int w = 160, h = 32, x = width - (int) (w * a) - 4, y = 32;
-        Ench.tooltip(g, x, y, x + w, y + h, 1f);
-        g.fill(x + 3, y + 3, x + w - 3, y + h - 3, 0xFF1A1030);
-        g.renderItem(new ItemStack(Items.DRAGON_EGG), x + 8, y + 8);
-        g.drawString(font, "Advancement Made!", x + 30, y + 7, Ench.GOLD, false);
-        g.drawString(font, "Welcome to Flower 3", x + 30, y + 18, 0xFFFFFFFF, false);
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        for (Btn b : buttons) {
-            if (e.x() >= b.x && e.x() < b.x + b.w && e.y() >= b.y && e.y() < b.y + b.h) {
-                minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
-                b.action.run();
-                return true;
-            }
+        int x = 32, y0 = Math.max(150, H / 2 - 21), rh = 22, w = 180;
+        boolean moved = mx != lastMx || my != lastMy;
+        lastMx = mx; lastMy = my;
+        for (int i = 0; i < items.length; i++) {
+            int y = y0 + i * rh;
+            if (moved && over(mx, my, x, y, w, 20)) sel = i;
+            hit(x, y, w, 20, items[i].run);
         }
-        return super.mouseClicked(e, doubleClick);
+        float to = y0 + sel * rh;
+        selY = selY < 0 ? to : selY + (to - selY) * 0.45f;
+        g.fill(x, Math.round(selY), x + w, Math.round(selY) + 20, A.a(A.ROSE, a));
+        for (int i = 0; i < items.length; i++) {
+            boolean on = i == sel;
+            float k = in(120 + i * 45L, 350);
+            A.big(g, items[i].label, x + 7, y0 + i * rh + 5, 1.15f, A.a(on ? A.DARK : A.INK, k));
+            A.tr(g, items[i].hint, x + w - 7, y0 + i * rh + 6, A.a(on ? A.DARK : A.T3, k));
+        }
+        A.t(g, "Flower " + version() + ", Minecraft 1.21.11", x, H - 18, A.T3);
+        A.tr(g, minecraft.getUser().getName(), W - 20, 13, A.T2);
+        A.tr(g, "V for the vanilla menu", W - 20, 25, A.a(A.T3, .8f));
     }
 
     @Override
     public boolean keyPressed(KeyEvent e) {
         switch (e.key()) {
-            case 264, 258 -> { focus = (focus + 1) % buttons.size(); return true; }              // down, tab
-            case 265 -> { focus = Math.floorMod(focus - 1, buttons.size()); return true; }       // up
-            case 257, 335, 32 -> { buttons.get(Math.max(0, focus)).action.run(); return true; } // enter, space
-            case 86 -> { bypassOnce = true; minecraft.setScreen(new TitleScreen()); return true; } // V
-            case 75 -> { open(() -> new CosmeticsScreen(this)); return true; }                     // K
-            case 344 -> { open(() -> new FlowerMenuScreen(this)); return true; }                   // right shift
+            case 264, 258 -> { sel = (sel + 1) % items.length; return true; }
+            case 265 -> { sel = Math.floorMod(sel - 1, items.length); return true; }
+            case 257, 335, 32 -> { click(); items[sel].run.run(); return true; }
+            case 86 -> { bypassOnce = true; minecraft.setScreen(new TitleScreen()); return true; }
+            case 75 -> { items[3].run.run(); return true; }
+            case 344 -> { items[2].run.run(); return true; }
             default -> { return super.keyPressed(e); }
         }
     }
 
-    private static String version(String mod) {
-        return FabricLoader.getInstance().getModContainer(mod).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?");
+    private static String version() {
+        return FabricLoader.getInstance().getModContainer("flowerclient").map(c -> c.getMetadata().getVersion().getFriendlyString().split("\\+")[0]).orElse("");
     }
 }

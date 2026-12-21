@@ -1,6 +1,7 @@
 'use strict';
 const path = require('path');
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage } = require('electron');
+const fsp = require('fs').promises;
 const store = require('./src/store');
 const auth = require('./src/auth');
 const game = require('./src/game');
@@ -14,7 +15,9 @@ const jvm = require('./src/jvm');
 const hwinfo = require('./src/hwinfo');
 const updater = require('./src/updater');
 const instances = require('./src/instances');
-const { getJson } = require('./src/net');
+const modpack = require('./src/modpack');
+const pinger = require('./src/ping');
+const gallery = require('./src/gallery');
 /** The folder the game uses for the selected version: its mods, worlds and settings. */
 const inst = () => instances.ensure(store.load());
 let autoUpdater = null;
@@ -47,7 +50,7 @@ function createWindow() {
     minWidth: 1280,
     minHeight: 740,
     frame: false,
-    backgroundColor: '#060a1f',
+    backgroundColor: '#0c070d',
     show: false,
     title: 'Flower Client',
     icon: path.join(__dirname, 'build', 'icon.png'),
@@ -143,42 +146,101 @@ handle('modrinth:install', (id, opts) => modrinth.install(inst(), store.load().m
 handle('modrinth:project', (id) => modrinth.project(inst(), store.load().mcVersion, id));
 handle('modrinth:categories', (type) => modrinth.categories(type));
 handle('modrinth:uninstall', (id) => modrinth.uninstall(inst(), id));
-handle('cape:status', () => mods.capeStatus(inst()));
-handle('cape:redeem', (code) => mods.redeemCape(inst(), code));
-handle('cape:set', (wear) => mods.setCape(inst(), wear));
-handle('bg:has', () => mods.hasBackground(inst()));
-handle('bg:choose', async () => {
-  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }] });
-  if (r.canceled || !r.filePaths[0]) return false;
-  mods.setBackground(inst(), r.filePaths[0]);
-  return true;
-});
-handle('bg:clear', () => mods.clearBackground(inst()));
 handle('discord:getAppId', () => mods.getDiscordAppId(inst()));
 handle('discord:setAppId', (id) => mods.setDiscordAppId(inst(), id));
-handle('versions:get', () => ({ list: versions.list(), selected: store.load().mcVersion }));
 
-/* ------------------------------- instances ------------------------------ */
-handle('instances:list', () => instances.list(store.load()));
-handle('instances:select', (id) => {
-  if (!versions.has(id)) throw new Error(`Minecraft ${id} isn't available.`);
-  const s = store.save({ mcVersion: id });
-  instances.ensure(s, id);
-  return { settings: s, list: instances.list(s) };
+/* -------------------------------- profiles ------------------------------ */
+const profileList = () => { const s = store.load(); return { list: instances.list(s), selected: s.profile, settings: s }; };
+/** The performance toggles belong to the profile: put the current ones away and bring the next one's out. */
+function useProfile(id, profiles) {
+  const s = store.load();
+  const list = (profiles || s.profiles).map((p) => (p.id === s.profile ? { ...p, perf: { ...s.performanceMods }, preset: s.fpsPreset } : p));
+  const next = list.find((p) => p.id === id);
+  if (!next) throw new Error('That profile no longer exists.');
+  store.save({ profiles: list, profile: id, performanceMods: next.perf || s.performanceMods, fpsPreset: next.preset || 'custom' });
+  instances.ensure(store.load());
+  return profileList();
+}
+const notPlaying = () => { if (game.isRunning()) throw new Error('Close Minecraft first.'); };
+handle('profiles:list', profileList);
+handle('profiles:use', (id) => { notPlaying(); return useProfile(id); });
+handle('profiles:create', (o) => { notPlaying(); const r = instances.create(store.load(), { name: o && o.name, copyFrom: o && o.copyFrom }); return useProfile(r.profile.id, r.profiles); });
+handle('profiles:rename', (id, name) => { const s = store.load(); store.save({ profiles: s.profiles.map((p) => (p.id === id ? { ...p, name: instances.cleanName(s, name, id) } : p)) }); return profileList(); });
+handle('profiles:remove', async (id) => {
+  notPlaying();
+  if (store.load().profile === id) useProfile('main');
+  const d = instances.detach(store.load(), id);
+  try { await shell.trashItem(d); } catch { /* no bin on this drive: the folder just stays */ }
+  store.save({ profiles: store.load().profiles.filter((p) => p.id !== id) });
+  return profileList();
 });
-handle('instances:rename', (id, name) => {
-  const names = { ...(store.load().instanceNames || {}) };
-  const n = String(name || '').trim().slice(0, 40);
-  if (n) names[id] = n; else delete names[id];
-  store.save({ instanceNames: names });
-  return instances.list(store.load());
+handle('profiles:code', (id) => { const c = instances.shareCode(store.load(), id); clipboard.writeText(c); return c.length; });
+handle('profiles:import', async (code) => {
+  notPlaying();
+  const c = instances.readCode(code), perf = Object.fromEntries(Object.keys(mods.PERFORMANCE).map((k) => [k, c.perf.includes(k)]));
+  const r = instances.create(store.load(), { name: c.name, perf });
+  const out = useProfile(r.profile.id, r.profiles);
+  if (c.hud) { const f = path.join(inst(), 'config', 'flowerclient', 'modules.json'); await fsp.mkdir(path.dirname(f), { recursive: true }); await fsp.writeFile(f, JSON.stringify(c.hud)); }
+  const missed = [];
+  for (let i = 0; i < c.mods.length; i++) {
+    send('pack:progress', { text: `Mod ${i + 1} of ${c.mods.length}`, pct: i / c.mods.length });
+    try { await modrinth.install(inst(), instances.MC, c.mods[i][0], () => {}, { versionId: c.mods[i][1] }); } catch { missed.push(c.mods[i][0]); }
+  }
+  return { ...profileList(), name: r.profile.name, mods: c.mods.length - missed.length, missed: missed.length, first: out.selected };
 });
-handle('instances:worlds', (id) => instances.worlds(store.load(), id || store.load().mcVersion));
-handle('instances:open', async (id, sub) => {
-  const d = instances.ensure(store.load(), id || store.load().mcVersion);
-  const p = sub ? path.join(d, sub) : d;
-  await require('fs').promises.mkdir(p, { recursive: true });
+let packBusy = false;
+async function installPack(get) {
+  notPlaying();
+  if (packBusy) throw new Error('A modpack is already installing.');
+  packBusy = true;
+  let made = null, file = null;
+  try {
+    const p = await get();
+    file = p.temp ? p.file : null;
+    const s = store.load();
+    made = instances.create(s, { name: p.title, from: 'modpack' });
+    // the list is only saved once everything is in, so a failed install leaves no half profile behind
+    const n = await modpack.unpack(p.file, instances.dir({ ...s, profiles: made.profiles }, made.profile.id), ({ done, total }) => send('pack:progress', { id: p.id, text: `${done} of ${total} files`, pct: total ? done / total : 1 }));
+    useProfile(made.profile.id, made.profiles);
+    return { ...profileList(), name: made.profile.name, files: n };
+  } catch (e) {
+    if (made) { const s = { ...store.load(), profiles: made.profiles }; try { await fsp.rm(instances.detach(s, made.profile.id), { recursive: true, force: true }); } catch { /* leftovers are harmless */ } }
+    throw e;
+  } finally { packBusy = false; if (file) fsp.rm(path.dirname(file), { recursive: true, force: true }).catch(() => {}); }
+}
+handle('pack:install', (id) => installPack(async () => { send('pack:progress', { id, text: 'Getting the pack', pct: 0 }); return { ...(await modpack.fetchPack(id, () => {})), id, temp: true }; }));
+handle('pack:file', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose a modpack', properties: ['openFile'], filters: [{ name: 'Modrinth pack', extensions: ['mrpack'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return installPack(async () => ({ file: r.filePaths[0], title: path.basename(r.filePaths[0], '.mrpack'), id: '' }));
+});
+handle('folders:open', async (sub) => {
+  if (sub && !/^(mods|saves|config|screenshots|resourcepacks|shaderpacks|logs)$/.test(sub)) throw new Error('No such folder.');
+  const p = sub ? path.join(inst(), sub) : inst();
+  await fsp.mkdir(p, { recursive: true });
   return shell.openPath(p);
+});
+handle('worlds:list', () => instances.worlds(store.load()));
+
+/* ----------------------------- saved servers ---------------------------- */
+handle('servers:save', (list) => store.save({ servers: list }).servers);
+handle('servers:ping', (address) => pinger.ping(address));
+
+/* --------------------------------- gallery ------------------------------ */
+const shotFile = (n) => gallery.file(store.load(), n);
+handle('gallery:list', () => gallery.list(store.load()));
+handle('gallery:thumb', (n) => { const i = nativeImage.createFromPath(shotFile(n)); if (i.isEmpty()) throw new Error('Not an image.'); return 'data:image/jpeg;base64,' + i.resize({ width: 260, quality: 'good' }).toJPEG(78).toString('base64'); });
+handle('gallery:full', async (n) => 'data:image/png;base64,' + (await fsp.readFile(shotFile(n))).toString('base64'));
+handle('gallery:copy', (n) => { const i = nativeImage.createFromPath(shotFile(n)); if (i.isEmpty()) throw new Error('Not an image.'); clipboard.writeImage(i); return true; });
+handle('gallery:trash', (n) => shell.trashItem(shotFile(n)));
+handle('gallery:show', (n) => shell.showItemInFolder(shotFile(n)));
+handle('gallery:saveText', async (name, dataUrl) => {
+  const m = String(dataUrl).match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) throw new Error('Nothing to save.');
+  const r = await dialog.showSaveDialog(win, { title: 'Save text art', defaultPath: path.join(app.getPath('pictures'), String(name).replace(/\.png$/i, '').replace(/[^\w. -]/g, '') + ' text art.png'), filters: [{ name: 'PNG', extensions: ['png'] }] });
+  if (r.canceled || !r.filePath) return false;
+  await fsp.writeFile(r.filePath, Buffer.from(m[1], 'base64'));
+  return true;
 });
 handle('mods:status', () => { const s = store.load(); return mods.perfStatus(inst(), s.mcVersion, s.performanceMods); });
 handle('migration:get', () => migrationReport);
@@ -228,7 +290,6 @@ else {
       if (!s.migrated2) { migrationReport = instances.migrate(s); store.save({ migrated2: true }); }
       if (!store.load().migrated3) { const r = instances.migrate3(store.load()); if (r) migrationReport = { ...(migrationReport || {}), ...r }; store.save({ migrated3: true }); }
     } catch (e) { console.error('[flower] migration', e); migrationReport = { error: friendly(e) }; }
-    versions.refresh(getJson).then((added) => { if (added.length) send('versions:added', added); });
     createWindow();
   });
   app.on('before-quit', () => { if (mcserver.isRunning()) mcserver.stop(); });

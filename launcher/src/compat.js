@@ -12,6 +12,25 @@ const yauzl = require('yauzl');
 const TARGET = '1.21.11';
 const PARKED = '.not-for-1.21.11';
 
+/** Fabric's own reader accepts raw line breaks in strings, comments and trailing commas; JSON.parse doesn't. */
+function parseLoose(text) {
+  try { return JSON.parse(text); } catch { /* try the relaxed form */ }
+  let out = '', inStr = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      if (c === '\\') { out += c + (text[++i] || ''); continue; }
+      if (c === '"') inStr = false;
+      out += c < ' ' ? '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0') : c;
+    } else if (c === '"') { inStr = true; out += c; }
+    else if (c === '/' && text[i + 1] === '/') { while (i < text.length && text[i] !== '\n') i++; }
+    else if (c === '/' && text[i + 1] === '*') { i = text.indexOf('*/', i + 2) + 1 || text.length; }
+    else if (c === ',' && /^\s*[}\]]/.test(text.slice(i + 1, i + 200))) { /* trailing comma */ }
+    else out += c;
+  }
+  try { return JSON.parse(out); } catch { return null; }
+}
+
 function readModJson(jar) {
   return new Promise((resolve) => {
     yauzl.open(jar, { lazyEntries: true, autoClose: true }, (err, zip) => {
@@ -25,8 +44,8 @@ function readModJson(jar) {
           const chunks = [];
           stream.on('data', (c) => chunks.push(c));
           stream.on('end', () => {
-            try { finish({ json: JSON.parse(Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/, '')) }); }
-            catch { finish({ error: 'broken fabric.mod.json' }); }
+            // null json = it is a Fabric mod but the file can't be read here: leave that call to Fabric.
+            finish({ json: parseLoose(Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/, '')) });
           });
           stream.on('error', () => finish({ error: 'unreadable' }));
         });
@@ -96,7 +115,7 @@ async function enforce(modsDir, managedFiles = []) {
     const res = await readModJson(path.join(modsDir, f));
     let reason = null;
     if (res.error) reason = res.error;
-    else {
+    else if (res.json) {
       const dep = res.json.depends && res.json.depends.minecraft;
       if (!allows(dep)) reason = `made for Minecraft ${Array.isArray(dep) ? dep.join(' or ') : dep}`;
     }
@@ -108,4 +127,4 @@ async function enforce(modsDir, managedFiles = []) {
   return moved;
 }
 
-module.exports = { enforce, allows, readModJson, TARGET, PARKED };
+module.exports = { parseLoose, enforce, allows, readModJson, TARGET, PARKED };

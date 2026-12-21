@@ -56,15 +56,16 @@ async function launch(emit, opts = {}) {
   progress('auth', 1, 'Signed in');
 
   await fs.promises.mkdir(s.gameDir, { recursive: true });
-  const instanceDir = instances.ensure(s, mcVersion);
+  const instanceDir = instances.ensure(s);
   const javaMajor = versions.javaFor(mcVersion);
   const javaPath = await ensureJava(s.javaPath, progress, javaMajor);
   const custom = await ensureFabric(s.gameDir, mcVersion, progress);
+  const tMods = Date.now();
   const warnings = await syncMods(instanceDir, mcVersion, s.performanceMods, progress);
   warnings.forEach((w) => emit('log', '[warn] ' + w));
   if (warnings.updated && warnings.updated.length) emit('updated', warnings.updated);
   if (warnings.parked && warnings.parked.length) emit('parked', warnings.parked);
-  writeLook(instanceDir, s);
+  const time = { mods: (Date.now() - tMods) / 1000 }, tFiles = Date.now();
 
   const launcher = new Client();
   running = launcher;
@@ -84,7 +85,12 @@ async function launch(emit, opts = {}) {
   launcher.on('download-status', () => {});
 
   let started = false;
-  launcher.on('data', () => {
+  launcher.on('data', (m) => {
+    if (time.at && !time.load && String(m).includes('[flower] title ready')) {
+      time.load = (Date.now() - time.at) / 1000;
+      store.save({ lastLaunch: { mods: time.mods, files: time.files, load: time.load } });
+      emit('timed', store.load().lastLaunch);
+    }
     if (!started) { started = true; progress('game', 1, 'Game running'); emit('state', 'running'); }
   });
   launcher.on('close', (code) => {
@@ -100,7 +106,7 @@ async function launch(emit, opts = {}) {
 
   progress('game', 0, 'Preparing Minecraft ' + mcVersion);
   const mem = jvm.effective(s, jvm.totalMb(), javaMajor);
-  let server = serverLaunchArgs(s, mcVersion);
+  let server = serverLaunchArgs(opts.server ? { joinOnLaunch: true, server: opts.server } : s, mcVersion);
   // Opening a world from the launcher's "Jump back in" goes straight into it (1.20+).
   if (opts.world && versions.supportsQuickPlay(mcVersion)) server = { args: ['--quickPlaySingleplayer', String(opts.world)], target: '' };
   if (server.target) emit('log', `[flower] Joining server on launch: ${server.target}`);
@@ -117,20 +123,11 @@ async function launch(emit, opts = {}) {
     overrides: { maxSockets: 8, detached: false, gameDirectory: instanceDir },
   });
   if (!proc) { running = null; throw new Error('Minecraft failed to start. Check the log for details.'); }
+  time.at = Date.now();
+  time.files = (time.at - tFiles) / 1000;
+  store.save({ profiles: store.load().profiles.map((p) => (p.id === s.profile ? { ...p, lastPlayed: Date.now() } : p)) });
   emit('state', 'starting');
   return true;
-}
-
-/** Look settings the Flower mod reads for its menus (background, glass clarity). */
-function writeLook(instanceDir, s) {
-  const file = path.join(instanceDir, 'config', 'flowerclient.json');
-  let cfg = {};
-  try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* new */ }
-  cfg.menuBackground = s.menuBackground;
-  cfg.glass = s.glass;
-  cfg.animatedBackground = s.animatedBackground !== false;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
 }
 
 const WIN_CODES = {

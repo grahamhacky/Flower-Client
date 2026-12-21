@@ -1,22 +1,34 @@
-## Flower 3.0: Enchanted, for Minecraft 1.21.11
+## Flower 3: text-art flowers, Minecraft 1.21.11 only
 
-**Download:** run `Flower-Client-Setup-3.0.0.exe` below. Windows SmartScreen warns because the installer isn't signed: choose More info, then Run anyway. Flower updates itself if you already have it.
+**Download:** run `Flower-Client-Setup-3.0.0.exe` below. Windows SmartScreen warns because the installer isn't signed: choose More info, then Run anyway. If you already have Flower, it updates itself.
 
-### One version: 1.21.11
-- Flower now runs Minecraft 1.21.11 and nothing else. The version picker and per-version instances are gone.
-- Every mod is a 1.21.11 build: the Flower mod, the performance mods and anything you add from the Modrinth page.
-- Before each launch Flower reads every jar in your mods folder. Anything built for another version, or that isn't a Fabric mod, is moved to `mods/.not-for-1.21.11` so it can't crash the game. Nothing is deleted.
-- The first time Flower 3 starts, worlds from your older 1.21 instances are copied into 1.21.11, along with your server list and settings. The originals stay where they were.
+The launcher, the in-game menus and the installer were all rebuilt. Every page has its own 3D flower drawn in text characters.
 
-### A new Flower mod
-- Rewritten from scratch for 1.21.11 with Mojang's names.
-- **Right Shift** opens the Flower menu, laid out like the creative inventory: every module is an item in a slot and glints when it's on. Pick one to see its settings.
-- **HUD editor:** drag modules anywhere, scroll over one to resize it, snap to the middle of the screen.
-- Modules: FPS, Coordinates, Direction, Speed, CPS, Keystrokes, Armor Status, Potion Effects, Item Counter (totems, pearls, golden apples, arrows), Ping, Server, Biome, Day Counter, Clock, Memory, Toggle Sprint and smooth Zoom (hold **C**).
-- New title screen: the End behind a block-built FLOWER logo, obsidian buttons with the enchantment glint, and a yellow splash.
-- The wardrobe (**K**) keeps every cape, halo, trail and nametag style.
+### PvP in game
+- **Combo counter**, **reach display** and **totem pops** (yours and theirs).
+- **Target HUD** with the health and armor of who you're fighting. It's off by default because some servers hide health or don't allow it, so check the rules first.
+- **Hit color** and a **custom crosshair**.
+- **Item counter** for totems, pearls, golden apples and crystals.
 
-### Enchanted launcher
-- Obsidian and amethyst over an animated End: pillars, end crystals, chorus plants and the dragon.
-- The pages sit on a hotbar at the bottom. Press 1 to 6 or scroll over it to switch.
-- Worlds hang in item frames, toggles are levers and stats read like the XP counter.
+### Deeper settings
+- 24 modules. HUD modules have their own color, size, background and font, and any module can have a toggle key.
+- Live preview of each module as you change it, and search by typing.
+- HUD profiles: keep one layout for crystal and another for survival, and switch in game.
+- HUD editor with snapping, arrow-key nudging and mouse-wheel resizing.
+
+### Launcher
+- **Profiles**, each with its own mods, HUD, keybinds and video settings. Worlds, packs and screenshots are shared between them. Copy a share code to send your setup to a friend.
+- **One-click modpacks** from Modrinth, installed as their own profile.
+- **Saved servers** with player count and ping. Join in one click.
+- **Gallery** of your screenshots, sorted by world or server, with a text-art mode you can save.
+- **Continue** your last world from the Play page, and find anything with Ctrl K.
+- The launcher remembers which mods are current for 10 minutes, so pressing Play again skips that wait. The Profiles page shows where launch time goes.
+
+### 1.21.11 only
+- Before each launch, any mod in your mods folder that isn't for 1.21.11 is moved to `mods/.not-for-1.21.11`. Nothing is deleted.
+- The first time Flower 3 starts, worlds from your older 1.21 instances are copied in along with your server list and settings. The originals stay where they were.
+
+### Gone or reset
+- Other Minecraft versions, the FPS graph, health bar, biome tint, custom sky, pause-menu time switch and custom menu picture.
+- Cape codes. Every cape is now free in the wardrobe (K).
+- HUD positions start fresh, because the module settings are new.

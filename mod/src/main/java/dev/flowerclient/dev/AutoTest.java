@@ -1,95 +1,103 @@
 package dev.flowerclient.dev;
 
+import dev.flowerclient.FlowerClient;
 import dev.flowerclient.cosmetics.CosmeticsScreen;
+import dev.flowerclient.hud.Combat;
+import dev.flowerclient.hud.Module;
+import dev.flowerclient.hud.Modules;
+import dev.flowerclient.hud.Zoom;
 import dev.flowerclient.screen.FlowerMenuScreen;
 import dev.flowerclient.screen.HudEditorScreen;
+import dev.flowerclient.title.FlowerTitleScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.PauseScreen;
-
-import java.io.File;
-import java.lang.reflect.Method;
-import java.util.function.Consumer;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
- * CI only (enabled with -Dflower.autotest=1): walks through Flower's screens and saves a screenshot of
- * each, then quits. Lets the build check the menus and HUD on a real 1.21.11 client without a person.
+ * CI only (-Dflower.autotest=title|world): plays through the menus and a scripted fight in a real 1.21.11
+ * game, checks what the modules report and saves screenshots. Does nothing in a normal game.
  */
 public final class AutoTest {
     private AutoTest() {}
-
-    private static int t, joined = -1;
+    private static int t, j = -1, fails;
+    private static String mode;
 
     public static void init() {
-        if (System.getProperty("flower.autotest", "").isEmpty()) return;
-        ClientTickEvents.END_CLIENT_TICK.register(AutoTest::tick);
+        mode = System.getProperty("flower.autotest", "");
+        if (!mode.isEmpty()) ClientTickEvents.END_CLIENT_TICK.register(mc -> { try { tick(mc); } catch (Throwable e) { check("no exception: " + e, false); e.printStackTrace(); mc.stop(); } });
     }
+
+    private static void check(String what, boolean ok) { if (!ok) fails++; System.out.println("[flower-autotest] " + (ok ? "PASS " : "FAIL ") + what); }
+    private static void shot(Minecraft mc, String n) { Screenshot.grab(mc.gameDirectory, n + ".png", mc.getMainRenderTarget(), 1, c -> {}); }
+    private static void key(Minecraft mc, int... ks) { for (int k : ks) mc.screen.keyPressed(new KeyEvent(k, 0, 0)); }
+    private static void cmd(Minecraft mc, String c) { var s = mc.getSingleplayerServer(); s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), c)); }
+    private static void done(Minecraft mc) { System.out.println("[flower-autotest] DONE " + mode + " fails=" + fails); mc.stop(); }
 
     private static void tick(Minecraft mc) {
-        t++;
-        boolean worldRun = System.getProperty("flower.autotest").equals("world");
-        if (mc.level == null && joined < 0) { if (!worldRun) title(mc); return; }
-        if (mc.player == null) return;
-        if (joined < 0) joined = t;
-        int j = t - joined;
-        switch (j) {
-            case 200 -> { mc.setScreen(null); }
-            case 220 -> shot(mc, "06-hud");
-            case 230 -> mc.setScreen(new FlowerMenuScreen(null));
-            case 260 -> shot(mc, "08-menu-ingame");
-            case 270 -> mc.setScreen(new HudEditorScreen(null));
-            case 300 -> shot(mc, "12-hud-editor");
-            case 310 -> mc.setScreen(new PauseScreen(true));
-            case 340 -> shot(mc, "09-pause");
-            case 350 -> { mc.setScreen(null); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }
-            case 400 -> shot(mc, "10-third-person");
-            case 410 -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.setScreen(new CosmeticsScreen(null)); }
-            case 460 -> shot(mc, "11-wardrobe-ingame");
-            case 470 -> mc.stop();
+        if (mode.equals("title")) { if (mc.getOverlay() == null) title(mc, ++t); return; }
+        if (mc.player == null || mc.level == null) return;
+        world(mc, ++j);
+    }
+
+    private static void title(Minecraft mc, int n) {
+        switch (n) {
+            case 40 -> check("title screen is Flower's", mc.screen instanceof FlowerTitleScreen);
+            case 60 -> shot(mc, "01-title");
+            case 64 -> key(mc, 344);
+            case 80 -> { check("right shift opens the menu", mc.screen instanceof FlowerMenuScreen); shot(mc, "02-menu"); }
+            case 84 -> { Module m = Modules.get("combo"); boolean was = m.enabled; mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent('c', 0)); for (char c : "ombo".toCharArray()) mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); key(mc, 257); check("search + Enter toggles the combo counter", m.enabled != was); key(mc, 257); }
+            case 90 -> { key(mc, 258, 264); Module m = Modules.get("combo"); int c = m.color; key(mc, 262); check("arrow changes the color", m.color != c); float s = m.scale; key(mc, 264, 262, 262); check("arrow changes the size", m.scale > s); }
+            case 96 -> shot(mc, "03-menu-settings");
+            case 100 -> { key(mc, 256); mc.screen.onClose(); mc.setScreen(new CosmeticsScreen(new FlowerTitleScreen())); }
+            case 116 -> shot(mc, "04-wardrobe-title");
+            case 124 -> { Modules.get("combo").resetLook(); Modules.save(); done(mc); }
             default -> {}
         }
     }
 
-    private static void title(Minecraft mc) {
-        switch (t) {
-            case 300 -> shot(mc, "01-title");
-            case 330 -> shot(mc, "02-title-b");
-            case 340 -> mc.setScreen(new FlowerMenuScreen(mc.screen));
-            case 380 -> shot(mc, "03-menu");
-            case 390 -> mc.setScreen(new CosmeticsScreen(null));
-            case 440 -> shot(mc, "05-wardrobe");
-            case 450 -> { if (System.getProperty("flower.autotest").equals("title")) mc.stop(); else mc.setScreen(new dev.flowerclient.title.FlowerTitleScreen()); }
-            default -> {}
-        }
-    }
+    private static Entity zombie(Minecraft mc) { for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == net.minecraft.world.entity.EntityType.ZOMBIE && ((LivingEntity) e).isAlive()) return e; return null; }
+    private static float fov0;
+    private static int hits;
 
-    /** Minecraft's own screenshot, found by reflection so its exact signature doesn't matter. */
-    private static void shot(Minecraft mc, String name) {
-        try {
-            Class<?> cls = Class.forName("net.minecraft.client.Screenshot");
-            Consumer<Object> done = c -> {};
-            for (Method m : cls.getMethods()) {
-                if (!m.getName().equals("grab")) continue;
-                Class<?>[] p = m.getParameterTypes();
-                Object[] args = new Object[p.length];
-                boolean ok = true;
-                for (int i = 0; i < p.length; i++) {
-                    if (p[i] == File.class) args[i] = mc.gameDirectory;
-                    else if (p[i] == String.class) args[i] = name + ".png";
-                    else if (p[i] == int.class) args[i] = 1;
-                    else if (Consumer.class.isAssignableFrom(p[i])) args[i] = done;
-                    else if (p[i].isInstance(mc.getMainRenderTarget())) args[i] = mc.getMainRenderTarget();
-                    else ok = false;
-                }
-                if (!ok) continue;
-                m.invoke(null, args);
-                System.out.println("[flower-autotest] shot " + name + " via " + m);
-                return;
+    private static void world(Minecraft mc, int n) {
+        if (n >= 170 && n < 170 + 13 * 5 && (n - 170) % 13 == 0) { Entity z = zombie(mc); if (z != null) { mc.gameMode.attack(mc.player, z); mc.player.swing(InteractionHand.MAIN_HAND); hits++; } }
+        switch (n) {
+            case 60 -> {
+                mc.setScreen(null);
+                for (String c : new String[]{"time set noon", "weather clear", "gamemode survival @a", "gamerule spawn_mobs false", "gamerule doMobSpawning false", "kill @e[type=!player]",
+                    "fill ~-8 200 ~-8 ~8 200 ~24 grass_block", "tp @a ~ 201 ~ 0 8",
+                    "give @a diamond_sword", "item replace entity @a armor.chest with netherite_chestplate[damage=200]", "item replace entity @a armor.head with diamond_helmet[damage=250]", "item replace entity @a armor.feet with iron_boots", "item replace entity @a weapon.offhand with totem_of_undying", "give @a ender_pearl 11", "effect give @a speed 90 1", "effect give @a strength 90 1"}) cmd(mc, "execute as @a at @s run " + c);
             }
-            System.out.println("[flower-autotest] no usable Screenshot.grab");
-        } catch (Throwable e) {
-            System.out.println("[flower-autotest] shot failed: " + e);
+            case 90 -> cmd(mc, "execute as @a at @s run summon zombie ~ ~ ~2.4 {NoAI:1b,equipment:{head:{id:\"minecraft:iron_helmet\"},chest:{id:\"minecraft:diamond_chestplate\",components:{\"minecraft:damage\":120}}},PersistenceRequired:1b,Health:200f,attributes:[{id:\"minecraft:max_health\",base:200},{id:\"minecraft:knockback_resistance\",base:1}],Rotation:[180f,0f]}");
+            case 110 -> { for (String s : new String[]{"target", "hitcolor", "crosshair", "counter"}) Modules.get(s).setEnabled(true); Modules.get("target").opts.get(1).set(1); Modules.get("hitcolor").color = 0xFF83A6FF; Modules.get("hitcolor").changed(); }
+            case 150 -> { check("zombie is there", zombie(mc) != null); shot(mc, "05-hud"); }
+            case 226 -> { check("combo counted " + Combat.combo + " of " + hits + " hits", hits == 5 && Combat.combo == 5); check("reach is sensible: " + Combat.reach, Combat.reach > 0.8 && Combat.reach < 3.2); check("target is the zombie", Combat.target != null && Combat.target == zombie(mc)); }
+            case 225 -> shot(mc, "06-fight");
+            case 240 -> cmd(mc, "damage @p 100 minecraft:generic");
+            case 256 -> { check("your totem pop counted: " + Combat.pops(mc.player), Combat.pops(mc.player) == 1); check("getting hit ends the combo", Combat.combo == 0); shot(mc, "07-pop"); }
+            case 270 -> { fov0 = Zoom.factor(); Zoom.key.setDown(true); }
+            case 300 -> { check("zoom factor " + Zoom.factor() + " from " + fov0, Zoom.factor() < 0.3f && fov0 > 0.9f); check("zoom hook ran in the renderer", FlowerClient.zoomHook); shot(mc, "08-zoom"); Zoom.key.setDown(false); }
+            case 320 -> { Module m = Modules.get("fps"); m.key = 298; boolean was = m.enabled; Modules.pressed(mc, 298); check("toggle key flips the module", m.enabled != was); Modules.pressed(mc, 298); m.key = 0; mc.setScreen(new FlowerMenuScreen(null)); }
+            case 340 -> shot(mc, "09-menu-ingame");
+            case 344 -> mc.setScreen(new HudEditorScreen(null));
+            case 360 -> shot(mc, "10-editor");
+            case 364 -> {
+                Module m = Modules.get("armor"); String a = Modules.active;
+                check("copy profile", Modules.copyTo("CI test")); m.setEnabled(false); Modules.save(); Modules.use(a); check("switching back restores modules", m.enabled); Modules.use("CI test"); check("switching again keeps the change", !m.enabled); Modules.use(a); Modules.delete("CI test"); check("deleted", !Modules.profiles().contains("CI test"));
+                mc.setScreen(new CosmeticsScreen(null));
+            }
+            case 384 -> shot(mc, "11-wardrobe");
+            case 388 -> { mc.setScreen(null); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }
+            case 400 -> shot(mc, "12-third-person");
+            case 404 -> mc.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
+            case 420 -> shot(mc, "13-pause");
+            case 430 -> done(mc);
+            default -> {}
         }
     }
 }

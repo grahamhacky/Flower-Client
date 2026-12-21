@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")/../mod"
 OUT="$PWD/../shots"; mkdir -p "$OUT" run
-printf 'guiScale:2\nonboardAccessibility:false\ntutorialStep:none\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\nfullscreen:false\nrenderDistance:6\nsoundCategory_master:0.0\n' > run/options.txt
+printf 'guiScale:2\npauseOnLostFocus:false\nonboardAccessibility:false\ntutorialStep:none\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\nfullscreen:false\nrenderDistance:6\nsoundCategory_master:0.0\n' > run/options.txt
 export DISPLAY=:99
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
 sleep 2
@@ -14,9 +14,17 @@ grep -a "flower-autotest" "$OUT/run1.log"
 
 if [ -d "$PWD/../world" ]; then
   mkdir -p run/saves && cp -r "$PWD/../world" run/saves/flowertest
-  FLOWER_AUTOTEST=world timeout 900 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run2.log" 2>&1
+  FLOWER_AUTOTEST=world timeout 600 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run2.log" 2>&1
   grep -a "flower-autotest" "$OUT/run2.log"
 fi
+# again with the performance mods the launcher installs, straight from Modrinth
+if [ -d run-mods ] && [ -d run/saves/flowertest ]; then
+  mkdir -p perf && mv run/screenshots/*.png "$OUT/" 2>/dev/null
+  mv run-mods run/mods && rm -f run/mods/fabric-api*.jar
+  FLOWER_AUTOTEST=world timeout 600 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run3.log" 2>&1
+  grep -a "flower-autotest" "$OUT/run3.log"
+  mkdir -p "$OUT/perf"; mv run/screenshots/*.png "$OUT/perf/" 2>/dev/null
+fi
 cp run/screenshots/*.png "$OUT/" 2>/dev/null
-for f in run1 run2; do [ -f "$OUT/$f.log" ] && grep -an "Exception\|ERROR\|Caused by" "$OUT/$f.log" | grep -iv "realms\|narrator\|flite\|OpenAL\|SoundSystem\|ALSA" | cut -c1-400 | head -40 > "$OUT/$f-errors.txt"; done
+for f in run1 run2 run3; do [ -f "$OUT/$f.log" ] && grep -an "Exception\|ERROR\|Caused by" "$OUT/$f.log" | grep -iv "realms\|narrator\|flite\|OpenAL\|SoundSystem\|ALSA" | cut -c1-400 | head -40 > "$OUT/$f-errors.txt"; done
 ls -la "$OUT"
