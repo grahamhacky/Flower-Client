@@ -1,3 +1,4 @@
-net.fabricmc.fabric.api.client.screen.v1.Screens
-net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
-net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
+net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+net.fabricmc.fabric.api.event.player.AttackEntityCallback
+net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents

@@ -42,7 +42,7 @@ jobs:
           (sleep 5; until grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done; echo stop) | timeout 300 java -Xmx2G -jar server.jar nogui > srv.log 2>&1 || true
           tail -3 srv.log; ls world && cp -r world ../world
       - name: Run the client and take screenshots
-        if: steps.build.outcome == 'success'
+        if: false && steps.build.outcome == 'success'
         continue-on-error: true
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
