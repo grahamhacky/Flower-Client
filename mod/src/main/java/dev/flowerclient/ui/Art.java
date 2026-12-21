@@ -31,7 +31,7 @@ public final class Art {
         double k = Math.sin(now / 1900.0 + phase) * 0.5 + 0.5;
         int i = (int) Math.round(k * (FRAMES - 1));
         float s = unit / BAKE;
-        A.img(g, f.tex[i], x - f.ax * s, y - f.ay * s, s, f.w, f.h, A.a(0xFF100006, alpha * .8f)); // a dark copy behind keeps it clear on bright pages
+        for (int n = 0; n < 4; n++) A.img(g, f.tex[i], x - f.ax * s, y - f.ay * s, s, f.w, f.h, A.a(0xFF2A0212, alpha)); // a dark copy behind keeps it clear on bright pages
         A.img(g, f.tex[i], x - f.ax * s, y - f.ay * s, s, f.w, f.h, A.a(0xFFFFFFFF, alpha));
     }
 

@@ -1,14 +1,14 @@
 ; Flower 3 installer look: a short dark flow (Welcome, Installing, Done) on the launcher's colours.
 ; Included by electron-builder before its page definitions, so these defines reach MUI2.
 
-!define MUI_BGCOLOR "0C070D"
+!define MUI_BGCOLOR "B8154F"
 !define MUI_TEXTCOLOR "FFFFFF"
-!define MUI_INSTFILESPAGE_COLORS "B9A6B2 0C070D"
+!define MUI_INSTFILESPAGE_COLORS "FFFFFF B8154F"
 !define MUI_INSTFILESPAGE_PROGRESSBAR "smooth"
 !ifndef BUILD_UNINSTALLER
   !define MUI_CUSTOMFUNCTION_GUIINIT flowerGuiInit
   !define MUI_WELCOMEPAGE_TITLE "Flower 3"
-  !define MUI_WELCOMEPAGE_TEXT "A Minecraft 1.21.11 client made of text-art flowers.$\r$\n$\r$\nProfiles, one-click modpacks, a screenshot gallery and PvP modules. Performance mods keep themselves updated.$\r$\n$\r$\nIt installs for your Windows account only, so no admin password is needed.$\r$\n$\r$\nClick Install to start."
+  !define MUI_WELCOMEPAGE_TEXT "The Minecraft client that's easy from the first click.$\r$\n$\r$\nPick a style, press Play. The mods that make your game faster are already inside.$\r$\n$\r$\nIt installs for your Windows account only, so no admin password is needed.$\r$\n$\r$\nClick Install to start."
   !define MUI_FINISHPAGE_TITLE "You're all set"
   !define MUI_FINISHPAGE_TEXT "Flower is installed.$\r$\n$\r$\nOpen it, sign in with Microsoft and press Play. It updates itself from now on."
   !define MUI_FINISHPAGE_RUN_TEXT "Open Flower now"
@@ -48,7 +48,7 @@
   !insertmacro MUI_PAGE_FINISH
   Function flowerFinishShow
     System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
-    SetCtlColors $mui.FinishPage.Run "FFFFFF" "0C070D"
+    SetCtlColors $mui.FinishPage.Run "FFFFFF" "B8154F"
   FunctionEnd
 !macroend
 
@@ -58,7 +58,7 @@
 !macroend
 
 !macro flowerColorWindow
-  SetCtlColors $HWNDPARENT "FFFFFF" "0C070D"
+  SetCtlColors $HWNDPARENT "FFFFFF" "B8154F"
   ; the "Flower Client 2.0.0" branding label (and its shadow copy) draws badly on a dark window
   GetDlgItem $1 $HWNDPARENT 1028
   ShowWindow $1 0
@@ -87,13 +87,13 @@ Function flowerInstShow
   GetDlgItem $1 $HWNDPARENT 1256
   ShowWindow $1 0
   FindWindow $0 "#32770" "" $HWNDPARENT
-  SetCtlColors $0 "FFFFFF" "0C070D"
+  SetCtlColors $0 "FFFFFF" "B8154F"
   GetDlgItem $1 $0 1006
-  SetCtlColors $1 "FFFFFF" "0C070D"
+  SetCtlColors $1 "FFFFFF" "B8154F"
   GetDlgItem $1 $0 1004
   ; a flat rose bar on a dark track (needs the control's visual style off to take colours)
   System::Call 'uxtheme::SetWindowTheme(p r1, w " ", w " ")'
-  SendMessage $1 0x0409 0 0x00A87AFF
-  SendMessage $1 0x2001 0 0x002E2233
+  SendMessage $1 0x0409 0 0x003BD4FF
+  SendMessage $1 0x2001 0 0x00370A86
 FunctionEnd
 !endif

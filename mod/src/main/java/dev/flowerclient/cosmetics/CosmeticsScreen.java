@@ -91,9 +91,9 @@ public class CosmeticsScreen extends FlowerScreen {
             boolean on = i == sel, worn = it.id().equals(eq);
             if (on) A.px(g, ix + 5, ry, r - 5, ry + 27, A.PAPER);
             else if (over(mx, my, ix + 5, ry, r - ix - 10, 27)) g.fill(ix + 5, ry, r - 5, ry + 27, A.VLIFT);
-            A.b(g, it.name(), ix + 11, ry + 5, on ? A.OINK : it.glyphColor());
+            A.b(g, it.name(), ix + 11, ry + 4, on ? A.OINK : it.rarity() == null ? A.WHITE : it.glyphColor());
             String rare = it.rarity() == null ? "Take it off" : it.rarity().label.charAt(0) + it.rarity().label.substring(1).toLowerCase();
-            A.t(g, rare, ix + 11, ry + 15, on ? A.OINK : A.SOFT);
+            A.t(g, rare, ix + 11, ry + 16, on ? A.OINK : A.SOFT);
             A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, on ? A.OINK : A.GO);
             final int k = i;
             hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); });

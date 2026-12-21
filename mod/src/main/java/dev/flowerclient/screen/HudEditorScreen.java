@@ -62,7 +62,7 @@ public class HudEditorScreen extends Screen {
         A.go(g, "Done", width / 2 + 4, y + 22, 104, 18, in(mx, my, width / 2 + 4, y + 22));
     }
 
-    private int barY() { return (int) (height * 0.66f); }
+    private int barY() { return 8; }
     private static boolean in(double mx, double my, int x, int y) { return mx >= x && mx < x + 104 && my >= y && my < y + 18; }
 
     private Module at(double x, double y) {
