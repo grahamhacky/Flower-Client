@@ -34,7 +34,7 @@ public class FlowerTitleScreen extends FlowerScreen {
         items = new Item[]{
             new Item("Singleplayer", "", () -> open(() -> new SelectWorldScreen(this))),
             new Item("Multiplayer", "", () -> open(() -> new JoinMultiplayerScreen(this))),
-            new Item("Mods", "Right Shift", () -> open(() -> new FlowerMenuScreen(this))),
+            new Item("Flower menu", "Right Shift", () -> open(() -> new FlowerMenuScreen(this))),
             new Item("Wardrobe", "K", () -> open(() -> new CosmeticsScreen(this))),
             new Item("Options", "", () -> open(() -> new OptionsScreen(this, minecraft.options))),
             new Item("Quit", "", () -> minecraft.stop())
@@ -52,7 +52,7 @@ public class FlowerTitleScreen extends FlowerScreen {
         for (int i = 0; i < 26; i++) { // drifting petals
             double t = now / 1000.0 * (4 + i % 5) + i * 97;
             int x = (int) (((i * 173.3 + Math.sin(now / 2600.0 + i) * 9) % W + W) % W), y = (int) (t % (H + 20)) - 10;
-            A.t(g, "*.'`,~".substring(i % 6, i % 6 + 1), x, y, i % 3 == 0 ? 0xFF7A3A55 : i % 3 == 1 ? 0xFF5A3247 : 0xFF3F2A3A);
+            A.t(g, "*.'`,~".substring(i % 6, i % 6 + 1), x, y, i % 3 == 0 ? 0x90FFFFFF : i % 3 == 1 ? 0xB0FFD43B : 0x50000000);
         }
         Art.grass(g, R, B, u);
         Art.flower(g, Art.Flower.CORNFLOWER, R - 575 * u, B - 240 * u + rise, u, 1.1f, now, a);
@@ -65,7 +65,7 @@ public class FlowerTitleScreen extends FlowerScreen {
 
         Art.logo(g, 21, Math.max(16, H / 2f - 141) - rise, u, a);
 
-        int x = 32, y0 = Math.max(150, H / 2 - 21), rh = 22, w = 180;
+        int x = 32, y0 = Math.max(150, H / 2 - 21), rh = 23, w = 200;
         boolean moved = mx != lastMx || my != lastMy;
         lastMx = mx; lastMy = my;
         for (int i = 0; i < items.length; i++) {
@@ -75,16 +75,17 @@ public class FlowerTitleScreen extends FlowerScreen {
         }
         float to = y0 + sel * rh;
         selY = selY < 0 ? to : selY + (to - selY) * 0.45f;
-        g.fill(x, Math.round(selY), x + w, Math.round(selY) + 20, A.a(A.ROSE, a));
+        for (int i = 0; i < items.length; i++) A.px(g, x, y0 + i * rh, x + w, y0 + i * rh + 20, A.a(A.DEEP, a));
+        A.px(g, x, Math.round(selY), x + w, Math.round(selY) + 20, A.a(A.GO, a));
         for (int i = 0; i < items.length; i++) {
             boolean on = i == sel;
             float k = in(120 + i * 45L, 350);
-            A.big(g, items[i].label, x + 7, y0 + i * rh + 5, 1.15f, A.a(on ? A.DARK : A.INK, k));
-            A.tr(g, items[i].hint, x + w - 7, y0 + i * rh + 6, A.a(on ? A.DARK : A.T3, k));
+            A.big(g, items[i].label, x + 8, y0 + i * rh + 5, 1.15f, A.a(on ? A.OINK : A.WHITE, k));
+            A.tr(g, items[i].hint, x + w - 8, y0 + i * rh + 6, A.a(on ? A.OINK : A.SOFT, k));
         }
-        A.t(g, "Flower " + version() + ", Minecraft 1.21.11", x, H - 18, A.T3);
-        A.tr(g, minecraft.getUser().getName(), W - 20, 13, A.T2);
-        A.tr(g, "V for the vanilla menu", W - 20, 25, A.a(A.T3, .8f));
+        A.t(g, "Flower " + version() + ", Minecraft 1.21.11", x, H - 16, A.SOFT);
+        A.tr(g, minecraft.getUser().getName(), W - 20, 13, A.WHITE);
+        A.tr(g, "V for the vanilla menu", W - 20, 25, A.SOFT);
     }
 
     @Override

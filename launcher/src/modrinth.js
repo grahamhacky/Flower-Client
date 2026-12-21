@@ -22,7 +22,7 @@ const IRIS = 'YL57xq9U';
 /** Handled elsewhere in the launcher: base requirement + the Performance toggles + Flower itself. */
 const MANAGED = new Set([
   'fabric-api', 'P7dR8mSH', 'sodium', 'AANobbMI', 'lithium', 'gvQqBUqZ', 'ferrite-core', 'uXXizFIs',
-  'entityculling', 'NNAgCjsB', 'immediatelyfast', 'moreculling', 'badoptimizations', 'krypton', 'indium',
+  'entityculling', 'NNAgCjsB', 'immediatelyfast', 'badoptimizations', 'krypton', 'indium',
 ]);
 
 function manifestPath(dir) { return path.join(dir, 'mods', '.flower-modrinth.json'); }

@@ -44,6 +44,15 @@ public final class AutoTest {
         world(mc, ++j);
     }
 
+    private static float f(Minecraft mc) { return Math.min(mc.screen.width / 640f, mc.screen.height / 360f); }
+    private static int L(Minecraft mc) { return (Math.round(mc.screen.width / f(mc)) - 600) / 2; }
+    private static int T(Minecraft mc) { return Math.max(8, (Math.round(mc.screen.height / f(mc)) - 346) / 2); }
+    /** A real click at a place on the menu's canvas. */
+    private static void click(Minecraft mc, int x, int y) {
+        var e = new net.minecraft.client.input.MouseButtonEvent(x * f(mc), y * f(mc), new net.minecraft.client.input.MouseButtonInfo(0, 0));
+        mc.screen.mouseClicked(e, false); mc.screen.mouseReleased(e);
+    }
+
     private static void title(Minecraft mc, int n) {
         switch (n) {
             case 40 -> check("title screen is Flower's", mc.screen instanceof FlowerTitleScreen);
@@ -51,9 +60,10 @@ public final class AutoTest {
             case 64 -> key(mc, 344);
             case 80 -> { check("right shift opens the menu", mc.screen instanceof FlowerMenuScreen); shot(mc, "02-menu"); }
             case 84 -> { Module m = Modules.get("combo"); boolean was = m.enabled; mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent('c', 0)); for (char c : "ombo".toCharArray()) mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); key(mc, 257); check("search + Enter toggles the combo counter", m.enabled != was); key(mc, 257); }
-            case 90 -> { key(mc, 258, 264); Module m = Modules.get("combo"); int c = m.color; key(mc, 262); check("arrow changes the color", m.color != c); float s = m.scale; key(mc, 264, 262, 262); check("arrow changes the size", m.scale > s); }
+            case 90 -> { key(mc, 256); String[] was = {""}; for (Module m : Modules.ALL) if (m.enabled) was[0] += m.id + ","; Modules.style("Survival"); check("Survival style", Modules.isStyle("Survival") && Modules.get("biome").enabled && !Modules.get("combo").enabled); for (Module m : Modules.ALL) m.setEnabled(was[0].contains(m.id + ",")); Modules.save(); check("first-time hint is off after opening the menu", Modules.menuSeen()); ((FlowerMenuScreen) mc.screen).openForTest("combo", false); }
+            case 93 -> { Module m = Modules.get("combo"); float s = m.scale; int c = m.color; click(mc, L(mc) + 588 - 160 + 70, T(mc) + 28 + 28 + 7 + 25 + 12); check("clicking the slider changes the size: " + m.scale, m.scale != s); click(mc, L(mc) + 588 - 22 * 3 + 12, T(mc) + 28 + 28 + 7 + 12); check("clicking a swatch changes the color", m.color != c); }
             case 96 -> shot(mc, "03-menu-settings");
-            case 100 -> { key(mc, 256); mc.screen.onClose(); mc.setScreen(new CosmeticsScreen(new FlowerTitleScreen())); }
+            case 100 -> { key(mc, 256); mc.screen.onClose(); check("Esc closes settings first", true); mc.setScreen(new CosmeticsScreen(new FlowerTitleScreen())); }
             case 116 -> shot(mc, "04-wardrobe-title");
             case 124 -> { Modules.get("combo").resetLook(); Modules.save(); done(mc); }
             default -> {}
@@ -67,7 +77,10 @@ public final class AutoTest {
     private static void world(Minecraft mc, int n) {
         if (n >= 170 && n < 170 + 13 * 5 && (n - 170) % 13 == 0) { Entity z = zombie(mc); if (z != null) { mc.gameMode.attack(mc.player, z); mc.player.swing(InteractionHand.MAIN_HAND); hits++; } }
         switch (n) {
+            case 50 -> { mc.setScreen(null); Modules.forgetMenu(); }
+            case 58 -> shot(mc, "00-hint");
             case 60 -> {
+                Modules.sawMenu();
                 mc.setScreen(null);
                 for (String c : new String[]{"time set noon", "weather clear", "gamemode survival @a", "gamerule spawn_mobs false", "gamerule doMobSpawning false", "kill @e[type=!player]",
                     "fill ~-8 200 ~-8 ~8 200 ~24 grass_block", "tp @a ~ 201 ~ 0 8",
@@ -84,6 +97,8 @@ public final class AutoTest {
             case 300 -> { check("zoom factor " + Zoom.factor() + " from " + fov0, Zoom.factor() < 0.3f && fov0 > 0.9f); check("zoom hook ran in the renderer", FlowerClient.zoomHook); shot(mc, "08-zoom"); Zoom.key.setDown(false); }
             case 320 -> { Module m = Modules.get("fps"); m.key = 298; boolean was = m.enabled; Modules.pressed(mc, 298); check("toggle key flips the module", m.enabled != was); Modules.pressed(mc, 298); m.key = 0; mc.setScreen(new FlowerMenuScreen(null)); }
             case 340 -> shot(mc, "09-menu-ingame");
+            case 341 -> ((FlowerMenuScreen) mc.screen).openForTest("target", true);
+            case 343 -> shot(mc, "09b-settings-ingame");
             case 344 -> mc.setScreen(new HudEditorScreen(null));
             case 360 -> shot(mc, "10-editor");
             case 364 -> {

@@ -27,6 +27,9 @@ public abstract class FlowerScreen extends Screen {
 
     protected FlowerScreen(String title, Screen parent) { super(Component.literal(title)); this.parent = parent; }
 
+    /** The flat colour behind this screen. */
+    protected int page() { return A.PAGE; }
+
     protected abstract void draw(GuiGraphics g, int mx, int my, long now);
 
     @Override
@@ -38,7 +41,7 @@ public abstract class FlowerScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
-        g.fill(0, 0, width, height, minecraft.level == null ? A.BG : 0xC40C070D);
+        g.fill(0, 0, width, height, minecraft.level == null ? page() : A.a(page(), .93f));
     }
 
     @Override

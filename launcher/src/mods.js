@@ -11,7 +11,6 @@ const PERFORMANCE = {
   lithium: { name: 'Lithium', desc: 'Faster game logic and physics' },
   'ferrite-core': { name: 'FerriteCore', desc: 'Lower memory usage' },
   immediatelyfast: { name: 'ImmediatelyFast', desc: 'Batches HUD, text and entity rendering' },
-  moreculling: { name: 'More Culling', desc: 'Skips hidden block faces Sodium misses' },
   badoptimizations: { name: 'BadOptimizations', desc: 'Trims per-frame CPU overhead' },
   entityculling: { name: 'Entity Culling', desc: "Skips rendering entities you can't see" },
   krypton: { name: 'Krypton', desc: 'Faster, lighter networking stack' },
@@ -20,31 +19,40 @@ const REQUIRED = ['fabric-api'];
 
 /** In-game Flower modules: [id, name, description, on by default, group]. Ids and defaults match the mod. */
 const MODULES = [
-  ["target", "Target HUD", "Who you're fighting: health and armor", false, "PvP"],
-  ["reach", "Reach display", "Distance of your last hit", true, "PvP"],
-  ["combo", "Combo counter", "Hits in a row", true, "PvP"],
-  ["pops", "Totem pops", "Yours and theirs", true, "PvP"],
-  ["hitcolor", "Hit color", "The flash when something is hurt", false, "PvP"],
-  ["crosshair", "Crosshair", "Your own shape, gap and color", false, "PvP"],
-  ["cps", "CPS", "Clicks per second", true, "PvP"],
-  ["keystrokes", "Keystrokes", "WASD, jump and mouse", true, "PvP"],
-  ["counter", "Item counter", "Totems, pearls, gapples, crystals", false, "PvP"],
-  ["armor", "Armor status", "Durability left", true, "PvP"],
-  ["fps", "FPS", "Frames per second", true, "HUD"],
-  ["ping", "Ping", "Latency to the server", true, "HUD"],
-  ["coords", "Coordinates", "Where you are", true, "HUD"],
-  ["direction", "Direction", "The way you're facing", false, "HUD"],
-  ["speed", "Speed", "Blocks per second", false, "HUD"],
-  ["effects", "Potion effects", "Active effects and time left", true, "HUD"],
-  ["biome", "Biome", "Where you're standing", false, "World"],
+  ["target", "Target HUD", "Health and armor of who you're fighting", false, "PvP"],
+  ["reach", "Reach display", "How far away your last hit was", true, "PvP"],
+  ["combo", "Combo counter", "Hits you land in a row", true, "PvP"],
+  ["pops", "Totem pops", "Totems used by you and them", true, "PvP"],
+  ["hitcolor", "Hit color", "Change the red flash when something is hit", false, "PvP"],
+  ["crosshair", "Crosshair", "Make your own crosshair", false, "PvP"],
+  ["cps", "CPS", "How fast you're clicking", true, "PvP"],
+  ["keystrokes", "Keystrokes", "Shows the keys you press", true, "PvP"],
+  ["counter", "Item counter", "Totems, pearls, gapples and crystals left", false, "PvP"],
+  ["armor", "Armor status", "How worn out your armor is", true, "PvP"],
+  ["fps", "FPS", "How smooth the game is running", true, "HUD"],
+  ["ping", "Ping", "Your delay to the server", true, "HUD"],
+  ["coords", "Coordinates", "Where you are in the world", true, "HUD"],
+  ["direction", "Direction", "Which way you're facing", false, "HUD"],
+  ["speed", "Speed", "How fast you're moving", false, "HUD"],
+  ["effects", "Potion effects", "Your potions and time left", true, "HUD"],
+  ["biome", "Biome", "The biome you're in", false, "World"],
   ["server", "Server", "The server you're on", false, "World"],
-  ["day", "Day counter", "Days in this world", false, "World"],
-  ["clock", "Clock", "Real-world time", false, "Utility"],
-  ["memory", "Memory", "What the game is using", false, "Utility"],
-  ["togglesprint", "Toggle sprint", "Always sprint forward", true, "Utility"],
-  ["discord", "Discord presence", "Needs an ID in Settings", false, "Utility"],
-  ["zoom", "Zoom", "Hold C", true, "Utility"],
+  ["day", "Day counter", "How many days you've survived", false, "World"],
+  ["clock", "Clock", "Real-life time", false, "Utility"],
+  ["memory", "Memory", "Memory the game is using", false, "Utility"],
+  ["togglesprint", "Toggle sprint", "Sprint without holding a key", true, "Utility"],
+  ["discord", "Discord presence", "Show friends you're playing Flower", false, "Utility"],
+  ["zoom", "Zoom", "Hold C to zoom in", true, "Utility"],
 ].map(([id, name, desc, def, category]) => ({ id, name, desc, def, category }));
+
+/** One-click screens for people who don't want to go through the list. Same lists as Modules.STYLES in the mod. */
+const STYLES = {
+  pvp: ['reach', 'combo', 'pops', 'cps', 'keystrokes', 'armor', 'counter', 'fps', 'ping', 'effects', 'togglesprint', 'zoom'],
+  survival: ['coords', 'direction', 'biome', 'day', 'armor', 'effects', 'fps', 'togglesprint', 'zoom'],
+  clean: ['fps', 'zoom'],
+};
+/** A style never touches these: they're personal rather than something on the screen. */
+const STYLE_SKIPS = ['discord', 'crosshair', 'hitcolor'];
 
 function bundledModDirs() {
   return [
@@ -274,6 +282,19 @@ function setModule(gameDir, key, enabled) {
   return readModules(gameDir);
 }
 
+/** Switches the whole screen to one style. Colours, sizes and positions are left alone. */
+function applyStyle(gameDir, key) {
+  const on = STYLES[key];
+  if (!on) throw new Error('Unknown style.');
+  const file = modulesPath(gameDir);
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* new */ }
+  for (const m of MODULES) if (!STYLE_SKIPS.includes(m.id)) cfg[m.id] = { ...(cfg[m.id] || {}), enabled: on.includes(m.id) };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+  return readModules(gameDir);
+}
+
 function readRawConfig(gameDir) {
   try { return JSON.parse(fs.readFileSync(configPath(gameDir), 'utf8')); } catch { return {}; }
 }
@@ -332,4 +353,4 @@ function setBackground(gameDir, srcPath) {
 }
 function clearBackground(gameDir) { fs.rmSync(backgroundPath(gameDir), { force: true }); return true; }
 
-module.exports = { perfStatus, syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, modIds, MOD_ID, findBundledFlowerJar, hasFlowerJar, mapLimit };
+module.exports = { applyStyle, STYLES, perfStatus, syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, modIds, MOD_ID, findBundledFlowerJar, hasFlowerJar, mapLimit };

@@ -7,17 +7,17 @@
   let page = 'play', sw = 0, sh = 0, paused = false, last = -1, dust = [];
   function place() {
     const W = innerWidth, H = innerHeight, name = PAGE[page], [w, h] = ART[name];
-    // the art is baked at 1.5x. Play shows the whole rose; other pages let the flower lean in from the right edge
-    let k = 1 / 1.5, x, y;
-    if (page === 'play') { k = Math.min((H - 110) / h, (W - 690) / w); x = 650 + (W - 650 - w * k) / 2; y = H - h * k - 26; }
-    else if (page === 'gallery') { k = Math.min(230 / w, (H - 480) / h); x = W - 48 - 135 - w * k / 2; y = H - 62 - h * k; }
-    else { k = Math.min(1 / 1.5 * (W > 1500 ? 1.1 : 1), (H - 200) / h); x = W - Math.min(w * k, (W > 1500 ? 330 : 232) + 20) + 14; y = Math.max(120, (H - h * k) * 0.42); }
+    // Play shows the whole rose; on other pages the bloom leans in over the top right corner
+    let k, x, y;
+    if (page === 'play') { k = Math.min((H - 84) / h, (W - 660) / w); x = 630 + (W - 630 - w * k) / 2; y = H - h * k + 8; }
+    else if (page === 'wardrobe') { k = Math.min((H - 40) / h, 0.95); x = W - w * k * 0.86; y = H - h * k + 30; }
+    else { k = 0.92; x = W - w * k * 0.7; y = -h * k * (h > w * 1.2 ? 0.06 : 0.12); }
     sw = w * k; sh = h * k;
-    Object.assign(el.style, { width: sw + 'px', height: sh + 'px', left: x + 'px', top: y + 'px', backgroundImage: `url(art/${name}.webp)`, backgroundSize: `${sw * 4}px ${sh * 4}px`, zIndex: page === 'gallery' ? 1 : 0 });
+    Object.assign(el.style, { width: sw + 'px', height: sh + 'px', left: x + 'px', top: y + 'px', backgroundImage: `url(art/${name}.webp)`, backgroundSize: `${sw * 4}px ${sh * 4}px`, zIndex: 0 });
     last = -1; pose(performance.now(), true);
     const d = devicePixelRatio || 1;
-    cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); g.font = '12px "Commit Mono"';
-    dust = Array.from({ length: 46 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, v: 3 + Math.random() * 7, s: Math.random() * 9, c: "*.'`,~"[i % 6], k: ['#5a3247', '#7a3a55', '#3f2a3a'][i % 3] }));
+    cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); g.font = '500 17px "Commit Mono"';
+    dust = Array.from({ length: 60 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, v: 3 + Math.random() * 7, s: Math.random() * 9, c: "*.'`,~"[i % 6], k: ['rgba(255,255,255,.5)', 'rgba(255,212,59,.65)', 'rgba(0,0,0,.28)'][i % 3] }));
     drawDust(0, 0);
   }
   function pose(t, force) {
@@ -34,5 +34,5 @@
   function loop(t) { if (!paused && !still && !document.hidden && t - before > 66) { const dt = Math.min(0.2, (t - before) / 1000); before = t; pose(t); drawDust(dt, t); } requestAnimationFrame(loop); }
   addEventListener('resize', place);
   window.Art = { page(p) { page = p; place(); }, pause(p) { paused = p; }, hide(h) { el.style.opacity = h ? 0 : 1; } };
-  document.fonts.load('12px "Commit Mono"').then(() => { place(); requestAnimationFrame(loop); });
+  document.fonts.load('500 17px "Commit Mono"').then(() => { place(); requestAnimationFrame(loop); });
 })();

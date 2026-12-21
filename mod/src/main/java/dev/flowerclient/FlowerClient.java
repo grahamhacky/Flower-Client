@@ -72,6 +72,6 @@ public final class FlowerClient implements ClientModInitializer {
         });
 
         dev.flowerclient.dev.AutoTest.init();
-        LOG.info("Flower Client 3 loaded for Minecraft 1.21.11");
+        LOG.info("Flower Client loaded for Minecraft 1.21.11");
     }
 }

@@ -22,7 +22,7 @@ const DEFAULTS = {
   closeOnLaunch: false,
   performanceMods: {
     sodium: true, lithium: true, 'ferrite-core': true, immediatelyfast: true,
-    moreculling: true, badoptimizations: true, entityculling: false, krypton: false,
+    badoptimizations: true, entityculling: false, krypton: false,
   },
   fpsPreset: 'custom',
   // Flower 2.0
@@ -34,6 +34,7 @@ const DEFAULTS = {
   migrated2: false,
   migrated3: false,
   seen3: false,
+  seen31: false,
   // Flower 3
   profile: 'main',
   profiles: [{ id: 'main', name: 'Main' }], // { id, name, perf, lastPlayed, from }

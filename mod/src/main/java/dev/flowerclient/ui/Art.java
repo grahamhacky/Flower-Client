@@ -31,12 +31,14 @@ public final class Art {
         double k = Math.sin(now / 1900.0 + phase) * 0.5 + 0.5;
         int i = (int) Math.round(k * (FRAMES - 1));
         float s = unit / BAKE;
+        A.img(g, f.tex[i], x - f.ax * s, y - f.ay * s, s, f.w, f.h, A.a(0xFF100006, alpha * .8f)); // a dark copy behind keeps it clear on bright pages
         A.img(g, f.tex[i], x - f.ax * s, y - f.ay * s, s, f.w, f.h, A.a(0xFFFFFFFF, alpha));
     }
 
     public static final float LOGO_W = 853 / BAKE, LOGO_H = 265 / BAKE;
     public static void logo(GuiGraphics g, float x, float y, float unit, float alpha) {
-        A.img(g, LOGO, x, y, unit / BAKE, 853, 265, A.a(0xFFFFFFFF, alpha));
+        A.img(g, LOGO, x, y + 2, unit / BAKE, 853, 265, A.a(0xFF3A0218, alpha));
+        for (int i = 0; i < 3; i++) A.img(g, LOGO, x, y, unit / BAKE, 853, 265, A.a(0xFFFFFFFF, alpha));
     }
 
     /** The meadow strip, sitting on the bottom edge and ending at the right one. */

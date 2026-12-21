@@ -24,7 +24,7 @@ public class HudEditorScreen extends Screen {
 
     public HudEditorScreen(Screen parent) { super(Component.literal("HUD layout")); this.parent = parent; }
 
-    @Override public void renderBackground(GuiGraphics g, int mx, int my, float d) { g.fill(0, 0, width, height, minecraft.level == null ? A.BG : 0x500C070D); }
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float d) { g.fill(0, 0, width, height, minecraft.level == null ? A.PAGE : 0x500C070D); }
 
     private List<Module> shown() { List<Module> l = new ArrayList<>(); for (Module m : Modules.ALL) if (m.enabled && m.isHud()) l.add(m); return l; }
 
@@ -39,30 +39,31 @@ public class HudEditorScreen extends Screen {
             for (Module m : shown()) {
                 int x = m.x(minecraft), y = m.y(minecraft), w = m.w(minecraft), h = m.h(minecraft);
                 m.drawAt(g, minecraft, x, y, now);
-                int c = m == over ? A.ROSE : 0x60F6EAF0;
+                int c = m == over ? A.GO : 0x60F6EAF0;
                 g.fill(x - 1, y - 1, x + w + 1, y, c); g.fill(x - 1, y + h, x + w + 1, y + h + 1, c);
                 g.fill(x - 1, y, x, y + h, c); g.fill(x + w, y, x + w + 1, y + h, c);
                 if (m == over) {
                     String s = m.name + " " + Math.round(m.scale * 100) + "%";
                     int tw = A.w(s) + 8, tx = Math.max(0, Math.min(width - tw, x)), ty = y > 16 ? y - 14 : y + h + 2;
-                    g.fill(tx, ty, tx + tw, ty + 12, A.ROSE);
-                    A.t(g, s, tx + 4, ty + 2, A.DARK);
+                    g.fill(tx, ty, tx + tw, ty + 12, A.GO);
+                    A.t(g, s, tx + 4, ty + 2, A.OINK);
                 }
             }
         } finally { Module.sample = false; }
-        if (lineX >= 0) g.fill(lineX, 0, lineX + 1, height, A.ROSE);
-        if (lineY >= 0) g.fill(0, lineY, width, lineY + 1, A.ROSE);
+        if (lineX >= 0) g.fill(lineX, 0, lineX + 1, height, A.GO);
+        if (lineY >= 0) g.fill(0, lineY, width, lineY + 1, A.GO);
 
-        String s = "Drag to move    Wheel resizes    Arrows nudge    Alt moves freely    R resets    Esc when you're done";
-        float k = Math.min(1f, (width - 20f) / (A.w(s) + 16));
-        g.pose().pushMatrix();
-        g.pose().translate(width / 2f, height * 0.76f);
-        g.pose().scale(k, k);
-        int w = A.w(s) + 16;
-        g.fill(-w / 2, 0, w / 2, 14, 0xE00C070D);
-        A.t(g, s, -w / 2 + 8, 3, A.INK);
-        g.pose().popMatrix();
+        // what to do, in one line, and the two things you can press
+        String s = "Drag things where you want them. Scroll over one to resize it.";
+        int w = Math.max(A.w(s) + 24, 236), x = (width - w) / 2, y = barY();
+        A.px(g, x, y, x + w, y + 46, A.PAGE);
+        A.t(g, s, (width - A.w(s)) / 2, y + 7, A.WHITE);
+        A.button(g, "Put it all back", width / 2 - 108, y + 22, 104, 18, in(mx, my, width / 2 - 108, y + 22), A.DEEP);
+        A.go(g, "Done", width / 2 + 4, y + 22, 104, 18, in(mx, my, width / 2 + 4, y + 22));
     }
+
+    private int barY() { return (int) (height * 0.66f); }
+    private static boolean in(double mx, double my, int x, int y) { return mx >= x && mx < x + 104 && my >= y && my < y + 18; }
 
     private Module at(double x, double y) {
         List<Module> l = shown();
@@ -91,6 +92,8 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
+        if (in(e.x(), e.y(), width / 2 + 4, barY() + 22)) { onClose(); return true; }
+        if (in(e.x(), e.y(), width / 2 - 108, barY() + 22)) { Modules.resetLayout(); return true; }
         Module.sample = true;
         try {
             Module m = at(e.x(), e.y());
