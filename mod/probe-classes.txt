@@ -1,0 +1,7 @@
+net.minecraft.client.gui.GuiGraphics
+net.minecraft.client.gui.screens.Screen
+net.minecraft.client.gui.screens.inventory.InventoryScreen
+net.minecraft.client.KeyMapping
+net.minecraft.client.renderer.GameRenderer
+net.minecraft.world.entity.player.PlayerSkin
+net.minecraft.client.renderer.entity.player.AvatarRenderer

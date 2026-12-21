@@ -3,17 +3,17 @@
   "id": "flowerclient",
   "version": "${version}",
   "name": "Flower Client",
-  "description": "A clean PvP client: HUD mods, zoom, toggle sprint and a drag-and-drop HUD editor.",
+  "description": "Flower for Minecraft 1.21.11: HUD modules, zoom, toggle sprint, cosmetics and an End-themed menu.",
   "authors": ["Vizezx"],
   "license": "MIT",
   "icon": "assets/flowerclient/icon.png",
   "environment": "client",
   "entrypoints": { "client": ["dev.flowerclient.FlowerClient"] },
-  "mixins": ["flowerclient.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.1",
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
     "fabric-api": "*",
     "java": ">=21"
-  }
+  },
+  "mixins": ["flowerclient.mixins.json"]
 }
