@@ -104,3 +104,4 @@ summary{cursor:pointer;font-weight:700;font-size:18px}summary:hover{color:var(--
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .mod .pv span{color:#fff!important;font-size:17px;line-height:22px}
 .row{clip-path:polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px))}
+.card.added .t2{color:#5b4350;font-weight:600}
