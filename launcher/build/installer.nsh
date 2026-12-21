@@ -1,4 +1,4 @@
-; Flower 2.0 installer look: a short dark flow (Welcome, Installing, Done) on the launcher's colours.
+; Flower 3 installer look: a short dark flow (Welcome, Installing, Done) on the launcher's colours.
 ; Included by electron-builder before its page definitions, so these defines reach MUI2.
 
 !define MUI_BGCOLOR "120D1C"
@@ -7,8 +7,8 @@
 !define MUI_INSTFILESPAGE_PROGRESSBAR "smooth"
 !ifndef BUILD_UNINSTALLER
   !define MUI_CUSTOMFUNCTION_GUIINIT flowerGuiInit
-  !define MUI_WELCOMEPAGE_TITLE "Flower 2.0"
-  !define MUI_WELCOMEPAGE_TEXT "The Minecraft launcher with a little more care in it.$\r$\n$\r$\nEvery version gets its own mods, worlds and settings, performance mods keep themselves up to date, and the new glass look comes with it.$\r$\n$\r$\nIt installs for your Windows account only, so no admin password is needed.$\r$\n$\r$\nClick Install to start."
+  !define MUI_WELCOMEPAGE_TITLE "Flower 3"
+  !define MUI_WELCOMEPAGE_TEXT "A Minecraft 1.21.11 launcher in obsidian and amethyst.$\r$\n$\r$\nEverything it runs is built for 1.21.11: the Flower mod, the performance mods and whatever you add from Modrinth.$\r$\n$\r$\nIt installs for your Windows account only, so no admin password is needed.$\r$\n$\r$\nClick Install to start."
   !define MUI_FINISHPAGE_TITLE "You're all set"
   !define MUI_FINISHPAGE_TEXT "Flower is installed.$\r$\n$\r$\nOpen it, sign in with Microsoft and press Play. It updates itself from now on."
   !define MUI_FINISHPAGE_RUN_TEXT "Open Flower now"
