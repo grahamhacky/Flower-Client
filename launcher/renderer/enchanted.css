@@ -175,3 +175,4 @@ main{inset:78px 0 96px 0}
 .endprev{display:block;width:100%;height:180px;image-rendering:pixelated;box-shadow:0 0 0 3px #000}
 .snav button[aria-pressed=true],.snav button.on,.snav button[aria-current]{background:#2a1f40!important;box-shadow:inset 3px 0 0 var(--ame)!important}
 .mr-cats button.on,.mr-cats button[aria-pressed=true]{background:#2a1f40!important;box-shadow:inset 3px 0 0 var(--ame)!important}
+.kbd{white-space:nowrap;padding:0 6px}
