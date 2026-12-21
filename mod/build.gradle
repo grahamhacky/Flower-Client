@@ -24,3 +24,11 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+loom {
+    runs {
+        client {
+            programArgs "--width", "1280", "--height", "720"
+        }
+    }
+}
