@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")/../mod"
 OUT="$PWD/../shots"; mkdir -p "$OUT" run
-printf 'guiScale:2\nonboardAccessibility:false\ntutorialStep:none\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\nfullscreen:false\nrenderDistance:6\nsoundCategory_master:0.0\n' > run/options.txt
+printf 'guiScale:2\npauseOnLostFocus:false\nonboardAccessibility:false\ntutorialStep:none\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\nfullscreen:false\nrenderDistance:6\nsoundCategory_master:0.0\n' > run/options.txt
 export DISPLAY=:99
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
 sleep 2
@@ -14,7 +14,7 @@ grep -a "flower-autotest" "$OUT/run1.log"
 
 if [ -d "$PWD/../world" ]; then
   mkdir -p run/saves && cp -r "$PWD/../world" run/saves/flowertest
-  FLOWER_AUTOTEST=world timeout 900 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run2.log" 2>&1
+  FLOWER_AUTOTEST=world timeout 600 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run2.log" 2>&1
   grep -a "flower-autotest" "$OUT/run2.log"
 fi
 cp run/screenshots/*.png "$OUT/" 2>/dev/null

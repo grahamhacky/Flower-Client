@@ -10,8 +10,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Zoom: scales the field of view while the zoom key is held. */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true, require = 0)
+    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void flower$zoom(CallbackInfoReturnable<Float> cir) {
+        dev.flowerclient.FlowerClient.zoomHook = true;
         float f = Zoom.factor();
         if (f != 1f) cir.setReturnValue(cir.getReturnValue() * f);
     }
