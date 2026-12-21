@@ -22,7 +22,7 @@ const DEFAULTS = {
   closeOnLaunch: false,
   performanceMods: {
     sodium: true, lithium: true, 'ferrite-core': true, immediatelyfast: true,
-    moreculling: true, badoptimizations: true, entityculling: false, krypton: false, indium: false,
+    moreculling: true, badoptimizations: true, entityculling: false, krypton: false,
   },
   fpsPreset: 'custom',
   // Flower 2.0

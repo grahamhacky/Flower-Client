@@ -15,7 +15,6 @@ const PERFORMANCE = {
   badoptimizations: { name: 'BadOptimizations', desc: 'Trims per-frame CPU overhead' },
   entityculling: { name: 'Entity Culling', desc: "Skips rendering entities you can't see" },
   krypton: { name: 'Krypton', desc: 'Faster, lighter networking stack' },
-  indium: { name: 'Indium', desc: 'Sodium support for mods using Fabric rendering' },
 };
 const REQUIRED = ['fabric-api'];
 

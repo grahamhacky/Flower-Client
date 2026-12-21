@@ -1,557 +1,368 @@
 'use strict';
-/* Flower 2.0 launcher renderer. Talks to the main process only through window.flower (preload.js). */
-
+/* Flower 3 launcher. Talks to the main process only through window.flower (preload.js). */
 const api = window.flower;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gb = (mb) => (mb / 1024).toFixed(mb % 1024 ? 1 : 0) + ' GB';
-const fmtNum = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n));
+const num = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function ago(ms) {
-  if (!ms) return '';
+  if (!ms) return 'not played yet';
   const s = (Date.now() - ms) / 1000;
   if (s < 90) return 'just now';
   if (s < 3600) return Math.round(s / 60) + ' minutes ago';
-  if (s < 86400) { const h = Math.round(s / 3600); return h === 1 ? 'an hour ago' : h + ' hours ago'; }
+  if (s < 86400) return plural(Math.round(s / 3600), 'hour') + ' ago';
   const d = Math.round(s / 86400);
   return d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : new Date(ms).toLocaleDateString();
 }
-const THEMES = { aurora: 'Frozen Aurora', lagoon: 'Sunset Lagoon', bloom: 'Cherry Dusk' };
-const themeFor = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['aurora', 'lagoon', 'bloom'][h % 3]; };
+const state = { settings: null, account: null, info: null, profiles: [], modules: [], perf: null, perfMeta: {}, presets: [], system: null, page: 'play', busy: false, playing: false, server: { state: 'stopped' }, worlds: [], installed: {} };
+const on = (id, ev, fn) => $('#' + id).addEventListener(ev, fn);
+const busyBtn = async (b, text, fn) => { const t = b.textContent; b.disabled = true; b.textContent = text; try { return await fn(); } catch (e) { fail(e); } finally { b.disabled = false; b.textContent = t; } };
 
-const state = { settings: null, account: null, info: null, versions: [], instances: [], modules: [], perfStatus: null, presets: [], system: null, page: 'home', busy: false, server: { state: 'stopped' }, worlds: [] };
-
-/* ------------------------------------------------------------- toasts */
 function toast(title, sub = '', kind = 'ok', ms = 5000) {
-  if (kind === 'info') kind = 'ok';
   const t = document.createElement('div');
-  t.className = 'toast lg pill ' + kind;
-  t.style.setProperty('--ms', ms + 'ms');
-  t.innerHTML = `<span class="ok">${ico(kind === 'error' ? 'x' : 'check')}</span><div><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div><i class="tb"></i>`;
+  t.className = 'toast ' + kind;
+  t.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`;
   $('#toasts').appendChild(t);
-  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('on')));
-  setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 600); }, ms);
+  while ($('#toasts').childElementCount > 2) $('#toasts').firstChild.remove();
+  setTimeout(() => t.remove(), ms);
 }
 const fail = (e) => toast(e.message || String(e), '', 'error', 8000);
-
-/* ------------------------------------------------------------- icons + chrome */
-function paintIcons(root = document) {
-  $$('[data-i]', root).forEach((el) => { if (!el.dataset.iDone) { el.insertAdjacentHTML('afterbegin', ico(el.dataset.i)); el.dataset.iDone = 1; } });
-}
-$('#mark').innerHTML = flowerMark(24);
-$('#wmark').innerHTML = flowerMark(54);
 $$('[data-win]').forEach((b) => b.addEventListener('click', () => api.window[b.dataset.win]()));
 
-/* ------------------------------------------------------------- background */
-const bgCanvas = $('#bg');
-function applyLook() {
-  const s = state.settings;
-  FlowerBG.set(bgCanvas, s.menuBackground);
-  FlowerBG.paused = s.animatedBackground === false;
-  document.body.classList.remove('accent-mint', 'accent-ice', 'accent-sun');
-  if (s.accent && s.accent !== 'petal') document.body.classList.add('accent-' + s.accent);
-  document.body.style.setProperty('--frost', s.glass);
-  document.body.classList.toggle('frosted', s.glass > 0.5);
-  $$('.lens').forEach((el) => { el.dataset.blur = String(Math.round(3 + s.glass * 14 + (el.classList.contains('deep') ? 6 : 0))); el._lensKey = null; });
-  applyLenses(document.getElementById(state.page) || document);
-  applyLenses($('header.top'));
-}
-
-/* ------------------------------------------------------------- navigation */
-const nav = $('#nav');
+/* ------------------------------------------------------------- pages + sheets */
+const FOOT = {
+  play: [['Enter', 'play'], ['P', 'switch profile'], ['Ctrl 1-7', 'pages'], ['Ctrl K', 'find anything']],
+  profiles: [['N', 'new'], ['D', 'duplicate'], ['C', 'copy share code'], ['Enter', 'play']],
+  discover: [['/', 'search'], ['Ctrl K', 'find anything']],
+  gallery: [['← →', 'browse'], ['C', 'copy'], ['T', 'text art'], ['Del', 'bin']],
+  wardrobe: [['Drag', 'turn your player']], server: [['Ctrl K', 'find anything']], settings: [['Ctrl K', 'find anything']],
+};
+const PAGES = Object.keys(FOOT);
 function go(page) {
-  if (!document.getElementById(page)) page = 'home';
   state.page = page;
+  document.body.dataset.page = page;
   $$('.page').forEach((p) => p.classList.toggle('on', p.id === page));
-  $$('button', nav).forEach((b) => b.toggleAttribute('aria-current', b.dataset.page === page));
-  UI.drop(nav);
-  const el = document.getElementById(page);
-  UI.segs(el); UI.count(el); UI.pour(el);
-  requestAnimationFrame(() => applyLenses(el));
-  if (page === 'home') renderHome();
-  if (page === 'instances') renderInstances();
-  if (page === 'mods') renderModsPage();
-  if (page === 'modrinth') renderModrinth();
-  if (page === 'wardrobe') startWardrobe();
-  if (page === 'settings') renderSettings();
+  $$('#nav button').forEach((b) => (b.dataset.page === page ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  $('#foot').innerHTML = FOOT[page].map(([k, t]) => `<span><b>${k}</b> ${t}</span>`).join('');
+  Art.page(page);
+  ({ play: renderPlayPage, profiles: renderProfiles, discover: renderDiscover, gallery: loadGallery, wardrobe: startWardrobe, server: renderSrv, settings: renderSettings })[page]();
 }
-nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.page); });
-document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey && /^[1-7]$/.test(e.key)) go(['home', 'instances', 'mods', 'modrinth', 'wardrobe', 'server', 'settings'][+e.key - 1]);
-  if (e.key === 'Escape') $$('.overlay.on').forEach((o) => { if (o.id !== 'welcome') o.classList.remove('on'); });
+$('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { go(b.dataset.page); b.blur(); } });
+const sheet = (id, show = true) => $('#' + id).classList.toggle('on', show);
+const openSheet = () => $('.over.on');
+
+/** A small dialog that asks for one line of text, or just for a yes. Resolves to the text, true, or null. */
+let asking = null;
+function ask({ title, text = '', value = null, ok, check }) {
+  $('#ask-title').textContent = title; $('#ask-text').textContent = text; $('#ask-ok').textContent = ok; $('#ask-err').textContent = '';
+  const i = $('#ask-in'); i.hidden = value === null; i.value = value || '';
+  sheet('ask'); (value === null ? $('#ask-ok') : i).focus(); i.select();
+  return new Promise((res) => { asking = { res, check, input: value !== null }; });
+}
+function answer(v) { if (!asking) return; const a = asking; asking = null; sheet('ask', false); a.res(v); }
+$('#ask form').addEventListener('submit', (e) => {
+  e.preventDefault(); if (!asking) return;
+  if (!asking.input) return answer(true);
+  const v = $('#ask-in').value.trim(), err = !v ? 'Type something first.' : asking.check && asking.check(v);
+  if (err) { $('#ask-err').textContent = err; return; }
+  answer(v);
 });
-const sheet = (id, on = true) => { const o = $('#' + id); o.classList.toggle('on', on); if (on) { paintIcons(o); requestAnimationFrame(() => applyLenses(o)); } };
+on('ask-no', 'click', () => answer(null));
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && !e.shiftKey && !e.altKey) {
+    if (/^[1-7]$/.test(e.key)) { go(PAGES[+e.key - 1]); e.preventDefault(); return; }
+    if (e.key.toLowerCase() === 'k') { openFind(); e.preventDefault(); return; }
+  }
+  if (e.key === 'Escape') { const o = openSheet(); if (!o) return; if (o.id === 'ask') answer(null); else if (o.id !== 'welcome') sheet(o.id, false); return; }
+  if (openSheet() || e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase(), p = state.page;
+  const act = {
+    play: { enter: () => play(), p: nextProfile }, profiles: { enter: () => play(), n: newProfile, d: duplicate, c: copyCode },
+    discover: { '/': () => $('#mr-q').focus() },
+    gallery: { arrowleft: () => step(-1), arrowright: () => step(1), c: copyShot, t: textArt, delete: binShot },
+  }[p];
+  if (act && act[k]) { e.preventDefault(); act[k](); }
+});
+
+/* ------------------------------------------------------------- find anything */
+let finds = [], findAt = 0;
+function openFind() { if (openSheet()) return; sheet('find'); $('#find-q').value = ''; renderFind(); $('#find-q').focus(); }
+function renderFind() {
+  const q = $('#find-q').value.trim().toLowerCase(), all = [];
+  PAGES.forEach((p) => all.push([p[0].toUpperCase() + p.slice(1), 'page', () => go(p)]));
+  state.profiles.forEach((p) => all.push([p.name, p.selected ? 'current profile' : 'switch to profile', () => useProfile(p.id)]));
+  state.worlds.forEach((w) => all.push([w.name, 'open world', () => play({ world: w.name })]));
+  state.settings.servers.forEach((s) => all.push([s.name || s.address, 'join server', () => play({ server: s.address })]));
+  state.modules.forEach((m) => all.push([m.name, m.enabled ? 'turn off' : 'turn on', () => setModule(m.id, !m.enabled)]));
+  Object.entries(state.perfMeta).forEach(([k, m]) => all.push([m.name, state.settings.performanceMods[k] ? 'turn off' : 'turn on', () => setPerf(k, !state.settings.performanceMods[k])]));
+  [['Memory', 'java'], ['Java flags', 'java'], ['Window size', 'game'], ['Launcher folder', 'game'], ['Discord', 'discord'], ['Check for updates', 'about'], ['Game log', 'log']].forEach(([n, s]) => all.push([n, 'setting', () => { go('settings'); showSec(s); }]));
+  finds = all.filter(([n, k]) => !q || (n + ' ' + k).toLowerCase().includes(q)).slice(0, 10); findAt = 0;
+  paintFind();
+}
+function paintFind() {
+  $('#find-list').innerHTML = finds.map(([n, k], i) => `<button class="r ${i === findAt ? 'on' : ''}" data-i="${i}"><span class="g">${esc(n)}</span><span class="t3">${esc(k)}</span></button>`).join('') || '<div class="empty">Nothing matches.</div>';
+}
+function runFind(i) { const f = finds[i]; if (!f) return; sheet('find', false); f[2](); }
+on('find-q', 'input', renderFind);
+on('find-q', 'keydown', (e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (d && finds.length) { findAt = (findAt + d + finds.length) % finds.length; paintFind(); e.preventDefault(); } if (e.key === 'Enter') runFind(findAt); });
+$('#find-list').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) runFind(+b.dataset.i); });
+$$('.over').forEach((o) => o.addEventListener('mousedown', (e) => { if (e.target === o && ['find', 'launch'].includes(o.id)) sheet(o.id, false); }));
 
 /* ------------------------------------------------------------- account */
 function renderAccount() {
-  const box = $('#account'), a = state.account;
-  if (a) {
-    box.innerHTML = `<img alt="" src="https://mc-heads.net/avatar/${esc(a.id)}/68" /><div class="who"><b>${esc(a.name)}</b><span>Microsoft account</span></div><button class="btn icon sm" id="logout" aria-label="Sign out" title="Sign out">${ico('exit')}</button>`;
-    $('img', box).addEventListener('error', (e) => e.target.remove());
-    $('#logout').addEventListener('click', async () => { await api.account.logout(); state.account = null; renderAccount(); toast('Signed out'); });
-  } else {
-    box.innerHTML = `<button class="btn sm" id="login"><span class="ms"><i style="background:#f25022"></i><i style="background:#7fba00"></i><i style="background:#00a4ef"></i><i style="background:#ffb900"></i></span>Sign in</button>`;
-    $('#login').addEventListener('click', login);
-  }
+  const a = state.account;
+  $('#account').innerHTML = a ? `<span>${esc(a.name)}</span><button class="link" id="logout">Sign out</button>` : '<button class="btn" id="login">Sign in</button>';
+  if (a) on('logout', 'click', async () => { try { await api.account.logout(); state.account = null; renderAccount(); toast('Signed out'); } catch (e) { fail(e); } });
+  else on('login', 'click', login);
   renderPlay();
-  renderGreeting();
+  if (state.page === 'wardrobe') renderSkinPanel();
 }
 async function login() {
-  try {
-    $('#play-sub').textContent = 'Finish signing in in the Microsoft window';
-    state.account = await api.account.login();
-    renderAccount();
-    toast(`Signed in as ${state.account.name}`);
-    renderSkinPanel();
-  } catch (e) { renderPlay(); fail(e); }
-}
-function renderGreeting() {
-  const h = new Date().getHours();
-  const part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const g = $('#greet');
-  g.lastChild.nodeType === 3 ? (g.lastChild.textContent = state.account ? `${part}, ${state.account.name}` : 'Sign in to play') : g.append(part);
+  try { $('#go-sub').textContent = 'Finish in the\nMicrosoft window'; state.account = await api.account.login(); renderAccount(); toast(`Signed in as ${state.account.name}`); }
+  catch (e) { renderPlay(); fail(e); }
 }
 
-/* ------------------------------------------------------------- instances */
-const cur = () => state.instances.find((i) => i.selected) || { id: state.settings.mcVersion, name: 'Minecraft ' + state.settings.mcVersion, mods: 0, worlds: 0 };
-const verInfo = (id) => state.versions.find((v) => v.id === id) || {};
-async function loadInstances() {
-  try { state.instances = await api.instances.list(); } catch (e) { fail(e); }
-}
-async function selectInstance(id) {
-  if (!id || id === state.settings.mcVersion) return;
-  try {
-    const r = await api.instances.select(id);
-    state.settings = r.settings; state.instances = r.list;
-    state.perfStatus = null; state.modules = await api.modules.get().catch(() => []);
-    mr.loaded = false; mr.hits = []; mr.cats = null;
-    toast(`Switched to ${cur().name}`, 'Its own mods, worlds and settings are loaded');
-    renderPlay(); go(state.page);
-    refreshPerfStatus();
-  } catch (e) { fail(e); }
-}
-function instMenu(anchor) {
-  closeMenus();
-  const m = document.createElement('div');
-  m.className = 'menu lg deep';
-  m.innerHTML = state.instances.map((i) => `<button data-id="${esc(i.id)}" class="${i.selected ? 'on' : ''}">${esc(i.name)}<span>${esc(i.id)}</span></button>`).join('') + `<div class="sep" style="margin:4px 0"></div><button data-new>${ico('plus')}New instance</button><button data-all>${ico('stack')}Manage instances</button>`;
-  document.body.appendChild(m);
-  const r = anchor.getBoundingClientRect();
-  m.style.left = r.left + 'px'; m.style.top = r.bottom + 10 + 'px';
-  applyLenses(m);
-  m.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    closeMenus();
-    if (b.dataset.id) selectInstance(b.dataset.id);
-    else if (b.hasAttribute('data-new')) openNewInstance();
-    else go('instances');
-  });
-  setTimeout(() => document.addEventListener('click', closeMenus, { once: true }), 0);
-}
-function closeMenus() { $$('.menu').forEach((m) => m.remove()); }
-$('#inst-sw').addEventListener('click', (e) => { e.stopPropagation(); instMenu($('#inst-sw')); });
-
-function openNewInstance() {
-  const have = new Set(state.instances.filter((i) => i.exists).map((i) => i.id));
-  $('#vlist').innerHTML = state.versions.map((v) => `<button data-id="${esc(v.id)}" class="${have.has(v.id) ? 'has' : ''}"><b>${esc(v.id)}</b><span>${have.has(v.id) ? 'Already an instance' : v.flower ? 'Flower built in' : v.added ? 'New release, performance mods' : 'Performance mods only'}</span></button>`).join('');
-  sheet('newinst');
-}
-$('#vlist').addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-id]'); if (!b) return;
-  sheet('newinst', false);
-  await selectInstance(b.dataset.id);
-  await loadInstances();
-  if (state.page === 'instances') renderInstances();
-});
-$('#newinst-x').addEventListener('click', () => sheet('newinst', false));
-
-function renderInstances() {
-  const grid = $('#igrid');
-  grid.innerHTML = state.instances.map((i) => `<button class="inst lg lens ${i.selected ? 'sel' : ''}" data-blur="5" data-id="${esc(i.id)}"><canvas data-thumb="${themeFor(i.id)}"></canvas><div class="n"><b>${esc(i.name)}</b><span class="chip"><b>${esc(i.id)}</b></span></div><div class="facts"><span>${ico('mods')}${i.mods} mods</span><span>${ico('globe')}${i.worlds} ${i.worlds === 1 ? 'world' : 'worlds'}</span><span>${ico('clock')}${i.lastPlayed ? ago(i.lastPlayed) : 'not played'}</span></div></button>`).join('')
-    + `<button class="inst lg clear new press lens" data-blur="4" id="inst-new"><div><div class="pl">${ico('plus')}</div><b class="h">New instance</b><div class="t3 sm" style="margin-top:4px">Any version from 1.16.5 to ${esc(state.versions[0] ? state.versions[0].id : '')}</div></div></button>`;
-  $$('canvas[data-thumb]', grid).forEach((c, k) => FlowerBG.still(c, c.dataset.thumb, 3000 + k * 1700));
-  $$('.inst[data-id]', grid).forEach((b) => b.addEventListener('click', () => selectInstance(b.dataset.id)));
-  $('#inst-new').addEventListener('click', openNewInstance);
-  const i = cur(), v = verInfo(i.id), mem = memNow();
-  const java = parseInt(i.id, 10) >= 26 ? 25 : 21;
-  $('#inst-detail').innerHTML = `<div class="card lg deep lens" data-blur="12" style="padding:20px">
-      <div class="row" style="justify-content:space-between"><div style="min-width:0"><input class="field d3" id="inst-name" value="${esc(i.name)}" style="height:36px;width:220px;font:660 19px var(--display)" spellcheck="false" /><div class="t3 sm" style="margin-top:6px">${v.flower ? 'Flower is built in for this version' : 'Fabric and performance mods'}</div></div><button class="btn rose sm" id="inst-play">${ico('play')}Play</button></div>
-      <div class="kv"><div><span>Minecraft</span><b>${esc(i.id)}</b></div><div><span>Loader</span><b>Fabric</b></div><div><span>Java</span><b>${java}, downloaded for you</b></div><div><span>Memory</span><b>${gb(mem)}</b></div></div>
-      <div class="sep"></div>
-      <div class="tree">${[['mods', 'mods', `${i.mods} mods, only for ${i.id}`], ['saves', 'globe', `${i.worlds} ${i.worlds === 1 ? 'world' : 'worlds'}`], ['config', 'gear', 'Keybinds, video and Flower HUD'], ['resourcepacks', 'image', 'Resource packs'], ['screenshots', 'image', 'Screenshots']].map(([sub, ic, d]) => `<div class="li" data-sub="${sub}"><span class="fi">${ico(ic)}</span><div class="grow"><b>${sub}</b><span>${esc(d)}</span></div>${ico('right')}</div>`).join('')}</div>
-      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" id="inst-open">${ico('folder')}Open instance folder</button></div>
-    </div>`;
-  $('#inst-play').addEventListener('click', () => play());
-  $('#inst-open').addEventListener('click', () => api.instances.open(i.id).catch(fail));
-  $$('#inst-detail .li[data-sub]').forEach((r) => r.addEventListener('click', () => api.instances.open(i.id, r.dataset.sub).catch(fail)));
-  $('#inst-name').addEventListener('change', async (e) => { try { state.instances = await api.instances.rename(i.id, e.target.value); renderInstances(); renderPlay(); } catch (err) { fail(err); } });
-  requestAnimationFrame(() => applyLenses($('#instances')));
-}
-
-/* ------------------------------------------------------------- home */
-function memNow() {
-  const s = state.settings;
-  return s.autoJvm && state.system ? state.system.recommended.ramMb : s.ramMb;
-}
+/* ------------------------------------------------------------- play */
+const cur = () => state.profiles.find((p) => p.selected) || { id: 'main', name: 'Main', mods: 0 };
+function takeProfiles(r) { state.profiles = r.list; if (r.settings) state.settings = r.settings; }
+const perfOn = () => (state.perf || []).filter((m) => m.enabled && !m.fromPack);
 function renderPlay() {
   if (!state.settings) return;
-  const i = cur(), btn = $('#play');
-  btn.classList.toggle('busy', state.busy);
-  btn.classList.toggle('signin', !state.account && !state.busy);
-  $('#play-label').textContent = state.busy ? 'Starting' : state.account ? 'Play' : 'Sign in';
-  const joining = state.settings.joinOnLaunch && state.settings.server;
-  $('#play-sub').textContent = !state.account ? 'with Microsoft' : joining ? `Joins ${state.settings.server}` : state.worlds[0] && verInfo(i.id).quickPlay !== false && quickPlayOk(i.id) ? `Or open ${state.worlds[0].name} below` : `Minecraft ${i.id}`;
-  $('#inst-title').textContent = i.name;
-  $('#sw-name').textContent = i.name;
-  $('#sw-sub').textContent = `${i.id} instance`;
-  FlowerBG.still($('#inst-thumb'), themeFor(i.id), 5000);
-}
-const quickPlayOk = (id) => { const [a, b] = String(id).split('.').map((n) => parseInt(n, 10) || 0); return a > 1 || (a === 1 && b >= 20); };
-function renderReady() {
-  const box = $('#ready'), st = state.perfStatus;
-  const on = st ? st.filter((m) => m.enabled) : [];
-  let cls = 'wait', icon = 'refresh', title = 'Checking mods', sub = 'Asking Modrinth for this version';
-  if (st === false) { cls = 'warn'; icon = 'globe'; title = 'Offline'; sub = 'Cached mods will be used'; }
-  else if (st && on.length && on.every((m) => m.offline)) { cls = 'warn'; icon = 'globe'; title = "Couldn't reach Modrinth"; sub = 'Mods you already have will be used'; }
+  const s = state.settings, p = cur(), l = s.lastLaunch;
+  $('#go-label').textContent = state.playing ? 'Playing' : state.busy ? 'Starting' : state.account ? 'Play' : 'Sign in';
+  const about = l ? `ready in about ${Math.round(l.mods + l.files + l.load)} s` : 'Minecraft 1.21.11';
+  $('#go-sub').textContent = !state.account ? 'with Microsoft' : `${p.name}\n${s.joinOnLaunch && s.server ? 'joins ' + s.server : about}`;
+  const w = state.worlds[0], c = $('#cont');
+  c.hidden = !w || !state.account || state.busy;
+  if (w) c.textContent = `Or continue ${w.name}, ${ago(w.lastPlayed)}`;
+  const box = $('#ready'), st = state.perf, act = perfOn();
+  let t = `Minecraft 1.21.11 with your ${p.name} profile. Checking its mods.`, warn = false;
+  if (st === false || (act.length && act.every((m) => m.offline))) { warn = true; t = "Couldn't reach Modrinth. The mods you already have will be used."; }
   else if (st) {
-    const missing = on.filter((m) => !m.latest && !m.offline), updates = on.filter((m) => m.latest && !m.upToDate);
-    if (missing.length) { cls = 'warn'; icon = 'bolt'; title = `${on.length - missing.length} of ${on.length} performance mods`; sub = `${missing.map((m) => m.name).join(', ')} ${missing.length === 1 ? 'has' : 'have'} no build for ${cur().id} yet`; }
-    else if (updates.length) { cls = ''; icon = 'download'; title = `${updates.length} ${updates.length === 1 ? 'update' : 'updates'} ready`; sub = `${updates.map((m) => `${m.name} ${m.latest.version}`).slice(0, 2).join(', ')} install when you press Play`; }
-    else { cls = ''; icon = 'check'; title = 'Ready to play'; sub = on.length ? `All ${on.length} performance mods are current` : 'Performance mods are off'; }
-    const b = $('#mods-badge'); b.hidden = !updates.length; b.textContent = updates.length;
+    const none = act.filter((m) => !m.latest && !m.offline), up = act.filter((m) => m.installed && m.latest && !m.upToDate), fresh = act.filter((m) => !m.installed && m.latest);
+    if (none.length) { warn = true; t = `${none.map((m) => m.name).join(' and ')} ${none.length === 1 ? 'has' : 'have'} no 1.21.11 build. Everything else is ready.`; }
+    else if (up.length) t = `${up.map((m) => m.name).join(', ')} will update when you press Play.`;
+    else if (fresh.length) t = `Your ${p.name} profile is ready. ${plural(fresh.length, 'performance mod')} will be added when you press Play.`;
+    else t = `Your ${p.name} profile is ready: ${plural(p.mods, 'mod')}, all up to date.`;
   }
-  box.className = 'ready ' + cls;
-  box.innerHTML = `<span class="ok">${ico(icon)}</span><div><b>${esc(title)}</b><span>${esc(sub)}</span></div>`;
+  box.textContent = t; box.classList.toggle('warn', warn);
 }
-async function refreshPerfStatus() {
-  state.perfStatus = null; renderReady();
-  try { state.perfStatus = await api.modules.status(); } catch { state.perfStatus = false; }
-  renderReady();
-  if (state.page === 'mods' && mods.tab === 'perf') renderModList();
+async function refreshPerf() {
+  state.perf = null; renderPlay();
+  try { state.perf = await api.modules.status(); } catch { state.perf = false; }
+  renderPlay(); if (state.page === 'profiles') renderDetail();
 }
-async function renderHome() {
-  if (!state.settings) return;
-  renderPlay(); renderReady();
-  const i = cur(), v = verInfo(i.id), on = Object.values(state.settings.performanceMods).filter(Boolean).length;
-  $('#home-chips').innerHTML = `<span class="chip">Minecraft <b>${esc(i.id)}</b></span><span class="chip">Fabric</span><span class="chip"><b>${i.mods}</b> mods</span><span class="chip"><b>${i.worlds}</b> ${i.worlds === 1 ? 'world' : 'worlds'}</span>${v.flower ? '<span class="chip"><span class="dot"></span>Flower built in</span>' : '<span class="chip">Performance only</span>'}`;
-  $('#stats').innerHTML = `<div class="stat lg pill lens" data-blur="4"><div><div class="v num">${gb(memNow())}</div><div class="l">Memory${state.settings.autoJvm ? ', picked for your PC' : ''}</div></div></div><div class="stat lg pill lens" data-blur="4"><div><div class="v num">${parseInt(i.id, 10) >= 26 ? 'Java 25' : 'Java 21'}</div><div class="l">Downloaded for ${esc(i.id)}</div></div></div><div class="stat lg pill lens" data-blur="4"><div><div class="v num">${on}</div><div class="l">Performance mods on</div></div></div>`;
-  try { state.worlds = await api.instances.worlds(i.id); } catch { state.worlds = []; }
-  const w = $('#worlds');
-  if (!state.worlds.length) {
-    w.innerHTML = `<div class="world lg none lens" data-blur="5"><span class="tile" style="background:rgba(255,255,255,.14)">${ico('globe')}</span><div><b>No worlds in this instance yet</b><div class="t3 sm">Press Play and create one. Worlds from your older 1.21 instances were copied in here the first time Flower 3 started.</div></div></div>`;
-  } else {
-    w.innerHTML = state.worlds.slice(0, 3).map((x, k) => `<button class="world lg lens" data-blur="5" data-world="${esc(x.name)}"><div class="tw">${x.icon ? `<img alt="" src="${x.icon}" />` : `<canvas data-thumb="${['bloom', 'aurora', 'lagoon'][k % 3]}"></canvas>`}${quickPlayOk(i.id) ? `<span class="go">${ico('play')}</span>` : ''}</div><div class="meta"><b>${esc(x.name)}</b><span>${esc(ago(x.lastPlayed))}</span></div></button>`).join('');
-    $$('canvas[data-thumb]', w).forEach((c, k) => FlowerBG.still(c, c.dataset.thumb, 2500 + k * 2100));
-    if (quickPlayOk(i.id)) $$('.world[data-world]', w).forEach((b) => b.addEventListener('click', () => play({ world: b.dataset.world })));
-  }
+async function renderPlayPage() {
+  renderPlay(); renderServers();
+  try { state.worlds = await api.worlds.list(); } catch { state.worlds = []; }
   renderPlay();
-  renderHomeServer();
-  renderHomeJoin();
-  requestAnimationFrame(() => applyLenses($('#home')));
 }
-$('#open-saves').addEventListener('click', () => api.instances.open(cur().id, 'saves').catch(fail));
-function renderHomeServer() {
-  const s = state.server, running = s.state === 'running', busy = ['installing', 'starting', 'stopping'].includes(s.state);
-  const pub = s.public && s.public.mapped && s.public.address;
-  $('#home-server').innerHTML = `<div class="hd"><span class="h">Your server</span><button class="lnk" id="hs-manage">Manage</button></div>
-    <div class="li srvmini"><span class="tile" style="background:linear-gradient(160deg,#ff9ac2,#e2457f)">${ico('server')}</span><div class="grow"><b class="st"><i class="dotst ${running ? 'on' : ''}"></i>${running ? 'Online' : busy ? 'Starting' : 'Stopped'}</b><span>${running ? esc(pub || 'Getting a public address') : `${esc((state.settings.serverConfig || {}).mcVersion || '')} ${esc((state.settings.serverConfig || {}).type || '')}, friends join for free`}</span></div><button class="btn sm ${running ? '' : 'rose'}" id="hs-toggle" ${busy ? 'disabled' : ''}>${running ? 'Stop' : 'Start'}</button></div>
-    ${running && s.players && s.players.length ? `<div class="t3 sm" style="padding:4px 6px 0">${s.players.length} online: ${esc(s.players.slice(0, 4).join(', '))}</div>` : ''}`;
-  $('#hs-manage').addEventListener('click', () => go('server'));
-  $('#hs-toggle').addEventListener('click', toggleServer);
-}
-function renderHomeJoin() {
-  const s = state.settings;
-  $('#home-join').innerHTML = `<div class="hd"><span class="h">Jump into a server</span><span class="toggle ${s.joinOnLaunch ? 'on' : ''}" id="hj-toggle"></span></div>
-    <input class="field" id="hj-addr" placeholder="play.example.net" value="${esc(s.server || '')}" style="width:100%" spellcheck="false" />
-    <div class="t3 sm" style="margin-top:8px">${s.joinOnLaunch && s.server ? 'Play connects straight to this server.' : 'Turn on to skip the menus and connect when the game opens.'}</div>`;
-  $('#hj-addr').addEventListener('change', async (e) => { await save({ server: e.target.value }); renderHomeJoin(); renderPlay(); });
-  $('#hj-toggle').addEventListener('click', async (e) => {
-    const on = e.currentTarget.classList.contains('on');
-    if (on && !state.settings.server) { e.currentTarget.classList.remove('on'); toast('Enter a server address first'); return; }
-    await save({ joinOnLaunch: on }); renderHomeJoin(); renderPlay();
-  });
-}
-$('#whats-new').addEventListener('click', () => { renderMigration(); sheet('welcome'); });
+on('go', 'click', () => play());
+on('cont', 'click', () => state.worlds[0] && play({ world: state.worlds[0].name }));
 
-/* ------------------------------------------------------------- play + launch sheet */
-const STEPS = [
-  ['auth', 'Signing in', 'Your Microsoft account'],
-  ['java', 'Java', 'The version this instance needs'],
-  ['fabric', 'Fabric loader', 'Installed once per version'],
-  ['mods', 'Performance mods', 'Newest builds for this exact version'],
-  ['game', 'Minecraft', 'Game files and libraries'],
-];
-function stageOf(pct) { return pct < 0.04 ? 0 : pct < 0.2 ? 1 : pct < 0.24 ? 2 : pct < 0.36 ? 3 : 4; }
+const pings = new Map();
+function renderServers() {
+  const list = state.settings.servers;
+  $('#sv-note').textContent = list.length ? `${list.length} saved` : '';
+  $('#sv-list').innerHTML = list.map((s, i) => {
+    const p = pings.get(s.address);
+    const mid = !p ? 'checking' : p.err ? p.err.toLowerCase() : `${num(p.online)} online`;
+    return `<div class="r"><span class="g"><b>${esc(s.name || s.address)}</b>${s.name ? ` <span class="t3">${esc(s.address)}</span>` : ''}</span><span class="t3">${esc(mid)}</span><span style="width:60px;text-align:right">${p && p.ms ? p.ms + ' ms' : ''}</span><button class="join" data-join="${i}">Join</button><button class="link" data-del="${i}" aria-label="Remove ${esc(s.name || s.address)}">×</button></div>`;
+  }).join('') || '<div class="empty">Save a server here to see who\'s on and join in one click.</div>';
+  for (const s of list) {
+    const p = pings.get(s.address);
+    if (p && Date.now() - p.at < 30000) continue;
+    pings.set(s.address, { ...(p || {}), at: Date.now() }); if (!p) pings.delete(s.address);
+    api.servers.ping(s.address).then((r) => pings.set(s.address, { ...r, at: Date.now() }), (e) => pings.set(s.address, { err: e.message, at: Date.now() })).then(() => { if (state.page === 'play') renderServers(); });
+  }
+}
+$('#sv-list').addEventListener('click', async (e) => {
+  const j = e.target.closest('[data-join]'), d = e.target.closest('[data-del]');
+  if (j) play({ server: state.settings.servers[+j.dataset.join].address });
+  if (d) await saveServers(state.settings.servers.filter((_, i) => i !== +d.dataset.del));
+});
+async function saveServers(list) { try { state.settings.servers = await api.servers.save(list); renderServers(); return true; } catch (e) { fail(e); } }
+on('sv-form', 'submit', async (e) => {
+  e.preventDefault();
+  const a = $('#sv-addr').value.trim(), n = $('#sv-name').value.trim();
+  if (!a) { $('#sv-addr').focus(); toast('Type the server address first', '', 'error'); return; }
+  const before = state.settings.servers;
+  if (before.some((s) => s.address === a)) { toast('That server is already saved'); return; }
+  if (await saveServers([...before, { name: n, address: a }])) { if (state.settings.servers.length === before.length) toast("That address doesn't look right", '', 'error'); else { $('#sv-addr').value = $('#sv-name').value = ''; } }
+});
+
+/* ------------------------------------------------------------- launching */
+const STEPS = ['Signing in', 'Java', 'Fabric loader', 'Mods', 'Minecraft'];
 function renderSteps(pct, text) {
-  const k = stageOf(pct);
-  $('#steps').innerHTML = STEPS.map(([, t, d], n) => `<div class="step ${n < k ? 'done' : n === k ? 'now' : ''}"><span class="s">${n < k ? ico('check') : ''}</span><div class="grow"><b>${t}</b><span>${esc(n === k && text ? text : d)}</span></div></div>`).join('');
-  $('#rc').setAttribute('stroke-dashoffset', 97.4 * (1 - pct));
-  $('#rp').textContent = Math.round(pct * 100) + '%';
+  const k = pct < 0.04 ? 0 : pct < 0.2 ? 1 : pct < 0.24 ? 2 : pct < 0.36 ? 3 : 4;
+  $('#steps').innerHTML = STEPS.map((t, n) => `<div class="step ${n < k ? 'done' : n === k ? 'now' : ''}"><span>${n < k ? '[ok]' : n === k ? '[..]' : '[  ]'}</span>${t}</div>`).join('').replace(/\[ {2}\]/g, '[&nbsp;&nbsp;]');
+  $('#launch-bar').style.width = pct * 100 + '%'; $('#launch-pct').textContent = Math.round(pct * 100) + '%';
+  if (text) $('#launch-text').textContent = text;
 }
 async function play(opts = {}) {
+  if (state.playing) { toast('Minecraft is already running'); return; }
   if (state.busy) { sheet('launch'); return; }
   if (!state.account) return login();
   state.busy = true; renderPlay();
-  $('#launch-title').textContent = `Starting ${cur().name}`;
-  $('#launch-text').textContent = opts.world ? `Opening ${opts.world}` : 'Checking every mod against Modrinth for this version';
-  renderSteps(0.01, '');
-  sheet('launch');
-  appendLog(`— Launch ${new Date().toLocaleTimeString()} (${cur().id}) —`);
+  $('#launch-title').textContent = opts.world ? `Opening ${opts.world}` : opts.server ? `Joining ${opts.server}` : `Starting ${cur().name}`;
+  renderSteps(0.01, 'Getting ready'); sheet('launch');
+  appendLog(`-- Launch ${new Date().toLocaleTimeString()} (${cur().name}) --`);
   try { await api.game.launch(opts); }
   catch (e) {
     state.busy = false; renderPlay(); sheet('launch', false); fail(e); appendLog('[error] ' + e.message);
     if (/sign in/i.test(e.message)) { state.account = await api.account.get().catch(() => null); renderAccount(); }
   }
 }
-$('#play').addEventListener('click', () => play());
-$('#launch-hide').addEventListener('click', () => sheet('launch', false));
-$('#launch-log').addEventListener('click', () => { sheet('launch', false); go('settings'); showSec('log'); });
+on('launch-hide', 'click', () => sheet('launch', false));
+on('launch-log', 'click', () => { sheet('launch', false); go('settings'); showSec('log'); });
 api.game.onProgress(({ pct, text }) => renderSteps(pct, text));
 api.game.onState((s) => {
-  if (s === 'starting') { renderSteps(0.97, 'Starting the game'); $('#launch-text').textContent = 'Minecraft is opening'; }
-  if (s === 'running') { renderSteps(1, 'Running'); $('#launch-text').textContent = 'Have fun'; setTimeout(() => sheet('launch', false), 1600); $('#play-label').textContent = 'Playing'; }
-  if (s === 'closed') { state.busy = false; renderPlay(); sheet('launch', false); loadInstances().then(() => state.page === 'home' && renderHome()); refreshPerfStatus(); }
+  if (s === 'starting') renderSteps(0.97, 'Minecraft is opening');
+  if (s === 'running') { state.playing = true; renderSteps(1, 'Have fun'); Art.pause(true); setTimeout(() => sheet('launch', false), 1200); renderPlay(); }
+  if (s === 'closed') { state.busy = state.playing = false; Art.pause(state.settings.animatedBackground === false); sheet('launch', false); api.profiles.list().then((r) => { takeProfiles(r); return api.modules.get(); }).then((m) => { state.modules = m; go(state.page); refreshPerf(); }).catch(fail); }
 });
 api.game.onError((m) => fail(new Error(m)));
-api.game.onUpdated((list) => toast(`${list.length === 1 ? 'Updated' : list.length + ' mods updated'}`, list.join(', ')));
+api.game.onTimed((t) => { state.settings.lastLaunch = t; });
+api.game.onUpdated((l) => toast(`${plural(l.length, 'mod')} updated`, l.join(', ')));
+api.game.onParked((l) => toast(`${plural(l.length, 'mod')} set aside`, `Not built for 1.21.11: ${l.map((p) => p.file).join(', ')}`, 'ok', 9000));
 let lastCrash = null;
-api.game.onParked((list) => toast(`${list.length === 1 ? '1 mod' : list.length + ' mods'} set aside`, `Not built for 1.21.11: ${list.map((p) => p.file).join(', ')}`));
-api.game.onCrash((r) => {
-  lastCrash = r;
-  $('#crash-cause').textContent = r.cause;
-  $('#crash-hint').innerHTML = `<b>What to try:</b> ${esc(r.hint)}`;
-  $('#crash-tail').textContent = (r.tail || []).join('\n');
-  $('#crash-file').hidden = !r.file;
-  sheet('crash');
-});
-$('#crash-close').addEventListener('click', () => sheet('crash', false));
-$('#crash-file').addEventListener('click', () => lastCrash && api.game.openLog(lastCrash.file).catch(fail));
-$('#crash-log').addEventListener('click', () => { sheet('crash', false); go('settings'); showSec('log'); });
+api.game.onCrash((r) => { lastCrash = r; $('#crash-cause').textContent = r.cause; $('#crash-hint').textContent = 'Try this: ' + r.hint; $('#crash-tail').textContent = (r.tail || []).join('\n'); $('#crash-file').hidden = !r.file; sheet('crash'); });
+on('crash-close', 'click', () => sheet('crash', false));
+on('crash-file', 'click', () => lastCrash && api.game.openLog(lastCrash.file).catch(fail));
+on('crash-log', 'click', () => { sheet('crash', false); go('settings'); showSec('log'); });
 
-/* ------------------------------------------------------------- game log */
-const logEl = $('#log');
-let logLines = 0;
-function appendLog(line) {
-  const atBottom = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
-  const span = document.createElement('span');
-  if (/\bWARN\b|\[warn\]/i.test(line)) span.className = 'warn';
-  if (/\b(ERROR|FATAL|Exception)\b|\[error\]/.test(line)) span.className = 'err';
-  span.textContent = line + '\n';
-  logEl.appendChild(span);
-  if (++logLines > 4000) { logEl.firstChild.remove(); logLines--; }
-  if (atBottom) logEl.scrollTop = logEl.scrollHeight;
+/* ------------------------------------------------------------- profiles */
+function renderProfiles() {
+  $('#pf-n').textContent = state.profiles.length;
+  $('#pf-list').innerHTML = state.profiles.map((p) => `<button class="r tall ${p.selected ? 'on' : ''}" data-id="${esc(p.id)}"><span class="g"><b>${esc(p.name)}</b><span class="t3">${ago(p.lastPlayed)}</span></span><span>${plural(p.mods, 'mod')}</span></button>`).join('');
+  const l = state.settings.lastLaunch, sum = l ? l.mods + l.files + l.load : 1;
+  $('#lt').innerHTML = l ? [['Check mods', l.mods], ['Game files', l.files], ['Load game', l.load]].map(([n, t]) => `<div class="r"><span style="width:88px">${n}</span><span class="cells"><i style="width:${Math.max(2, (t / sum) * 100)}%"></i></span><span style="width:48px;text-align:right">${t.toFixed(1)} s</span></div>`).join('') : '<div class="empty">Shows where the time goes after your first launch.</div>';
+  renderDetail();
 }
-api.game.onLog(appendLog);
-$('#copy-log').addEventListener('click', async () => { await navigator.clipboard.writeText(logEl.textContent); toast('Log copied'); });
-$('#clear-log').addEventListener('click', () => { logEl.textContent = ''; logLines = 0; });
-
-/* ------------------------------------------------------------- mods page */
-const mods = { tab: 'perf' };
-function renderModsPage() {
-  const i = cur();
-  $('#mods-title').textContent = `Mods in ${i.name}`;
-  const others = state.instances.filter((x) => !x.selected && x.exists).map((x) => x.name);
-  $('#mods-sub').textContent = `Only the ${i.id} instance uses this list.${others.length ? ` ${others.slice(0, 2).join(' and ')} keep${others.length === 1 ? 's' : ''} ${others.length === 1 ? 'its' : 'their'} own.` : ''}`;
-  const vs = state.instances.filter((x) => x.exists || x.selected).slice(0, 4);
-  $('#vseg').innerHTML = vs.map((x) => `<button aria-pressed="${x.selected}" data-id="${esc(x.id)}">${esc(x.id)}</button>`).join('');
-  $('#vseg').dataset.w = ''; $('#vseg .ind') && $('#vseg .ind').remove();
-  $$('#vseg button').forEach((b) => b.addEventListener('click', () => selectInstance(b.dataset.id)));
-  $('#n-perf').textContent = Object.values(state.settings.performanceMods).filter(Boolean).length;
-  $('#n-flower').textContent = state.modules.filter((m) => m.enabled).length;
-  api.modrinth.installed().then((m) => { mr.installed = m; $('#n-yours').textContent = Object.keys(m).length || ''; }).catch(() => {});
-  UI.segs($('#mods'));
-  renderModList();
+async function renderDetail() {
+  const p = cur(), s = state.settings;
+  $('#pf-title').textContent = p.name;
+  const perf = Object.entries(state.perfMeta).map(([slug, m]) => ({ slug, ...m, ...((state.perf || []).find((x) => x.slug === slug) || {}) }));
+  const tag = (m) => (m.fromPack ? 'from the pack' : state.perf === null ? '' : state.perf === false || m.offline ? 'offline' : !m.latest ? 'no build yet' : m.installed && !m.upToDate ? `${m.latest.version} ready` : m.latest.version);
+  const added = Object.entries(state.installed), top = $('#pf-detail').scrollTop;
+  $('#pf-detail').innerHTML = `
+    <div class="acts row" style="padding-top:2px"><button class="btn main" data-a="play">Play</button><button class="btn" data-a="rename">Rename</button><button class="btn" data-a="dup">Duplicate</button><button class="btn" data-a="code">Copy share code</button><button class="btn" data-a="open">Folder</button>${p.id === 'main' ? '' : '<button class="btn" data-a="del">Delete</button>'}</div>
+    <div class="head"><span class="g">Performance mods</span><span>keep themselves updated</span></div>
+    <div class="r" style="background:none"><span class="g seg" style="flex:none">${state.presets.map((x) => `<button data-preset="${esc(x.key)}" title="${esc(x.desc)}" aria-pressed="${s.fpsPreset === x.key}">${esc(x.name)}</button>`).join('')}</span><button class="link" data-a="bench">Test my PC</button></div>
+    ${perf.map((m) => `<div class="r" title="${esc(m.desc)}"><span class="g">${esc(m.name)}</span><span class="t3">${esc(tag(m))}</span>${m.fromPack ? '' : `<button class="tg ${s.performanceMods[m.slug] ? 'on' : ''}" data-perf="${esc(m.slug)}" aria-label="${esc(m.name)}"></button>`}</div>`).join('')}
+    <div class="head"><span class="g">Flower, in game</span><span>${state.modules.filter((m) => m.enabled).length} of ${state.modules.length} on</span></div>
+    ${state.modules.map((m) => `<div class="r"><span class="g">${esc(m.name)} <span class="t3">${esc(m.desc)}</span></span><span class="t3">${esc(m.category)}</span><button class="tg ${m.enabled ? 'on' : ''}" data-mod="${esc(m.id)}" aria-label="${esc(m.name)}"></button></div>`).join('')}
+    <div class="head"><span class="g">Added by you</span><button class="link" data-a="more">Find more</button></div>
+    ${added.map(([id, x]) => `<div class="r"><span class="g">${esc(x.title)}</span><span class="t3">${esc(x.dependency ? 'needed by another mod' : KIND[x.type] || 'Mod')}</span><button class="link" data-rm="${esc(id)}">Remove</button></div>`).join('') || '<div class="empty">Nothing yet. Mods, packs and shaders you install show up here.</div>'}`;
+  $('#pf-detail').scrollTop = top;
 }
-$('#mtabs').addEventListener('click', (e) => {
+const KIND = { mod: 'Mod', resourcepack: 'Resource pack', shader: 'Shader' };
+async function loadInstalled() { try { state.installed = await api.modrinth.installed(); } catch { state.installed = {}; } }
+async function afterSwitch(r) {
+  takeProfiles(r);
+  await Promise.all([api.modules.get().then((m) => { state.modules = m; }), loadInstalled()]);
+  go(state.page); refreshPerf();
+}
+async function useProfile(id) { if (id === cur().id) return; try { await afterSwitch(await api.profiles.use(id)); toast(`Switched to ${cur().name}`); } catch (e) { fail(e); } }
+function nextProfile() { const i = state.profiles.findIndex((p) => p.selected); if (state.profiles.length > 1) useProfile(state.profiles[(i + 1) % state.profiles.length].id); else toast('You have one profile', 'Make another on the Profiles page'); }
+async function newProfile() { const n = await ask({ title: 'New profile', text: 'Starts with your controls and server list, and no added mods.', value: '', ok: 'Make profile' }); if (n) try { await afterSwitch(await api.profiles.create({ name: n })); toast(`Made ${cur().name}`); } catch (e) { fail(e); } }
+async function duplicate() { const p = cur(), n = await ask({ title: `Duplicate ${p.name}`, text: 'Copies its mods, HUD, keybinds and video settings.', value: p.name + ' copy', ok: 'Duplicate' }); if (n) try { await afterSwitch(await api.profiles.create({ name: n, copyFrom: p.id })); toast(`Made ${cur().name}`); } catch (e) { fail(e); } }
+async function copyCode() { try { await api.profiles.code(cur().id); toast('Share code copied', 'A friend can paste it under Profiles. It holds your mod list and HUD, never your account or worlds.'); } catch (e) { fail(e); } }
+async function importCode() {
+  const c = await ask({ title: "Use a friend's code", text: 'Paste a Flower profile code. It becomes a new profile, so yours stay as they are.', value: '', ok: 'Make profile', check: (v) => (v.startsWith('flower1.') ? '' : 'A Flower code starts with flower1.') });
+  if (!c) return;
+  toast('Making the profile', 'Its mods are downloading');
+  try { const r = await api.profiles.import(c); await afterSwitch(r); toast(`${r.name} is ready`, r.missed ? `${plural(r.missed, 'mod')} couldn't be downloaded` : `${plural(r.mods, 'mod')} installed`); } catch (e) { fail(e); }
+}
+async function packFile() { try { const r = await api.packs.file(); if (r) { await afterSwitch(r); toast(`${r.name} is ready`, `${plural(r.files, 'file')} installed into its own profile`); } } catch (e) { fail(e); } }
+async function removeProfile() {
+  const p = cur();
+  if (!(await ask({ title: `Delete ${p.name}?`, text: 'Its mods and settings go to the recycle bin. Worlds and screenshots are shared, so they stay.', ok: 'Delete' }))) return;
+  try { await afterSwitch(await api.profiles.remove(p.id)); toast(`Deleted ${p.name}`); } catch (e) { fail(e); }
+}
+$('#pf-list').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) useProfile(b.dataset.id); });
+on('pf-new', 'click', newProfile); on('pf-import', 'click', importCode); on('pf-file', 'click', packFile);
+async function setModule(id, v) { try { state.modules = await api.modules.set(id, v); if (state.page === 'profiles') renderDetail(); else toast(`${state.modules.find((m) => m.id === id).name} ${v ? 'on' : 'off'}`); } catch (e) { fail(e); } }
+async function setPerf(slug, v) { await save({ performanceMods: { [slug]: v }, fpsPreset: 'custom' }); if (state.perf) state.perf.forEach((m) => { if (m.slug === slug) m.enabled = v; }); if (state.page === 'profiles') renderDetail(); else toast(`${state.perfMeta[slug].name} ${v ? 'on' : 'off'}`); renderPlay(); }
+$('#pf-detail').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  mods.tab = b.dataset.tab;
-  renderModList();
-});
-function modsBanner() {
-  const ban = $('#mods-banner'), st = state.perfStatus;
-  const updates = st ? st.filter((m) => m.enabled && m.latest && !m.upToDate) : [];
-  if (mods.tab === 'perf' && updates.length) {
-    ban.hidden = false;
-    ban.innerHTML = `<span class="tile" style="background:rgba(255,255,255,.9);color:#16a27a">${ico('refresh')}</span><div class="grow"><b>${updates.length} ${updates.length === 1 ? 'update' : 'updates'} ready for ${esc(cur().id)}</b><span>${esc(updates.map((m) => `${m.name} ${m.latest.version}`).join(', '))} ${updates.length === 1 ? 'installs' : 'install'} the next time you press Play.</span></div>`;
-  } else ban.hidden = true;
-  requestAnimationFrame(() => applyLenses($('#mods')));
-}
-function renderModList() {
-  const list = $('#mlist'), side = $('#mods-side');
-  modsBanner();
-  if (mods.tab === 'perf') {
-    const st = state.perfStatus;
-    const rows = st || Object.entries(state.perfMeta || {}).map(([slug, p]) => ({ slug, ...p, enabled: !!state.settings.performanceMods[slug] }));
-    list.innerHTML = rows.map((m) => {
-      let tag = '<span class="vtag">Checking</span>';
-      if (st === false || !st) tag = st === false ? '<span class="vtag">Offline</span>' : tag;
-      if (st) tag = m.offline ? '<span class="vtag">Couldn\'t check</span>' : !m.latest ? `<span class="vtag no">No ${esc(cur().id)} build yet</span>` : m.upToDate ? `<span class="vtag">${esc(m.latest.version)}</span>` : m.enabled ? `<span class="vtag up">${esc(m.latest.version)} ready</span>` : `<span class="vtag">${esc(m.latest.version)}</span>`;
-      return `<div class="mrow"><span class="tile" style="background:${tileColor(m.slug)}">${esc(m.name[0])}</span><div class="grow"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></div>${tag}<span class="toggle ${state.settings.performanceMods[m.slug] ? 'on' : ''}" data-perf="${esc(m.slug)}"></span></div>`;
-    }).join('');
-    $$('[data-perf]', list).forEach((t) => t.addEventListener('click', async () => {
-      const on = t.classList.contains('on');
-      await save({ performanceMods: { [t.dataset.perf]: on }, fpsPreset: 'custom' });
-      $('#n-perf').textContent = Object.values(state.settings.performanceMods).filter(Boolean).length;
-      renderReady(); renderPerfSide();
-    }));
-    renderPerfSide();
-  } else if (mods.tab === 'flower') {
-    const v = verInfo(cur().id);
-    list.innerHTML = (v.flower ? '' : `<div class="empty"><b>Flower isn't built for ${esc(cur().id)} yet</b>These settings apply on versions where Flower is built in, like 26.4, 26.3 and 1.21.1.</div>`)
-      + state.modules.map((m) => `<div class="mrow"><span class="tile" style="background:${{ HUD: 'linear-gradient(160deg,#c9a3ff,#7a3cff)', PvP: 'linear-gradient(160deg,#ff8a8a,#c42b2b)', World: 'linear-gradient(160deg,#9be36b,#3f8f22)' }[m.category] || 'linear-gradient(160deg,#7ff3f3,#1fa8b8)'}">${esc(m.name[0])}</span><div class="grow"><b>${esc(m.name)}<small>${esc(m.category)}</small></b><span>${esc(m.desc)}</span></div><span class="toggle ${m.enabled ? 'on' : ''}" data-mod="${esc(m.id)}"></span></div>`).join('');
-    $$('[data-mod]', list).forEach((t) => t.addEventListener('click', async () => {
-      try { state.modules = await api.modules.set(t.dataset.mod, t.classList.contains('on')); $('#n-flower').textContent = state.modules.filter((m) => m.enabled).length; }
-      catch (e) { t.classList.toggle('on'); fail(e); }
-    }));
-    side.innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">Flower modules</div><div class="t2 sm" style="margin:8px 0 10px">HUD widgets and tools inside the game. Press Right Shift in game for the Flower menu, where you can move the HUD, and K for the wardrobe.</div><div class="kv" style="margin-bottom:0"><div><span>Turned on</span><b>${state.modules.filter((m) => m.enabled).length} of ${state.modules.length}</b></div><div><span>Saved in</span><b>${esc(cur().id)} only</b></div></div></div>`;
-  } else {
-    api.modrinth.installed().then((m) => {
-      mr.installed = m;
-      const e = Object.entries(m);
-      list.innerHTML = e.length ? e.map(([id, x]) => `<div class="mrow">${x.icon ? `<img class="tile" alt="" src="${esc(x.icon)}" />` : `<span class="tile" style="background:${tileColor(id)}">${esc((x.title || '?')[0])}</span>`}<div class="grow"><b>${esc(x.title)}<small>${esc(x.version || '')}</small></b><span>${x.dependency ? (x.type === 'mod' && x.slug === 'iris' ? 'Installed so shaders work' : 'Installed because another mod needs it') : esc(x.filename)}</span></div><span class="vtag">${esc(TYPE_NAME[x.type || 'mod'])}</span><button class="btn sm" data-remove="${esc(id)}">Remove</button></div>`).join('')
-        : `<div class="empty"><b>Nothing added to ${esc(cur().name)} yet</b>Find mods, resource packs and shaders on the Modrinth page. They only go into this instance.</div>`;
-      $$('[data-remove]', list).forEach((b) => b.addEventListener('click', async () => { b.disabled = true; try { await api.modrinth.uninstall(b.dataset.remove); toast('Removed'); } catch (err) { fail(err); } renderModList(); }));
-    }).catch(fail);
-    side.innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">Added by you</div><div class="t2 sm" style="margin-top:8px">Mods, resource packs and shaders you installed from Modrinth for ${esc(cur().id)}. Flower never touches these when it updates the performance mods.</div><button class="btn sm" style="margin-top:12px" id="open-mods">${ico('folder')}Open mods folder</button></div>`;
-    $('#open-mods').addEventListener('click', () => api.instances.open(cur().id, 'mods').catch(fail));
-  }
-  paintIcons(side);
-  requestAnimationFrame(() => applyLenses($('#mods')));
-}
-function tileColor(key) {
-  const C = ['#8fffb0,#2fb36a', '#ffe28a,#f0a030', '#c8b4ff,#7c5ce6', '#ff9ac2,#e2457f', '#9fd2ff,#4b86e6', '#a8ffe0,#2fbf8f', '#ffc49a,#e2703a'];
-  let h = 0; for (const c of String(key)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `linear-gradient(160deg,${C[h % C.length]})`;
-}
-function renderPerfSide() {
-  const sel = state.settings.fpsPreset || 'custom';
-  $('#mods-side').innerHTML = `<div class="card lg deep lens" data-blur="12"><div class="h">FPS presets</div><div class="t3 sm" style="margin-top:4px">Sets the performance mods and video settings together.</div><div class="presets" style="margin-top:10px">${state.presets.map((p) => `<button class="preset ${p.key === sel ? 'on' : ''}" data-key="${esc(p.key)}"><b>${esc(p.name)}</b><span>${esc(p.desc)}</span></button>`).join('')}</div></div>
-    <div class="card lg deep lens" data-blur="12"><div class="row" style="justify-content:space-between"><div><div class="h">Find the best preset</div><div class="t3 sm" style="margin-top:4px">A short test of your CPU and graphics</div></div><button class="btn sm" id="bench">Test my PC</button></div><div id="bench-out"></div></div>`;
-  $$('#mods-side .preset').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.key)));
-  $('#bench').addEventListener('click', runBench);
-  requestAnimationFrame(() => applyLenses($('#mods-side')));
-}
-async function applyPreset(key) {
-  try {
-    const r = await api.presets.apply(key);
-    state.settings = r.settings;
-    toast(`${(state.presets.find((p) => p.key === key) || {}).name || 'Preset'} preset applied`, 'Press Play to use it');
-    renderModList(); renderReady();
-  } catch (e) { fail(e); }
-}
-async function runBench() {
-  const b = $('#bench'), out = $('#bench-out');
-  b.disabled = true; b.textContent = 'Testing';
-  try {
-    const r = await api.bench.run();
-    out.innerHTML = `<div class="kv"><div><span>CPU</span><b title="${esc(r.cpu)}">${esc(r.cpu)}</b></div><div><span>Graphics</span><b title="${esc(r.gpu)}">${esc(r.gpu)}</b></div><div><span>Memory</span><b>${gb(r.ramMb)}</b></div><div><span>CPU score</span><b>${r.mops} Mops/s</b></div></div><div class="t2 sm">${esc(r.reason)}</div><button class="btn rose sm" style="margin-top:10px" id="bench-apply">Use ${esc(r.presetName)}</button>`;
-    $('#bench-apply').addEventListener('click', () => applyPreset(r.preset));
-  } catch (e) { fail(e); }
-  b.disabled = false; b.textContent = 'Test again';
-}
-/* ------------------------------------------------------------- modrinth page */
-const TYPE_NAME = { mod: 'Mod', resourcepack: 'Resource pack', shader: 'Shader' };
-const TYPE_PLURAL = { mod: 'mods', resourcepack: 'resource packs', shader: 'shaders' };
-const mr = { type: 'mod', sort: 'relevance', q: '', category: '', offset: 0, total: 0, hits: [], busy: new Map(), installed: {}, loaded: false, reqId: 0, cats: null };
-$('#to-modrinth').addEventListener('click', () => go('modrinth'));
-const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
-const banVars = (h) => { const c = typeof h.color === 'number' ? '#' + h.color.toString(16).padStart(6, '0') : `hsl(${hue(h.id)} 55% 45%)`; return `--c1:${c};--c2:hsl(${hue(h.id + 'x')} 45% 14%)`; };
-function renderModrinth() {
-  $('#mr-sub').textContent = `${TYPE_NAME[mr.type] === 'Mod' ? 'Fabric mods' : TYPE_PLURAL[mr.type][0].toUpperCase() + TYPE_PLURAL[mr.type].slice(1)} built for Minecraft ${cur().id}. Everything you install goes into ${cur().name} only.`;
-  UI.segs($('#modrinth'));
-  if (!mr.cats) loadCats();
-  if (!mr.loaded) mrLoad(true); else renderGrid();
-}
-async function loadCats() {
-  mr.cats = [];
-  try { mr.cats = await api.modrinth.categories(mr.type); } catch { mr.cats = []; }
-  const box = $('#mr-cats');
-  box.innerHTML = `<div class="lbl">Categories</div><button data-cat="" ${mr.category ? '' : 'aria-current="true"'}>All ${TYPE_PLURAL[mr.type]}</button>` + mr.cats.map((c) => `<button data-cat="${esc(c)}" ${mr.category === c ? 'aria-current="true"' : ''}>${esc(c.replace(/-/g, ' '))}</button>`).join('');
-  $$('button', box).forEach((b) => b.addEventListener('click', () => { mr.category = b.dataset.cat; $$('button', box).forEach((x) => x.toggleAttribute('aria-current', x === b)); mrLoad(true); }));
-  requestAnimationFrame(() => applyLenses($('#modrinth')));
-}
-$('#mr-types').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.dataset.type === mr.type) return; mr.type = b.dataset.type; mr.category = ''; mr.cats = null; mr.loaded = false; renderModrinth(); });
-$('#mr-sorts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mr.sort = b.dataset.sort; mrLoad(true); });
-let mrTimer;
-$('#mr-q').addEventListener('input', (e) => { clearTimeout(mrTimer); mrTimer = setTimeout(() => { mr.q = e.target.value.trim(); mrLoad(true); }, 320); });
-async function mrLoad(reset) {
-  const id = ++mr.reqId;
-  if (reset) { mr.offset = 0; mr.hits = []; mr.loaded = false; mr.error = null; renderGrid(); }
-  try {
-    const [res, inst] = await Promise.all([api.modrinth.search({ type: mr.type, query: mr.q, sort: mr.sort, category: mr.category, offset: mr.offset, limit: 24 }), api.modrinth.installed()]);
-    if (id !== mr.reqId) return;
-    mr.installed = inst; mr.total = res.total;
-    mr.hits = reset ? res.hits : mr.hits.concat(res.hits);
-    mr.offset = mr.hits.length;
-  } catch (e) { if (id !== mr.reqId) return; mr.error = e.message; }
-  mr.loaded = true;
-  renderGrid();
-}
-function mrButton(h, big) {
-  const cls = big ? 'btn' : 'btn sm';
-  if (h.managed) return `<span class="vtag">Managed in Mods</span>`;
-  const b = mr.busy.get(h.id);
-  if (b) return `<button class="${cls}" disabled>${esc(b.label)}${b.pct ? ' ' + Math.round(b.pct * 100) + '%' : ''}</button>`;
-  return mr.installed[h.id] ? `<button class="${cls}" data-remove="${esc(h.id)}">${ico('check')}Installed</button>` : `<button class="${cls} rose" data-install="${esc(h.id)}">${ico('download')}Install</button>`;
-}
-function renderGrid() {
-  const grid = $('#mr-grid');
-  $('#mr-count').textContent = mr.loaded && !mr.error ? `${fmtNum(mr.total)} results` : '';
-  if (!mr.loaded && !mr.hits.length) { grid.innerHTML = Array.from({ length: 6 }, () => '<div class="mcard lg skel"><div class="ban"></div><div class="bd"><i style="width:50%"></i><i></i><i style="width:80%"></i></div></div>').join(''); return; }
-  if (mr.error && !mr.hits.length) { grid.innerHTML = `<div class="empty lg deep" style="grid-column:1/-1"><b>Couldn't reach Modrinth</b>${esc(mr.error)}<br><button class="btn sm" style="margin-top:10px" id="mr-retry">Try again</button></div>`; $('#mr-retry').addEventListener('click', () => mrLoad(true)); return; }
-  if (!mr.hits.length) { grid.innerHTML = `<div class="empty lg deep" style="grid-column:1/-1"><b>Nothing found for ${esc(cur().id)}</b>Try another search or category</div>`; return; }
-  grid.innerHTML = mr.hits.map((h) => `<div class="mcard lg lens" data-blur="5" data-id="${esc(h.id)}" style="${banVars(h)}"><div class="ban"><div class="bi">${h.banner ? `<img alt="" loading="lazy" src="${esc(h.banner)}" />` : ''}</div>${h.icon ? `<img class="ic" alt="" loading="lazy" src="${esc(h.icon)}" />` : `<span class="ic">${esc(h.title[0])}</span>`}</div>
-    <div class="bd"><div class="ti"><b>${esc(h.title)}</b><span>by ${esc(h.author)}</span></div><p>${esc(h.description)}</p>
-    <div class="ft"><span>${ico('download')}${fmtNum(h.downloads)}</span><span>${ico('heart')}${fmtNum(h.follows)}</span>${mrButton(h)}</div></div></div>`).join('')
-    + (mr.hits.length < mr.total ? '<button class="btn mr-more" id="mr-more">Show more</button>' : '');
-  $$('img', grid).forEach((img) => img.addEventListener('error', () => { if (img.classList.contains('ic')) img.replaceWith(Object.assign(document.createElement('span'), { className: 'ic', textContent: '•' })); else img.remove(); }));
-  $$('.mcard[data-id]', grid).forEach((c) => c.addEventListener('click', (e) => { if (e.target.closest('button')) return; openProject(c.dataset.id); }));
-  wireInstallButtons(grid);
-  const more = $('#mr-more'); if (more) more.addEventListener('click', () => mrLoad(false));
-  requestAnimationFrame(() => applyLenses(grid));
-}
-function wireInstallButtons(root) {
-  $$('[data-install]', root).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); mrInstall(b.dataset.install, b.dataset.version); }));
-  $$('[data-remove]', root).forEach((b) => b.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    const id = b.dataset.remove;
-    mr.busy.set(id, { label: 'Removing' }); refreshMr();
-    try { await api.modrinth.uninstall(id); toast('Removed', `From ${cur().name}`); } catch (err) { fail(err); }
-    mr.busy.delete(id); mr.installed = await api.modrinth.installed().catch(() => mr.installed); refreshMr();
-  }));
-}
-function refreshMr() { renderGrid(); if ($('#mrp').classList.contains('on') && mrp.data) renderProject(); }
-async function mrInstall(id, versionId) {
-  mr.busy.set(id, { label: 'Installing', pct: 0 }); refreshMr();
-  try {
-    const added = await api.modrinth.install(id, versionId ? { versionId } : {});
-    const main = added[added.length - 1];
-    const extra = added.length - 1;
-    toast(added.length ? `Installed ${main}` : 'Already up to date', extra ? `Plus ${added.slice(0, -1).join(', ')}, which ${extra === 1 ? 'it needs' : 'they need'}` : `In ${cur().name}. It loads the next time you press Play.`);
-  } catch (e) { fail(e); }
-  mr.busy.delete(id);
-  mr.installed = await api.modrinth.installed().catch(() => mr.installed);
-  refreshMr();
-}
-let mrTick = 0;
-api.modrinth.onProgress(({ id, pct }) => {
-  const b = mr.busy.get(id) || [...mr.busy.values()].find((x) => x.label === 'Installing');
-  if (b) b.pct = pct;
-  const now = performance.now();
-  if (now - mrTick > 200) { mrTick = now; refreshMr(); }
+  const d = b.dataset;
+  if (d.mod) return setModule(d.mod, !b.classList.contains('on'));
+  if (d.perf) return setPerf(d.perf, !b.classList.contains('on'));
+  if (d.preset) { try { const r = await api.presets.apply(d.preset); state.settings = r.settings; await refreshPerf(); toast(`${b.textContent} preset applied`, b.title); } catch (x) { fail(x); } return; }
+  if (d.rm) { b.disabled = true; try { await api.modrinth.uninstall(d.rm); await loadInstalled(); takeProfiles(await api.profiles.list()); renderProfiles(); } catch (x) { fail(x); } return; }
+  ({ play, dup: duplicate, code: copyCode, del: removeProfile, more: () => go('discover'), open: () => api.folders.open().catch(fail),
+    rename: async () => { const p = cur(), n = await ask({ title: 'Rename profile', value: p.name, ok: 'Rename' }); if (n) { takeProfiles(await api.profiles.rename(p.id, n)); renderProfiles(); } },
+    bench: () => busyBtn(b, 'Testing...', async () => { const r = await api.bench.run(); if (await ask({ title: `Use the ${r.presetName} preset?`, text: `${r.cpu}, ${r.gpu}, ${gb(r.ramMb)}. ${r.reason}`, ok: `Use ${r.presetName}` })) { state.settings = (await api.presets.apply(r.preset)).settings; await refreshPerf(); } }) }[d.a] || (() => {}))();
 });
 
-/* project details sheet */
-const mrp = { data: null, gi: 0 };
-async function openProject(id) {
-  mrp.data = null; mrp.gi = 0;
-  const h = mr.hits.find((x) => x.id === id) || { id, title: '', color: null };
-  $('#mrp-sheet').setAttribute('style', banVars(h));
-  $('#mrp-sheet').innerHTML = `<div class="hero"></div><div class="empty" style="padding:60px">Loading ${esc(h.title)}</div>`;
-  sheet('mrp');
-  try { mrp.data = await api.modrinth.project(id); renderProject(); }
-  catch (e) { $('#mrp-sheet').innerHTML = `<div class="empty" style="padding:60px"><b>Couldn't load this project</b>${esc(e.message)}</div>`; }
+/* ------------------------------------------------------------- discover */
+const mr = { type: 'mod', sort: 'relevance', q: '', cat: '', hits: [], total: 0, id: 0, sel: null, data: null, busy: null, loaded: false };
+const TITLES = { mod: 'Mods', modpack: 'Modpacks', resourcepack: 'Resource packs', shader: 'Shaders' };
+function renderDiscover() { if (!mr.loaded) { loadCats(); search(true); } else { renderHits(); renderHit(); } }
+const press = (box, b) => $$('button', box).forEach((x) => x.setAttribute('aria-pressed', x === b));
+$('#mr-types').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; press($('#mr-types'), b); mr.type = b.dataset.v; mr.cat = ''; $('#mr-title').textContent = TITLES[mr.type]; loadCats(); search(true); });
+$('#mr-sorts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; press($('#mr-sorts'), b); mr.sort = b.dataset.v; search(true); });
+on('mr-cat', 'change', (e) => { mr.cat = e.target.value; search(true); });
+let mrTimer; on('mr-q', 'input', (e) => { clearTimeout(mrTimer); mrTimer = setTimeout(() => { mr.q = e.target.value.trim(); search(true); }, 300); });
+async function loadCats() { const t = mr.type; let c = []; try { c = await api.modrinth.categories(t); } catch { /* offline */ } if (t === mr.type) $('#mr-cat').innerHTML = '<option value="">All categories</option>' + c.map((x) => `<option value="${esc(x)}">${esc(x[0].toUpperCase() + x.slice(1).replace(/-/g, ' '))}</option>`).join(''); }
+async function search(fresh) {
+  const id = ++mr.id;
+  if (fresh) { mr.hits = []; mr.loaded = false; mr.error = null; mr.sel = mr.data = null; renderHits(); renderHit(); }
+  try {
+    const r = await api.modrinth.search({ type: mr.type, query: mr.q, sort: mr.sort, category: mr.cat, offset: mr.hits.length, limit: 30 });
+    if (id !== mr.id) return;
+    mr.total = r.total; mr.hits = mr.hits.concat(r.hits);
+  } catch (e) { if (id !== mr.id) return; mr.error = e.message; }
+  mr.loaded = !mr.error; await loadInstalled(); renderHits(); mr.done = true;
+  if (fresh && mr.hits[0]) openHit(mr.hits[0].id); else renderHit();
 }
+const pic = (src) => (src ? `<img alt="" loading="lazy" src="${esc(src)}" />` : '<span class="ph">*</span>');
+function renderHits() {
+  $('#mr-count').textContent = mr.loaded ? num(mr.total) + ' found' : '';
+  const box = $('#mr-list');
+  if (mr.error) { box.innerHTML = `<div class="empty">Couldn't reach Modrinth. Check your connection.<br /><br /><button class="btn" data-again>Try again</button></div>`; return; }
+  box.innerHTML = !mr.loaded && !mr.hits.length ? '<div class="empty">Searching...</div>' : mr.hits.map((h) => `<button class="r tall ${h.id === mr.sel ? 'on' : ''}" data-id="${esc(h.id)}">${pic(h.icon)}<span class="g"><b>${esc(h.title)}</b><span class="t3">${esc(h.description)}</span></span><span class="t3">${state.installed[h.id] ? 'added' : num(h.downloads)}</span></button>`).join('') + (mr.hits.length < mr.total ? '<div class="acts"><button class="btn" data-more>Show more</button></div>' : '') || '<div class="empty">Nothing found for 1.21.11. Try another word or category.</div>';
+}
+$('#mr-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.id) openHit(b.dataset.id); else if ('more' in b.dataset) { b.disabled = true; search(false); } else search(true); });
+document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
+async function openHit(id) {
+  mr.sel = id; mr.data = null;
+  $$('#mr-list .r').forEach((r) => r.classList.toggle('on', r.dataset.id === id)); renderHit();
+  try { const d = await api.modrinth.project(id); if (mr.sel === id) { mr.data = d; renderHit(); } } catch (e) { if (mr.sel === id) $('#mr-detail').innerHTML = `<div class="empty">Couldn't load this one. ${esc(e.message)}</div>`; }
+}
+function renderHit() {
+  const box = $('#mr-detail'), h = mr.hits.find((x) => x.id === mr.sel), p = mr.data;
+  if (!h) { box.innerHTML = '<div class="empty">Pick something on the left.</div>'; return; }
+  const have = state.installed[h.id], b = mr.busy && mr.busy.id === h.id ? mr.busy : null, v = p && p.versions[0];
+  box.innerHTML = `<h2>${esc(h.title)}</h2><p class="t3">by ${esc(h.author)}</p><p style="margin:8px 0 12px">${esc(h.description)}</p>
+    ${b ? `<div>${esc(b.text)}</div><div class="pbar"><i style="width:${b.pct * 100}%"></i></div>` : `<div class="acts row" style="padding:0 0 12px">${h.managed ? '<span class="t3">Flower already looks after this one. Turn it on in Profiles.</span>' : have ? '<button class="btn" data-a="rm">Remove</button>' : `<button class="btn main" data-a="add">${mr.type === 'modpack' ? 'Install as a profile' : `Add to ${esc(cur().name)}`}</button>`}<button class="btn" data-a="web">Modrinth page</button></div>`}
+    <dl class="kv" style="padding:0"><dt>Downloads</dt><dd>${num(h.downloads)}</dd>${p ? `<dt>Updated</dt><dd>${ago(Date.parse(p.updated))}</dd><dt>Version</dt><dd>${v ? esc(v.number) : 'no build'}</dd>${p.license ? `<dt>License</dt><dd>${esc(p.license)}</dd>` : ''}` : ''}</dl>
+    ${mr.type === 'modpack' ? '<p class="t3" style="margin-top:10px">Goes into its own profile, so your others stay as they are.</p>' : mr.type === 'shader' ? '<p class="t3" style="margin-top:10px">Shaders need Iris, so the first one brings it along.</p>' : ''}
+    ${p ? `${p.gallery[0] ? `<img class="shot" alt="" src="${esc(p.gallery[0].url)}" />` : '<br />'}<div class="md">${md(p.body)}</div>` : '<p class="t3" style="margin-top:12px">Loading...</p>'}`;
+}
+$('#mr-detail').addEventListener('click', async (e) => {
+  const l = e.target.closest('[data-href]'); if (l) { window.open(l.dataset.href, '_blank'); return; }
+  const a = (e.target.closest('[data-a]') || { dataset: {} }).dataset.a, h = mr.hits.find((x) => x.id === mr.sel); if (!a || !h) return;
+  if (a === 'web') window.open(`https://modrinth.com/${mr.type}/${h.slug}`, '_blank');
+  if (a === 'rm') { try { await api.modrinth.uninstall(h.id); await loadInstalled(); takeProfiles(await api.profiles.list()); toast(`Removed ${h.title}`); renderHits(); renderHit(); } catch (x) { fail(x); } }
+  if (a === 'add') {
+    if (mr.busy) { toast('One at a time', `${mr.busy.title} is still installing`); return; }
+    mr.busy = { id: h.id, title: h.title, text: 'Starting', pct: 0 }; renderHit();
+    try {
+      if (mr.type === 'modpack') { const r = await api.packs.install(h.id); mr.busy = null; await afterSwitch(r); toast(`${r.name} is ready`, `${plural(r.files, 'file')} in its own profile. Press Play to start it.`); }
+      else { const got = await api.modrinth.install(h.id); mr.busy = null; toast(`Added ${h.title}`, got.length > 1 ? `With ${got.slice(0, -1).join(', ')}` : `To ${cur().name}`); }
+    } catch (x) { mr.busy = null; fail(x); }
+    await loadInstalled(); takeProfiles(await api.profiles.list()); if (state.page === 'discover') { renderHits(); renderHit(); }
+  }
+});
+let busyAt = 0;
+function busyTick(text, pct) { if (!mr.busy) return; mr.busy.text = text; mr.busy.pct = pct; const n = performance.now(); if (n - busyAt > 120 || pct >= 1) { busyAt = n; if (state.page === 'discover' && mr.sel === mr.busy.id) { const i = $('#mr-detail .pbar i'); if (i) { i.style.width = pct * 100 + '%'; i.parentElement.previousElementSibling.textContent = text; } } } }
+api.modrinth.onProgress(({ title, pct }) => busyTick(`Downloading ${title}`, pct));
+api.packs.onProgress(({ text, pct }) => busyTick(`Downloading: ${text}`, pct));
 function md(src) {
   const safe = (u) => /^https:\/\//.test(u) ? u : '';
   let s = String(src).replace(/\r/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<img[^>]*src="([^"]+)"[^>]*>/gi, '![]($1)').replace(/<[^>]+>/g, '');
@@ -572,51 +383,79 @@ function md(src) {
   if (list) out.push('</ul>');
   return out.join('');
 }
-function renderProject() {
-  const p = mrp.data, box = $('#mrp-sheet');
-  const inst = mr.installed[p.id];
-  const g = p.gallery;
-  box.innerHTML = `<div class="hero">${g[0] ? `<img alt="" src="${esc(g[0].url)}" />` : ''}<button class="btn icon sm x" id="mrp-x" aria-label="Close">${ico('x')}</button>
-      <div class="head">${p.icon ? `<img class="ic" alt="" src="${esc(p.icon)}" />` : `<span class="ic">${esc(p.title[0])}</span>`}<div class="grow"><b>${esc(p.title)}</b><span>${esc(p.description)}</span></div>
-      <div class="row">${p.managed ? '<span class="vtag">Managed in Mods</span>' : inst ? `<button class="btn" data-remove="${esc(p.id)}">Remove</button>` : ''}${p.managed ? '' : mrButton({ id: p.id, managed: false }, true).replace('Installed', inst ? `Installed ${esc(inst.version || '')}` : 'Installed')}</div></div></div>
-    <div class="cols"><div class="main">
-      <div class="stats"><span>${ico('download')}${fmtNum(p.downloads)} downloads</span><span>${ico('heart')}${fmtNum(p.follows)} follows</span><span>${ico('clock')}Updated ${esc(ago(Date.parse(p.updated)))}</span>${p.license ? `<span>${ico('shield')}${esc(p.license)}</span>` : ''}</div>
-      ${g.length ? `<div class="gal"><div class="big"><img alt="" src="${esc(g[mrp.gi].url)}" /></div>${g.length > 1 ? `<div class="thumbs">${g.map((x, i) => `<button data-gi="${i}" class="${i === mrp.gi ? 'on' : ''}"><img alt="" loading="lazy" src="${esc(x.url)}" /></button>`).join('')}</div>` : ''}</div>` : ''}
-      <div class="md">${md(p.body) || `<p>${esc(p.description)}</p>`}</div>
-    </div><div class="side">
-      <div class="h" style="margin-top:0">Versions for ${esc(cur().id)}</div>
-      ${p.versions.length ? p.versions.map((v) => `<div class="vrow"><span class="kind ${esc(v.kind)}">${esc(v.kind)}</span><div class="grow"><b title="${esc(v.name)}">${esc(v.number)}</b><span>${esc(ago(Date.parse(v.date)))}</span></div>${p.managed ? '' : inst && inst.versionId === v.id ? '<span class="vtag up">Installed</span>' : `<button class="btn sm" data-install="${esc(p.id)}" data-version="${esc(v.id)}">Install</button>`}</div>`).join('') : `<div class="t3 sm">No build for ${esc(cur().id)} yet.</div>`}
-      <div class="h">Categories</div><div class="links">${p.categories.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
-      <div class="h">Links</div><div class="links">${Object.entries({ 'Modrinth page': p.links.page, Source: p.links.source, Issues: p.links.issues, Wiki: p.links.wiki, Discord: p.links.discord }).filter(([, u]) => u).map(([n, u]) => `<button class="btn sm" data-href="${esc(u)}">${ico('link')}${n}</button>`).join('')}</div>
-      ${p.type === 'shader' ? '<div class="hint lg clear tight" style="margin-top:14px">Shaders need Iris, so Flower installs it with the first shader. Pick the shader in Options, Video, Shader Packs.</div>' : ''}
-      ${p.type === 'resourcepack' ? '<div class="hint lg clear tight" style="margin-top:14px">Turn it on in Options, Resource Packs once the game is open.</div>' : ''}
-    </div></div>`;
-  $('#mrp-x').addEventListener('click', () => sheet('mrp', false));
-  $$('[data-gi]', box).forEach((b) => b.addEventListener('click', () => { mrp.gi = +b.dataset.gi; renderProject(); }));
-  $$('[data-href]', box).forEach((b) => b.addEventListener('click', () => window.open(b.dataset.href, '_blank')));
-  $$('img', box).forEach((img) => img.addEventListener('error', () => img.remove()));
-  wireInstallButtons(box);
-  requestAnimationFrame(() => applyLenses($('#mrp')));
+
+/* ------------------------------------------------------------- gallery */
+const gl = { all: [], place: '', at: 0, art: false, img: null, thumbs: new Map(), n: 0 };
+const shown = () => gl.all.filter((s) => !gl.place || s.place === gl.place);
+async function loadGallery() { try { gl.all = await api.gallery.list(); } catch (e) { fail(e); } if (gl.place && !gl.all.some((s) => s.place === gl.place)) gl.place = ''; renderGallery(); }
+function renderGallery() {
+  const l = shown(), by = new Map();
+  gl.all.forEach((s) => by.set(s.place, (by.get(s.place) || 0) + 1));
+  $('#gl-sub').textContent = gl.all.length ? `${plural(gl.all.length, 'screenshot')}, sorted by where you took them.` : 'Screenshots you take with F2 land here.';
+  $('#gl-places').innerHTML = `<button class="r ${gl.place ? '' : 'on'}" data-p=""><span class="g">Everywhere</span><span>${gl.all.length}</span></button>` + [...by].sort((a, b) => b[1] - a[1]).map(([p, n]) => `<button class="r ${gl.place === p ? 'on' : ''}" data-p="${esc(p)}"><span class="g">${esc(p)}</span><span>${n}</span></button>`).join('');
+  gl.at = Math.max(0, Math.min(gl.at, l.length - 1));
+  $('#gl-strip').innerHTML = l.slice(0, 200).map((s, i) => `<button data-i="${i}" class="${i === gl.at ? 'on' : ''}" aria-label="Screenshot ${i + 1}"></button>`).join('');
+  $$('#gl-strip button').forEach((b) => thumbs.observe(b));
+  showShot();
 }
-$('#mrp').addEventListener('click', (e) => { if (e.target.id === 'mrp') sheet('mrp', false); });
+const thumbs = new IntersectionObserver((es) => es.forEach(async (e) => {
+  if (!e.isIntersecting) return; thumbs.unobserve(e.target);
+  const s = shown()[+e.target.dataset.i]; if (!s) return;
+  if (!gl.thumbs.has(s.name)) gl.thumbs.set(s.name, api.gallery.thumb(s.name).catch(() => ''));
+  e.target.style.backgroundImage = `url(${await gl.thumbs.get(s.name)})`;
+}), { rootMargin: '300px' });
+async function showShot() {
+  const l = shown(), s = l[gl.at], id = ++gl.n, cv = $('#gl-big');
+  $('#gl-empty').hidden = !!s; cv.hidden = !s;
+  $$('.stage .acts button').forEach((b) => { b.disabled = !s; });
+  $('#gl-when').textContent = s ? new Date(s.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Nothing yet'; $('#gl-place').textContent = s ? s.place : '';
+  $$('#gl-strip button').forEach((b, i) => { b.classList.toggle('on', i === gl.at); if (i === gl.at) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  if (!s) { $('#gl-empty').textContent = 'Press F2 in game to take a screenshot. It shows up here with the world or server you were on.'; return; }
+  try { const img = new Image(); img.src = await api.gallery.full(s.name); await img.decode(); if (id !== gl.n) return; gl.img = img; paintShot(); } catch { if (id === gl.n) fail(new Error("That screenshot couldn't be opened.")); }
+}
+function paintShot() {
+  const cv = $('#gl-big'), i = gl.img; if (!i) return;
+  cv.width = i.naturalWidth; cv.height = i.naturalHeight;
+  const g = cv.getContext('2d'); g.drawImage(i, 0, 0);
+  $('#gl-text').textContent = gl.art ? 'Photo' : 'Text art'; $('#gl-save').hidden = !gl.art;
+  if (!gl.art) return;
+  // each cell becomes one character, tinted with the picture's own colour
+  const W = cv.width, H = cv.height, fs = Math.max(8, Math.round(W / 170)), cw = fs * 0.6, ch = fs * 1.1, C = Math.floor(W / cw), R = Math.floor(H / ch), o = document.createElement('canvas');
+  o.width = C; o.height = R; const oc = o.getContext('2d'); oc.drawImage(i, 0, 0, C, R);
+  const d = oc.getImageData(0, 0, C, R).data, L = new Float32Array(C * R); let lo = 1, hi = 0;
+  for (let k = 0; k < L.length; k++) { L[k] = (d[k * 4] * 0.3 + d[k * 4 + 1] * 0.59 + d[k * 4 + 2] * 0.11) / 255; lo = Math.min(lo, L[k]); hi = Math.max(hi, L[k]); }
+  g.fillStyle = '#0c070d'; g.fillRect(0, 0, W, H); g.font = `600 ${fs}px "Commit Mono"`; g.textBaseline = 'top';
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
+    const k = y * C + x, v = Math.pow((L[k] - lo) / Math.max(0.05, hi - lo), 0.8), r = d[k * 4], gr = d[k * 4 + 1], b = d[k * 4 + 2];
+    g.fillStyle = `rgba(${r},${gr},${b},.38)`; g.fillRect(x * cw, y * ch, cw + 0.5, ch + 0.5);
+    g.fillStyle = `rgb(${Math.min(255, r * 1.4 + 20)},${Math.min(255, gr * 1.4 + 20)},${Math.min(255, b * 1.4 + 20)})`; g.fillText(' .:-=+*#%@'[Math.round(v * 9)], x * cw, y * ch);
+  }
+}
+const step = (d) => { const n = shown().length; if (n) { gl.at = (gl.at + d + n) % n; showShot(); } };
+const shot = () => shown()[gl.at];
+function textArt() { if (gl.img) { gl.art = !gl.art; paintShot(); } }
+async function copyShot() { if (!shot()) return; try { await api.gallery.copy(shot().name); toast('Copied', 'Paste it anywhere'); } catch (e) { fail(e); } }
+async function binShot() { const s = shot(); if (!s || !(await ask({ title: 'Move this screenshot to the bin?', text: 'You can get it back from the recycle bin.', ok: 'Move to bin' }))) return; try { await api.gallery.trash(s.name); loadGallery(); } catch (e) { fail(e); } }
+on('gl-copy', 'click', copyShot); on('gl-text', 'click', textArt); on('gl-del', 'click', binShot); on('gl-show', 'click', () => shot() && api.gallery.show(shot().name).catch(fail));
+on('gl-save', 'click', async () => { try { if (await api.gallery.saveText(shot().name, $('#gl-big').toDataURL('image/png'))) toast('Text art saved'); } catch (e) { fail(e); } });
+$('#gl-strip').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { gl.at = +b.dataset.i; showShot(); b.blur(); } });
+$('#gl-places').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { gl.place = b.dataset.p; gl.at = 0; renderGallery(); } });
 
 /* ------------------------------------------------------------- wardrobe */
-const ward = { yaw: -0.5, vel: 0.35, drag: null, raf: 0, skin: null, slim: false, cape: false, pending: null };
+const ward = { yaw: -0.5, vel: 0.35, drag: null, raf: 0, skin: null, slim: false, pending: null };
 function startWardrobe() {
-  renderSkinPanel(); renderCapePanel();
+  renderSkinPanel();
   if (ward.raf) return;
-  const cv = $('#wp');
-  let last = performance.now();
-  cv.addEventListener('pointerdown', (e) => { ward.drag = e.clientX; cv.style.cursor = 'grabbing'; });
+  const cv = $('#wp'); let last = performance.now();
+  cv.addEventListener('pointerdown', (e) => { ward.drag = e.clientX; });
   addEventListener('pointermove', (e) => { if (ward.drag !== null) { const d = e.clientX - ward.drag; ward.drag = e.clientX; ward.yaw += d * 0.012; ward.vel = d * 0.6; } });
-  addEventListener('pointerup', () => { ward.drag = null; cv.style.cursor = 'grab'; });
+  addEventListener('pointerup', () => { ward.drag = null; });
   const tick = (t) => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    if (state.page === 'wardrobe') {
-      if (ward.drag === null) { ward.vel += (0.35 - ward.vel) * 0.03; ward.yaw += ward.vel * dt; }
-      const k = t / 1000;
-      drawPlayer(cv, { yaw: ward.yaw, skin: ward.skin, slim: ward.slim, cape: ward.cape ? 'petal' : null, capeSwing: -0.18 - 0.07 * Math.sin(k * 1.7) - Math.min(0.3, Math.abs(ward.vel) * 0.15), armL: 0.12 + 0.04 * Math.sin(k * 1.3), armR: -0.12 - 0.04 * Math.sin(k * 1.3) });
-    }
+    if (state.page !== 'wardrobe') { ward.raf = 0; return; }
+    if (ward.drag === null) { ward.vel += (0.35 - ward.vel) * 0.03; ward.yaw += ward.vel * dt; }
+    const k = t / 1000;
+    drawPlayer(cv, { yaw: ward.yaw, skin: ward.skin, slim: ward.slim, armL: 0.12 + 0.04 * Math.sin(k * 1.3), armR: -0.12 - 0.04 * Math.sin(k * 1.3) });
     ward.raf = requestAnimationFrame(tick);
   };
   ward.raf = requestAnimationFrame(tick);
@@ -631,14 +470,14 @@ function loadSkin(src) {
 }
 async function renderSkinPanel() {
   const box = $('#skin-panel');
-  if (!state.account) { box.innerHTML = `<div class="h">Skin</div><div class="t2 sm" style="margin:8px 0 12px">Sign in to see your own skin here and change it.</div><button class="btn rose sm" id="sk-login">Sign in</button>`; $('#sk-login').addEventListener('click', login); return; }
-  box.innerHTML = `<div class="h">Skin</div><div class="t3 sm" id="sk-status" style="margin:6px 0 12px">Loading your skin</div>
-    <div class="seg" id="sk-variant" style="width:100%"><button aria-pressed="true" data-v="classic" style="flex:1;justify-content:center">Classic arms</button><button aria-pressed="false" data-v="slim" style="flex:1;justify-content:center">Slim arms</button></div>
-    <div class="skinbtns"><button class="btn sm" id="sk-choose">${ico('image')}Choose PNG</button><button class="btn sm rose" id="sk-apply" disabled>Apply skin</button></div>
-    <button class="btn sm" id="sk-reset" style="width:100%;margin-top:8px">Reset to default</button>`;
-  UI.segs(box);
+  if (!state.account) { box.innerHTML = `<h3>Skin</h3><div class="t2">Sign in to see your own skin here and change it.</div><button class="btn main" id="sk-login">Sign in</button>`; $('#sk-login').addEventListener('click', login); return; }
+  box.innerHTML = `<h3>Skin</h3><div class="t3" id="sk-status">Loading your skin</div>
+    <div class="seg" id="sk-variant"><button aria-pressed="true" data-v="classic">Classic arms</button><button aria-pressed="false" data-v="slim">Slim arms</button></div>
+    <div class="acts row"><button class="btn" id="sk-choose">Choose PNG</button><button class="btn main" id="sk-apply" disabled>Apply skin</button></div>
+    <div class="acts row"><button class="btn" id="sk-reset">Reset to default</button></div>`;
+  
   const status = $('#sk-status');
-  const setVar = (v) => { ward.slim = v === 'slim'; $$('#sk-variant button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); UI.segs(box); };
+  const setVar = (v) => { ward.slim = v === 'slim'; $$('#sk-variant button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));  };
   try {
     const c = await api.skins.current();
     setVar(c.variant === 'slim' ? 'slim' : 'classic');
@@ -659,102 +498,47 @@ async function renderSkinPanel() {
     try { const c = await api.skins.reset(); ward.pending = null; await loadSkin(c.texture); status.textContent = 'Back to the default skin'; toast('Skin reset'); } catch (e) { fail(e); }
   });
 }
-async function renderCapePanel() {
-  const box = $('#cape-panel');
-  let st = { unlocked: false, cape: 'none' };
-  try { st = await api.cape.status(); } catch { /* defaults */ }
-  ward.cape = st.unlocked && st.cape !== 'none';
-  if (st.unlocked) {
-    box.innerHTML = `<div class="h">Flower cape</div><div class="opt"><div><b>Wear the Flower cape</b><span>Everyone on Flower sees it</span></div><span class="toggle ${ward.cape ? 'on' : ''}" id="cape-wear"></span></div>`;
-    $('#cape-wear').addEventListener('click', async (e) => { const on = e.currentTarget.classList.contains('on'); try { await api.cape.set(on); ward.cape = on; } catch (err) { fail(err); } });
-  } else {
-    box.innerHTML = `<div class="h">Flower cape</div><div class="t3 sm" style="margin:6px 0 10px">Have a code? Redeem it to unlock the cape.</div><div class="row"><input class="field mono" id="cape-code" placeholder="Code" spellcheck="false" autocomplete="off" style="flex:1" /><button class="btn sm" id="cape-redeem">Redeem</button></div>`;
-    const go2 = async () => {
-      const code = $('#cape-code').value.trim(); if (!code) return;
-      try { const r = await api.cape.redeem(code); if (r.ok) { toast(r.message, 'Restart Minecraft to see it'); renderCapePanel(); } else { toast(r.message, '', 'error'); } } catch (err) { fail(err); }
-    };
-    $('#cape-redeem').addEventListener('click', go2);
-    $('#cape-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') go2(); });
-  }
-}
 
-/* ------------------------------------------------------------- server */
-const SRV = { stopped: 'Stopped', installing: 'Downloading', starting: 'Starting', running: 'Online', stopping: 'Stopping' };
-const srvConsole = $('#srv-console');
-let srvLines = 0;
-function srvLog(line) {
-  const atBottom = srvConsole.scrollTop + srvConsole.clientHeight >= srvConsole.scrollHeight - 30;
-  const span = document.createElement('span');
-  if (/\bWARN\b|\[warn\]/i.test(line)) span.className = 'warn';
-  if (/\b(ERROR|FATAL|Exception)\b|\[error\]/.test(line)) span.className = 'err';
-  span.textContent = line + '\n';
-  srvConsole.appendChild(span);
-  if (++srvLines > 4000) { srvConsole.firstChild.remove(); srvLines--; }
-  if (atBottom) srvConsole.scrollTop = srvConsole.scrollHeight;
-}
+/* ------------------------------------------------------------- your server */
+const SRV = { stopped: 'Stopped', installing: 'Installing', starting: 'Starting', running: 'Online', stopping: 'Stopping' };
+const srvCon = $('#srv-console');
+function addLine(el, line, cls) { const end = el.scrollTop + el.clientHeight >= el.scrollHeight - 30, s = document.createElement('span'); if (cls) s.className = cls; s.textContent = line + '\n'; el.appendChild(s); if (el.childElementCount > 4000) el.firstChild.remove(); if (end) el.scrollTop = el.scrollHeight; }
+const srvLog = (l) => addLine(srvCon, String(l).trimEnd());
 async function renderSrv() {
-  const s = state.server, st = s.state, running = st === 'running', busy = ['installing', 'starting', 'stopping'].includes(st);
-  const el = $('#srv-state');
-  el.className = 'st ' + (running ? 'running' : busy ? 'busy' : '');
-  el.innerHTML = `<i></i>${SRV[st] || st}`;
-  const t = $('#srv-toggle');
-  t.textContent = running ? 'Stop server' : busy ? SRV[st] : 'Start server';
-  t.classList.toggle('rose', !running); t.disabled = busy;
-  $('#srv-cmd').disabled = !running; $('#srv-send').disabled = !running;
-  $('#srv-prog').hidden = !busy;
-  $('#srv-badge').hidden = !running;
-  $('#srv-players').textContent = running ? `${(s.players || []).length} / ${(state.settings.serverConfig || {}).maxPlayers || 10}` : '0';
-  $$('#srv-config select, #srv-config input').forEach((i) => { i.disabled = running || busy; });
-  let addr = 'Start the server to get one';
-  if (running) {
-    const pub = s.public;
-    let ip = '';
-    try { ip = await api.server.localIp(); } catch { /* ignore */ }
-    const port = (state.settings.serverConfig || {}).port || 25565;
-    const lan = port === 25565 ? ip : `${ip}:${port}`;
-    addr = pub && pub.mapped && pub.address ? pub.address : pub && pub.disabled ? `${lan} (same Wi-Fi only)` : pub && pub.error ? `${lan} (tunnel failed, same Wi-Fi only)` : 'Opening a public address';
-  }
-  $('#srv-addr').textContent = addr;
-  if (state.page === 'home') renderHomeServer();
+  const s = state.server, run = s.state === 'running', busy = ['installing', 'starting', 'stopping'].includes(s.state), c = state.settings.serverConfig || {};
+  $('#srv-state').textContent = SRV[s.state] || s.state;
+  const t = $('#srv-toggle'); t.textContent = run ? 'Stop server' : busy ? SRV[s.state] + '...' : 'Start server'; t.disabled = busy; t.classList.toggle('main', !run);
+  $('#srv-cmd').disabled = !run; $('#srv-prog').hidden = !busy;
+  $('#srv-players').textContent = run ? `${(s.players || []).length} of ${c.maxPlayers || 10} online` : '';
+  $$('#srv-config select, #srv-config input').forEach((i) => { i.disabled = run || busy; });
+  let a = 'Start the server to get one';
+  if (run) { let ip = ''; try { ip = await api.server.localIp(); } catch { /* none */ } const lan = (c.port || 25565) === 25565 ? ip : `${ip}:${c.port}`, p = s.public; a = p && p.mapped && p.address ? p.address : p && p.disabled ? `${lan}, same Wi-Fi only` : p && p.error ? `${lan}, same Wi-Fi only (the tunnel failed)` : 'Opening a public address...'; }
+  $('#srv-addr').textContent = a;
 }
-async function toggleServer() {
+on('srv-toggle', 'click', async () => {
   if (state.server.state === 'running') { try { await api.server.stop(); } catch (e) { fail(e); } return; }
-  if (!(state.settings.serverConfig || {}).eulaAccepted) { go('server'); toast('Accept the Minecraft EULA first', 'It is the last switch in Server settings'); return; }
-  srvLog('— Start ' + new Date().toLocaleTimeString() + ' —');
+  if (!(state.settings.serverConfig || {}).eulaAccepted) { toast('Accept the Minecraft EULA first', "It's the last switch in Settings on this page"); $('#srv-eula').scrollIntoView({ block: 'center' }); return; }
+  srvLog('-- Start ' + new Date().toLocaleTimeString() + ' --');
   try { await api.server.start(); } catch (e) { fail(e); srvLog('[error] ' + e.message); }
-}
-$('#srv-toggle').addEventListener('click', toggleServer);
-async function saveServer(patch) {
-  try { await api.server.config(patch); state.settings = await api.settings.get(); renderSrvConfig(); } catch (e) { fail(e); }
-}
+});
+async function saveServer(patch) { try { await api.server.config(patch); state.settings = await api.settings.get(); renderSrvConfig(); } catch (e) { fail(e); } }
+const SRV_IN = [['srv-type', 'type', 'vanilla'], ['srv-port', 'port', 25565, 1], ['srv-maxplayers', 'maxPlayers', 10, 1], ['srv-gamemode', 'gamemode', 'survival'], ['srv-difficulty', 'difficulty', 'normal'], ['srv-motd', 'motd', ''], ['srv-seed', 'seed', ''], ['srv-ram', 'ramMb', 2048, 1]];
+const SRV_TG = [['srv-upnp', 'upnp', true], ['srv-whitelist', 'whitelist', false], ['srv-pvp', 'pvp', true], ['srv-online', 'onlineMode', true], ['srv-eula', 'eulaAccepted', false]];
 function renderSrvConfig() {
   const c = state.settings.serverConfig || {};
-  $('#srv-version').innerHTML = state.versions.map((v) => `<option value="${esc(v.id)}">${esc(v.id)}</option>`).join('');
-  $('#srv-type').value = c.type || 'vanilla';
-  $('#srv-version').value = c.mcVersion;
-  $('#srv-port').value = c.port || 25565;
-  $('#srv-maxplayers').value = c.maxPlayers || 10;
-  $('#srv-gamemode').value = c.gamemode || 'survival';
-  $('#srv-difficulty').value = c.difficulty || 'normal';
-  $('#srv-motd').value = c.motd || '';
-  $('#srv-seed').value = c.seed || '';
-  const ram = $('#srv-ram'); ram.value = c.ramMb || 2048; fillRange(ram); $('#srv-ram-out').textContent = gb(+ram.value);
-  for (const [id, key, def] of [['srv-upnp', 'upnp', true], ['srv-whitelist', 'whitelist', false], ['srv-pvp', 'pvp', true], ['srv-online', 'onlineMode', true], ['srv-eula', 'eulaAccepted', false]]) $('#' + id).classList.toggle('on', c[key] === undefined ? def : !!c[key]);
-  $('#srv-dir').textContent = c.dir || 'Server files live in the launcher folder';
+  SRV_IN.forEach(([id, k, d]) => { $('#' + id).value = c[k] || d; });
+  SRV_TG.forEach(([id, k, d]) => $('#' + id).classList.toggle('on', c[k] === undefined ? d : !!c[k]));
+  range($('#srv-ram')); $('#srv-ram-out').textContent = gb(+$('#srv-ram').value); $('#srv-dir').textContent = c.dir || 'Files are in the launcher folder';
 }
 function initServer() {
-  const bind = (id, key, get) => $('#' + id).addEventListener('change', (e) => saveServer({ [key]: get ? get(e.target) : e.target.value }));
-  bind('srv-type', 'type'); bind('srv-version', 'mcVersion'); bind('srv-port', 'port', (t) => +t.value); bind('srv-maxplayers', 'maxPlayers', (t) => +t.value);
-  bind('srv-gamemode', 'gamemode'); bind('srv-difficulty', 'difficulty'); bind('srv-motd', 'motd'); bind('srv-seed', 'seed'); bind('srv-ram', 'ramMb', (t) => +t.value);
-  $('#srv-ram').addEventListener('input', (e) => { fillRange(e.target); $('#srv-ram-out').textContent = gb(+e.target.value); });
-  for (const [id, key] of [['srv-upnp', 'upnp'], ['srv-whitelist', 'whitelist'], ['srv-pvp', 'pvp'], ['srv-online', 'onlineMode'], ['srv-eula', 'eulaAccepted']]) {
-    $('#' + id).addEventListener('click', (e) => { if (['running', 'starting'].includes(state.server.state)) { e.currentTarget.classList.toggle('on'); toast('Stop the server to change this'); return; } saveServer({ [key]: e.currentTarget.classList.contains('on') }); });
-  }
-  $('#srv-open').addEventListener('click', () => api.server.openFolder().catch(fail));
-  $('#srv-browse').addEventListener('click', async () => { try { if (await api.server.pickFolder()) { state.settings = await api.settings.get(); renderSrvConfig(); } } catch (e) { fail(e); } });
-  $('#srv-cmd-form').addEventListener('submit', async (e) => { e.preventDefault(); const i = $('#srv-cmd'), c = i.value.trim(); if (!c) return; try { await api.server.command(c); i.value = ''; } catch (err) { fail(err); } });
+  SRV_IN.forEach(([id, k, , n]) => on(id, 'change', (e) => saveServer({ [k]: n ? +e.target.value : e.target.value })));
+  SRV_TG.forEach(([id, k]) => on(id, 'click', (e) => { if (['running', 'starting'].includes(state.server.state)) { toast('Stop the server to change this'); return; } saveServer({ [k]: !e.currentTarget.classList.contains('on') }); }));
+  on('srv-ram', 'input', (e) => { range(e.target); $('#srv-ram-out').textContent = gb(+e.target.value); });
+  on('srv-open', 'click', () => api.server.openFolder().catch(fail));
+  on('srv-browse', 'click', async () => { try { if (await api.server.pickFolder()) { state.settings = await api.settings.get(); renderSrvConfig(); } } catch (e) { fail(e); } });
+  on('srv-cmd-form', 'submit', async (e) => { e.preventDefault(); const i = $('#srv-cmd'), c = i.value.trim(); if (!c) return; try { await api.server.command(c); i.value = ''; } catch (x) { fail(x); } });
   api.server.onLog(srvLog);
-  api.server.onState((st) => { state.server.state = st; renderSrv(); });
+  api.server.onState((s) => { state.server.state = s; renderSrv(); });
   api.server.onProgress((p) => { $('#srv-bar').style.width = Math.round((p || 0) * 100) + '%'; });
   api.server.onPlayers((l) => { state.server.players = l; renderSrv(); });
   api.server.onPublic((p) => { state.server.public = p; renderSrv(); if (p && p.mapped && p.address) toast('Your server is public', `Friends can join at ${p.address}`); });
@@ -763,137 +547,75 @@ function initServer() {
 }
 
 /* ------------------------------------------------------------- settings */
-function fillRange(r) { r.style.setProperty('--fill', ((r.value - r.min) / (r.max - r.min)) * 100 + '%'); }
-async function save(patch) {
-  try { state.settings = await api.settings.set(patch); } catch (e) { fail(e); }
-  return state.settings;
-}
-function showSec(sec) {
-  $$('#snav button').forEach((b) => b.toggleAttribute('aria-current', b.dataset.sec === sec));
-  $$('.ssec').forEach((s) => { s.hidden = s.dataset.sec !== sec; });
-  const el = $(`.ssec[data-sec="${sec}"]`); UI.pour(el); requestAnimationFrame(() => applyLenses(el));
-  if (sec === 'log') logEl.scrollTop = logEl.scrollHeight;
-}
+const range = (r) => r.style.setProperty('--f', ((r.value - r.min) / (r.max - r.min)) * 100 + '%');
+async function save(patch) { try { state.settings = await api.settings.set(patch); } catch (e) { fail(e); } return state.settings; }
+const SECS = { game: 'Game', java: 'Memory and Java', discord: 'Discord', about: 'About', log: 'Game log' };
+function showSec(s) { state.sec = s; $('#sec-title').textContent = SECS[s]; $$('#snav button').forEach((b) => b.classList.toggle('on', b.dataset.sec === s)); $$('.sec').forEach((x) => x.classList.toggle('on', x.dataset.sec === s)); if (s === 'log') logEl.scrollTop = logEl.scrollHeight; }
 $('#snav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showSec(b.dataset.sec); });
+const UPD = { idle: 'Up to date', checking: 'Checking', available: 'An update is available', downloading: 'Downloading', ready: 'Restart to install', error: "Couldn't check", unsupported: 'Updates work in the installed app' };
 function renderSettings() {
-  const s = state.settings;
-  // appearance
-  const bgs = $('#bgs');
-  if (!bgs.children.length) {
-    bgs.innerHTML = Object.entries(THEMES).map(([k, n]) => `<button class="bgo lg press" data-bg="${k}"><canvas data-live="${k}"></canvas><div class="n">${n}<span class="radio"></span></div></button>`).join('');
-    $$('canvas[data-live]', bgs).forEach((c) => FlowerBG.mount(c, c.dataset.live));
-    $$('.bgo', bgs).forEach((o) => o.addEventListener('click', async () => {
-      bgCanvas.style.filter = 'blur(14px) brightness(1.3)';
-      await save({ menuBackground: o.dataset.bg });
-      setTimeout(() => { applyLook(); bgCanvas.style.filter = ''; }, 300);
-      $$('.bgo', bgs).forEach((x) => x.classList.toggle('sel', x === o));
-      toast(`${THEMES[o.dataset.bg]} it is`, 'In game it shows the next time you press Play');
-    }));
-  }
-  $$('.bgo', bgs).forEach((x) => x.classList.toggle('sel', x.dataset.bg === s.menuBackground));
-  const g = $('#glass'); g.value = Math.round(s.glass * 100); fillRange(g);
-  $('#accents').innerHTML = [['petal', '#ffc0d8,#ff5f98'], ['mint', '#a8ffe0,#2fbf8f'], ['ice', '#d8ecff,#6aa8ff'], ['sun', '#ffe3a1,#ff9a4d']].map(([k, c]) => `<button class="${s.accent === k ? 'sel' : ''}" data-acc="${k}" style="background:linear-gradient(160deg,${c})" aria-label="${k}"></button>`).join('');
-  $$('#accents button').forEach((b) => b.addEventListener('click', async () => { await save({ accent: b.dataset.acc }); applyLook(); renderSettings(); }));
-  $('#animbg').classList.toggle('on', s.animatedBackground !== false);
-  // game
-  $('#width').value = s.width; $('#height').value = s.height;
-  $('#fullscreen').classList.toggle('on', !!s.fullscreen);
-  $('#closeOnLaunch').classList.toggle('on', !!s.closeOnLaunch);
-  $('#server-addr').value = s.server || '';
-  $('#joinOnLaunch').classList.toggle('on', !!s.joinOnLaunch);
-  $('#gameDir').textContent = s.gameDir;
-  // memory
-  const rec = state.system ? state.system.recommended : { ramMb: s.ramMb, jvmArgs: s.jvmArgs };
-  const ram = $('#ram');
-  ram.max = Math.max(4096, Math.floor(((state.system && state.system.totalMb) || 16384) * 0.75 / 512) * 512);
-  $('#ram-max').textContent = gb(+ram.max);
-  ram.value = s.autoJvm ? rec.ramMb : s.ramMb; ram.disabled = !!s.autoJvm; fillRange(ram);
+  const s = state.settings, rec = state.system ? state.system.recommended : s, ram = $('#ram');
+  showSec(state.sec || 'game');
+  $('#width').value = s.width; $('#height').value = s.height; $('#server-addr').value = s.server || ''; $('#gameDir').textContent = s.gameDir;
+  for (const k of ['fullscreen', 'closeOnLaunch', 'joinOnLaunch', 'autoJvm']) $('#' + k).classList.toggle('on', !!s[k]);
+  $('#animatedBackground').classList.toggle('on', s.animatedBackground !== false);
+  ram.max = Math.max(4096, Math.floor((((state.system && state.system.totalMb) || 16384) * 0.75) / 512) * 512);
+  ram.value = s.autoJvm ? rec.ramMb : s.ramMb; ram.disabled = !!s.autoJvm; range(ram);
   $('#ram-out').textContent = gb(+ram.value) + (s.autoJvm ? ', picked for your PC' : '');
-  $('#autoJvm').classList.toggle('on', !!s.autoJvm);
-  $('#jvmArgs').value = s.autoJvm ? rec.jvmArgs : s.jvmArgs || ''; $('#jvmArgs').disabled = !!s.autoJvm;
-  $('#javaPath').textContent = s.javaPath || 'Automatic';
-  // extras
-  api.discord.getAppId().then((id) => { $('#discordAppId').value = id; }).catch(() => {});
-  api.background.has().then((h) => { $('#bg-state').textContent = h ? `A custom picture is set for ${cur().id}` : 'Replaces the pixel background in game'; }).catch(() => {});
-  $('#about-ver').textContent = `Flower ${state.info ? state.info.version : ''}`;
-  api.updater.state().then((u) => { if (u && u.status) $('#update-status').textContent = u.status === 'error' ? u.error : UPD[u.status] || ''; }).catch(() => {});
+  $('#jvmArgs').value = (s.autoJvm ? rec.jvmArgs : s.jvmArgs) || ''; $('#jvmArgs').disabled = !!s.autoJvm; $('#javaPath').textContent = s.javaPath || 'Java 21, downloaded for you';
+  api.discord.getAppId().then((v) => { $('#discordAppId').value = v; }).catch(() => {});
+  $('#about-ver').firstChild.textContent = `Flower ${state.info.version}`;
+  api.updater.state().then((u) => { if (u && u.status) $('#update-status').textContent = UPD[u.status] || ''; }).catch(() => {});
 }
-$('#glass').addEventListener('input', (e) => { fillRange(e.target); state.settings.glass = e.target.value / 100; document.body.style.setProperty('--frost', state.settings.glass); });
-$('#glass').addEventListener('change', async (e) => { await save({ glass: e.target.value / 100 }); applyLook(); });
-const tog = (id, fn) => $('#' + id).addEventListener('click', (e) => fn(e.currentTarget.classList.contains('on'), e.currentTarget));
-tog('animbg', async (on) => { await save({ animatedBackground: on }); applyLook(); });
-tog('fullscreen', (on) => save({ fullscreen: on }));
-tog('closeOnLaunch', (on) => save({ closeOnLaunch: on }));
-tog('joinOnLaunch', async (on, el) => { if (on && !state.settings.server) { el.classList.remove('on'); toast('Enter a server address first'); return; } await save({ joinOnLaunch: on }); renderPlay(); });
-tog('autoJvm', async (on) => { await save({ autoJvm: on }); renderSettings(); });
-$('#width').addEventListener('change', (e) => save({ width: +e.target.value }));
-$('#height').addEventListener('change', (e) => save({ height: +e.target.value }));
-$('#server-addr').addEventListener('change', async (e) => { await save({ server: e.target.value }); renderSettings(); renderPlay(); });
-$('#ram').addEventListener('input', (e) => { fillRange(e.target); $('#ram-out').textContent = gb(+e.target.value); });
-$('#ram').addEventListener('change', async (e) => { await save({ ramMb: +e.target.value, autoJvm: false }); renderSettings(); });
-$('#jvmArgs').addEventListener('change', async (e) => { await save({ jvmArgs: e.target.value.trim(), autoJvm: false }); renderSettings(); });
-$('#browse-dir').addEventListener('click', async () => { const d = await api.settings.pickFolder(); if (d) { await save({ gameDir: d }); await loadInstances(); renderSettings(); } });
-$('#open-dir').addEventListener('click', () => api.settings.openGameDir().catch(fail));
-$('#browse-java').addEventListener('click', async () => { const p = await api.settings.pickJava(); if (p) { await save({ javaPath: p }); renderSettings(); } });
-$('#clear-java').addEventListener('click', async () => { await save({ javaPath: '' }); renderSettings(); });
-$('#discordAppId').addEventListener('change', async (e) => { try { e.target.value = await api.discord.setAppId(e.target.value); toast('Saved', 'Turn on Discord Presence in Mods, Flower'); } catch (err) { fail(err); } });
-$('#discord-help').addEventListener('click', () => { window.open('https://discord.com/developers/applications', '_blank'); toast('Create an application', 'Copy its Application ID here, then upload a square icon named flower under Rich Presence, Art Assets', 'ok', 9000); });
-$('#bg-choose').addEventListener('click', async () => { try { if (await api.background.choose()) { toast('Picture set', 'Restart Minecraft to see it'); renderSettings(); } } catch (e) { fail(e); } });
-$('#bg-clear').addEventListener('click', async () => { try { await api.background.clear(); toast('Picture removed'); renderSettings(); } catch (e) { fail(e); } });
-$('#open-gh').addEventListener('click', () => window.open('https://github.com/grahamhacky/Flower-Client/releases', '_blank'));
+for (const k of ['fullscreen', 'closeOnLaunch', 'autoJvm', 'animatedBackground', 'joinOnLaunch']) on(k, 'click', async (e) => {
+  const v = !e.currentTarget.classList.contains('on');
+  if (k === 'joinOnLaunch' && v && !state.settings.server) { toast('Type a server address first', '', 'error'); return; }
+  await save({ [k]: v }); Art.pause(state.settings.animatedBackground === false); renderSettings();
+});
+on('width', 'change', (e) => save({ width: +e.target.value })); on('height', 'change', (e) => save({ height: +e.target.value }));
+on('server-addr', 'change', async (e) => { await save({ server: e.target.value }); renderSettings(); });
+on('ram', 'input', (e) => { range(e.target); $('#ram-out').textContent = gb(+e.target.value); }); on('ram', 'change', async (e) => { await save({ ramMb: +e.target.value }); renderSettings(); });
+on('jvmArgs', 'change', async (e) => { await save({ jvmArgs: e.target.value.trim() }); });
+on('open-dir', 'click', () => api.settings.openGameDir().catch(fail));
+on('browse-dir', 'click', async () => { try { const d = await api.settings.pickFolder(); if (d) { await save({ gameDir: d }); await afterSwitch(await api.profiles.list()); } } catch (e) { fail(e); } });
+on('browse-java', 'click', async () => { try { const p = await api.settings.pickJava(); if (p) { await save({ javaPath: p }); renderSettings(); } } catch (e) { fail(e); } }); on('clear-java', 'click', async () => { await save({ javaPath: '' }); renderSettings(); });
+on('discordAppId', 'change', async (e) => { try { e.target.value = await api.discord.setAppId(e.target.value); toast('Saved'); } catch (x) { fail(x); } });
+on('discord-help', 'click', () => window.open('https://discord.com/developers/applications', '_blank')); on('open-gh', 'click', () => window.open('https://github.com/grahamhacky/Flower-Client/releases', '_blank'));
+const logEl = $('#log');
+function appendLog(l) { addLine(logEl, l, /\b(ERROR|FATAL|Exception)\b|\[error\]/.test(l) ? 'err' : /\bWARN\b|\[warn\]/i.test(l) ? 'a' : ''); }
+api.game.onLog(appendLog);
+on('copy-log', 'click', async () => { try { await navigator.clipboard.writeText(logEl.textContent); toast('Log copied'); } catch (e) { fail(e); } }); on('clear-log', 'click', () => { logEl.textContent = ''; });
 
 /* ------------------------------------------------------------- updates */
-const UPD = { idle: 'Up to date', checking: 'Checking', available: 'Update available', downloading: 'Downloading', ready: 'Restart to install', error: 'Check failed', unsupported: 'Updates work in the installed app' };
-(function updates() {
-  const banner = $('#update-banner'), text = $('#update-text'), btn = $('#update-action');
-  let mode = 'idle';
-  const show = () => { banner.hidden = false; paintIcons(banner); requestAnimationFrame(() => applyLenses(banner)); };
-  api.updater.onAvailable((i) => { mode = 'available'; text.textContent = `Flower ${i.version} is available`; btn.textContent = 'Download'; btn.disabled = false; show(); });
-  api.updater.onProgress(({ percent }) => { if (mode !== 'downloading') return; $('#update-bar').hidden = false; $('#update-fill').style.width = percent + '%'; text.textContent = `Downloading ${percent}%`; });
-  api.updater.onReady((i) => { mode = 'ready'; text.textContent = `Flower ${i.version || ''} is ready`; btn.textContent = 'Restart and install'; btn.disabled = false; show(); });
-  api.updater.onError(({ message }) => { if (mode === 'downloading') { mode = 'error'; text.textContent = message; btn.textContent = 'Retry'; btn.disabled = false; show(); } });
+(function () {
+  const box = $('#update'), text = $('#update-text'), btn = $('#update-action'); let mode = 'idle';
+  const show = (t, b, m) => { mode = m; text.textContent = t; btn.textContent = b; btn.disabled = false; box.hidden = false; };
+  api.updater.onAvailable((i) => show(`Flower ${i.version} is out`, 'Download', 'available'));
+  api.updater.onProgress(({ percent }) => { if (mode === 'downloading') text.textContent = `Downloading ${Math.round(percent)}%`; });
+  api.updater.onReady((i) => show(`Flower ${i.version || ''} is ready`, 'Restart and install', 'ready'));
+  api.updater.onError(({ message }) => { if (mode === 'downloading') show(message, 'Try again', 'error'); });
   btn.addEventListener('click', async () => {
-    if (mode === 'ready') { btn.disabled = true; try { await api.updater.install(); } catch (e) { btn.disabled = false; fail(e); } return; }
-    mode = 'downloading'; btn.disabled = true; text.textContent = 'Starting the download';
-    try { await api.updater.download(); } catch (e) { mode = 'error'; btn.textContent = 'Retry'; btn.disabled = false; fail(e); }
+    btn.disabled = true;
+    try { if (mode === 'ready') await api.updater.install(); else { mode = 'downloading'; text.textContent = 'Starting the download'; await api.updater.download(); } } catch (e) { mode = 'error'; btn.textContent = 'Try again'; btn.disabled = false; fail(e); }
   });
-  $('#update-dismiss').addEventListener('click', () => { banner.hidden = true; });
-  $('#update-check').addEventListener('click', async (e) => {
-    const b = e.currentTarget; b.disabled = true; $('#update-status').textContent = 'Checking';
-    try { const r = await api.updater.check(); $('#update-status').textContent = UPD[r && r.status] || ''; if (r && r.status === 'idle') toast('Flower is up to date'); } catch (err) { fail(err); }
-    b.disabled = false;
-  });
+  on('update-dismiss', 'click', () => { box.hidden = true; });
+  on('update-check', 'click', (e) => busyBtn(e.currentTarget, 'Checking...', async () => { const r = await api.updater.check(); $('#update-status').textContent = UPD[r && r.status] || ''; }));
 })();
 
-/* ------------------------------------------------------------- welcome to 2.0 */
-let migration = null;
-function renderMigration() {
-  const m = migration, box = $('#mig-report');
-  if (m && m.error) box.innerHTML = `<b>Moving your old files didn't finish:</b> ${esc(m.error)}. Nothing was deleted. Your old files are still in the launcher folder.`;
-  else if (m) box.innerHTML = `<b>Your stuff moved into the ${esc(m.instance)} instance.</b> ${m.moved.includes('saves') ? 'Worlds, ' : ''}settings${m.keptMods ? ` and ${m.keptMods} mod${m.keptMods === 1 ? '' : 's'} you added` : ''} came along. The old shared mods folder is kept as ${esc((m.oldModsDir || '').split(/[\\/]/).pop() || 'mods-before-2.0')}, so nothing was deleted.`;
-  else box.innerHTML = '<b>Each version keeps its own files.</b> Pick a version in Instances and it gets a fresh folder for mods, worlds and settings.';
-}
-$('#welcome-go').addEventListener('click', async () => { sheet('welcome', false); await save({ seen2: true }); });
-
 /* ------------------------------------------------------------- boot */
-async function boot() {
-  paintIcons();
+on('welcome-go', 'click', () => { sheet('welcome', false); save({ seen3: true }); });
+(async function boot() {
   try {
-    const [info, settings, account, modules, perfMeta, vers, pres, sys, mig] = await Promise.all([
-      api.app.info(), api.settings.get(), api.account.get().catch(() => null), api.modules.get().catch(() => []), api.modules.performance(), api.versions.get(), api.presets.get(), api.system.get(), api.migration.get().catch(() => null),
-    ]);
-    Object.assign(state, { info, settings, account, modules, perfMeta, versions: vers.list, presets: pres.list, system: sys });
-    migration = mig;
-    FlowerBG.mount(bgCanvas, settings.menuBackground);
-    applyLook();
-    await loadInstances();
-    renderAccount();
-    initServer();
-    go('home');
-    refreshPerfStatus();
-    if (!settings.seen2) { renderMigration(); setTimeout(() => sheet('welcome'), 700); }
-    if (!info.flowerBundled) appendLog('[warn] No Flower mod is bundled for this version in this build.');
-  } catch (e) { fail(new Error('Could not load settings: ' + e.message)); }
-}
-api.versions.onAdded((ids) => { api.versions.get().then((v) => { state.versions = v.list; }); toast(`Minecraft ${ids[0]} is out`, 'Make an instance for it in Instances. Performance mods follow as soon as they have builds.'); });
-boot();
+    const [info, settings, account, modules, perfMeta, pres, system, prof, mig] = await Promise.all([api.app.info(), api.settings.get(), api.account.get().catch(() => null), api.modules.get().catch(() => []), api.modules.performance(), api.presets.get(), api.system.get(), api.profiles.list(), api.migration.get().catch(() => null)]);
+    Object.assign(state, { info, settings, account, modules, perfMeta, presets: pres.list, system });
+    takeProfiles(prof);
+    Art.pause(settings.animatedBackground === false);
+    await loadInstalled();
+    renderAccount(); initServer(); go('play'); refreshPerf();
+    if (!settings.seen3) {
+      $('#mig').textContent = mig && mig.error ? `Moving your old files didn't finish: ${mig.error}. Nothing was deleted.` : mig && mig.copied ? `${plural(mig.copied.length, 'world')} from your older versions ${mig.copied.length === 1 ? 'was' : 'were'} copied in. The originals are still where they were.` : mig && mig.moved && mig.moved.length ? 'Your worlds and settings came along.' : '';
+      sheet('welcome');
+    }
+    if (!info.flowerBundled) appendLog('[warn] This build has no Flower mod inside.');
+  } catch (e) { fail(new Error("Couldn't load your settings: " + e.message)); }
+})();

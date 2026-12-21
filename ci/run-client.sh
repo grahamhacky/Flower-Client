@@ -17,6 +17,14 @@ if [ -d "$PWD/../world" ]; then
   FLOWER_AUTOTEST=world timeout 600 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run2.log" 2>&1
   grep -a "flower-autotest" "$OUT/run2.log"
 fi
+# again with the performance mods the launcher installs, straight from Modrinth
+if [ -d run-mods ] && [ -d run/saves/flowertest ]; then
+  mkdir -p perf && mv run/screenshots/*.png "$OUT/" 2>/dev/null
+  mv run-mods run/mods && rm -f run/mods/fabric-api*.jar
+  FLOWER_AUTOTEST=world timeout 600 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run3.log" 2>&1
+  grep -a "flower-autotest" "$OUT/run3.log"
+  mkdir -p "$OUT/perf"; mv run/screenshots/*.png "$OUT/perf/" 2>/dev/null
+fi
 cp run/screenshots/*.png "$OUT/" 2>/dev/null
-for f in run1 run2; do [ -f "$OUT/$f.log" ] && grep -an "Exception\|ERROR\|Caused by" "$OUT/$f.log" | grep -iv "realms\|narrator\|flite\|OpenAL\|SoundSystem\|ALSA" | cut -c1-400 | head -40 > "$OUT/$f-errors.txt"; done
+for f in run1 run2 run3; do [ -f "$OUT/$f.log" ] && grep -an "Exception\|ERROR\|Caused by" "$OUT/$f.log" | grep -iv "realms\|narrator\|flite\|OpenAL\|SoundSystem\|ALSA" | cut -c1-400 | head -40 > "$OUT/$f-errors.txt"; done
 ls -la "$OUT"

@@ -41,6 +41,13 @@ jobs:
           printf 'online-mode=false\nlevel-name=world\nspawn-protection=0\ngamemode=survival\n' > server.properties
           (sleep 5; until grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done; echo stop) | timeout 300 java -Xmx2G -jar server.jar nogui > srv.log 2>&1 || true
           tail -3 srv.log; ls world && cp -r world ../world
+      - name: Launcher against the real Modrinth
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          (cd launcher && npm install --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null 2>&1)
+          mkdir -p mod/run && node ci/launcher-live.js 2>&1 | tee live.txt
+          mv mod/run/mods mod/run-mods 2>/dev/null || true
       - name: Run the client and take screenshots
         if: steps.build.outcome == 'success'
         continue-on-error: true
@@ -48,7 +55,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri > /dev/null
-          timeout 1500 bash ci/run-client.sh || true
+          timeout 2000 bash ci/run-client.sh || true
       - name: Probe Minecraft classes
         if: always()
         run: |
@@ -61,7 +68,7 @@ jobs:
       - name: Publish results to ci-out
         if: always()
         run: |
-          mkdir out && cp build.log probe.txt out/ 2>/dev/null || true
+          mkdir out && cp build.log probe.txt live.txt out/ 2>/dev/null || true
           cp -r shots out/ 2>/dev/null || true
           cp mod/build/libs/flowerclient-*.jar out/ 2>/dev/null || true
           rm -f out/*-sources.jar
