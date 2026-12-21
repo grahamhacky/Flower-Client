@@ -7,7 +7,12 @@ printf 'guiScale:2\nonboardAccessibility:false\ntutorialStep:none\nnarrator:0\nj
 export DISPLAY=:99
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
 sleep 2
-shot() { import -window root "$OUT/$1.png" 2>/dev/null; echo "shot $1"; }
+# Minecraft's own screenshot key: the X root window reads back black for GL windows under Xvfb.
+shot() {
+  xdotool key F2; sleep 2
+  local f; f=$(ls -t run/screenshots/*.png 2>/dev/null | head -1)
+  [ -n "$f" ] && mv "$f" "$OUT/$1.png" && echo "shot $1" || echo "no shot $1"
+}
 focus() { WID=$(xdotool search --name "Minecraft" | head -1); [ -n "$WID" ] && xdotool windowactivate --sync "$WID" windowmove "$WID" 0 0 2>/dev/null; }
 wait_log() { for i in $(seq 1 ${2:-240}); do grep -q "$1" "$3" 2>/dev/null && return 0; sleep 1; done; return 1; }
 
