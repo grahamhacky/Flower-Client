@@ -137,7 +137,7 @@ public final class EndScene {
         int[] px = {(int) (W * 0.16), (int) (W * 0.30), (int) (W * 0.70), (int) (W * 0.84), (int) (W * 0.56)};
         int[] ph = {(int) (H * 0.40), (int) (H * 0.30), (int) (H * 0.34), (int) (H * 0.44), (int) (H * 0.22)};
         int[] pw = {9, 7, 8, 10, 6};
-        int beamX = W / 2, beamY = (int) (H * 0.30 + Math.sin(t * 0.7) * 3);
+        int beamX = W / 2, beamY = (int) (H * 0.10 + Math.sin(t * 0.7) * 2);
         int[][] crystal = new int[px.length][2];
         for (int i = 0; i < px.length; i++) {
             int base = top[Math.max(0, Math.min(W - 1, px[i]))];
@@ -207,8 +207,8 @@ public final class EndScene {
             double u = s / (double) Math.max(1, steps);
             int x = (int) Math.round(x0 + (x1 - x0) * u), y = (int) Math.round(y0 + (y1 - y0) * u);
             double pulse = 0.5 + 0.5 * Math.sin(u * 18 - t * 6);
-            blend(x, y, 0xFFE7C8FF, 0.45 + pulse * 0.4);
-            blend(x, y + 1, 0xFF8E4BFF, 0.25);
+            blend(x, y, 0xFFE7C8FF, 0.25 + pulse * 0.3);
+            blend(x, y + 1, 0xFF8E4BFF, 0.15);
         }
     }
 

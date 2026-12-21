@@ -28,7 +28,7 @@ import java.util.List;
 public class FlowerMenuScreen extends FlowerScreen {
     private static final int COLS = 9, ROWS = 4, GRID_W = COLS * 18, PAD = 8;
     private static final int PANEL_W = GRID_W + PAD * 2, DETAIL_W = 150;
-    private static final int PANEL_H = 22 + ROWS * 18 + PAD * 2 + 6;
+    private static final int PANEL_H = 22 + ROWS * 18 + PAD * 2 + 40;
 
     private record Tab(String name, Item icon, Module.Category cat) {}
     private static final Tab[] TABS = {
@@ -60,6 +60,12 @@ public class FlowerMenuScreen extends FlowerScreen {
     @Override
     protected void init() {
         if (selected == null && !Modules.ALL.isEmpty()) selected = Modules.ALL.get(0);
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
+        super.renderBackground(g, mx, my, delta);
+        if (minecraft.level == null) g.fill(0, 0, width, height, 0x99050310); // calm the End down behind the panels
     }
 
     @Override

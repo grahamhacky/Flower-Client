@@ -76,6 +76,15 @@ public class FlowerTitleScreen extends FlowerScreen {
     private void open(Supplier<Screen> s) { minecraft.setScreen(s.get()); }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
+        super.renderBackground(g, mx, my, delta);
+        // a dark band behind the logo so the beams don't fight it
+        int bottom = logoY() + Logo.height(cube()) + 40;
+        for (int y = 0; y < bottom; y += 2) g.fill(0, y, width, y + 2, Ench.a(0xFF05030B, 0.72f * (1f - (float) y / bottom)));
+        for (int y = height - 40; y < height; y += 2) g.fill(0, y, width, y + 2, Ench.a(0xFF05030B, 0.6f * (y - (height - 40)) / 40f));
+    }
+
+    @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
         super.render(g, mx, my, delta);
         long now = now();
@@ -90,10 +99,10 @@ public class FlowerTitleScreen extends FlowerScreen {
 
         // splash
         g.pose().pushMatrix();
-        g.pose().translate(lx + lw - 6, ly + Logo.height(cube) - 2);
-        g.pose().rotate((float) Math.toRadians(-18));
-        float pulse = 1.6f + (float) Math.abs(Math.sin(now / 1000.0 * Math.PI * 2 / 1.2)) * 0.12f;
-        pulse *= 100f / (font.width(splash) + 32f) * 0.9f + 0.35f;
+        g.pose().translate(lx + lw - cube * 2, ly + cube * 2);
+        g.pose().rotate((float) Math.toRadians(-20));
+        float pulse = 1.8f - (float) Math.abs(Math.sin(now / 1000.0 * Math.PI * 2 / 1.2)) * 0.1f;
+        pulse = pulse * 100f / (font.width(splash) + 32f);
         g.pose().scale(pulse, pulse);
         g.drawString(font, splash, -font.width(splash) / 2, -4, Ench.a(0xFFFFFF00, la), true);
         g.pose().popMatrix();

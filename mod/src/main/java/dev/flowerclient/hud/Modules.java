@@ -103,7 +103,8 @@ public final class Modules {
         }
         private static void key(GuiGraphics g, Font f, int x, int y, int w, int h, String s, KeyMapping km) {
             boolean down = km.isDown();
-            g.fill(x, y, x + w, y + h, down ? 0xE0FFFFFF : 0x90000000);
+            g.fill(x, y, x + w, y + h, down ? 0xE0FFFFFF : 0xB80C0714);
+            g.fill(x, y, x + w, y + 1, down ? 0xFFFFFFFF : 0x907A3CFF);
             if (down) g.fill(x, y + h - 1, x + w, y + h, Ench.AMETHYST);
             if (!s.isEmpty()) g.drawString(f, s, x + w / 2 - f.width(s) / 2, y + h / 2 - 4, down ? 0xFF000000 : 0xFFFFFFFF, !down);
         }
@@ -122,6 +123,11 @@ public final class Modules {
         @Override public int width(Minecraft mc) { return 22 + mc.font.width("0000"); }
         @Override public int height(Minecraft mc) { return 4 + 18 * SLOTS.length; }
         @Override public float[] defaultPos(int sw, int sh, Minecraft mc) { return new float[]{sw - width(mc) - 4, sh / 2f - height(mc) / 2f}; }
+        @Override public void renderAt(GuiGraphics g, Minecraft mc, long now) {
+            boolean any = false;
+            for (EquipmentSlot s : SLOTS) if (!mc.player.getItemBySlot(s).isEmpty()) { any = true; break; }
+            if (any || mc.screen instanceof dev.flowerclient.screen.HudEditorScreen) super.renderAt(g, mc, now);
+        }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {
             int y = 2;
             for (EquipmentSlot s : SLOTS) {
@@ -281,7 +287,8 @@ public final class Modules {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         if (cps != null) cps.sample(mc);
-        if (mc.screen instanceof dev.flowerclient.screen.HudEditorScreen) return; // the editor draws them itself
+        // the editor draws them itself, and Flower's own screens cover the HUD
+        if (mc.screen instanceof dev.flowerclient.screen.FlowerScreen || mc.screen instanceof dev.flowerclient.cosmetics.CosmeticsScreen) return;
         long now = System.currentTimeMillis();
         layout(mc);
         for (Module m : ALL) if (m.enabled && m.isHud()) m.renderAt(g, mc, now);
