@@ -155,7 +155,7 @@ public class FlowerMenuScreen extends FlowerScreen {
         A.big(g, m.name, L + 62, y + 1, 1.7f, A.WHITE);
         int top = y + 28, mid = L + 200;
         A.px(g, L, top, mid, bottom, A.DEEP);
-        g.fill(L + 8, top + 8, mid - 8, top + 138, A.OINK);
+        g.fill(L + 8, top + 8, mid - 8, top + 138, A.DEEPER);
         preview(g, m, (L + mid) / 2, top + 73, 116, 172, now);
         int ty = top + 148;
         for (FormattedCharSequence l : font.split(A.ui(m.description), 180)) { g.drawString(font, l, L + 10, ty, A.WHITE, false); ty += 12; }

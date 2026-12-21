@@ -75,9 +75,8 @@ public class FlowerTitleScreen extends FlowerScreen {
             A.big(g, items[i].label, x + 8, y0 + i * rh + 5, 1.15f, A.a(on ? A.OINK : A.WHITE, k));
             A.tr(g, items[i].hint, x + w - 8, y0 + i * rh + 6, A.a(on ? A.OINK : A.SOFT, k));
         }
+        A.t(g, "Playing as " + minecraft.getUser().getName() + ". Press V for the vanilla menu.", x, H - 28, A.SOFT);
         A.t(g, "Flower " + version() + ", Minecraft 1.21.11", x, H - 16, A.SOFT);
-        A.tr(g, minecraft.getUser().getName(), W - 20, 13, A.WHITE);
-        A.tr(g, "V for the vanilla menu", W - 20, 25, A.SOFT);
     }
 
     @Override
