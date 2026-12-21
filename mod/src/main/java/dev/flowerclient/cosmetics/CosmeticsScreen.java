@@ -97,7 +97,7 @@ public class CosmeticsScreen extends FlowerScreen {
             final int k = i;
             hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); });
         }
-        A.t(g, "Click to wear    Left and right change the kind    Up and down try on    Enter wears it    Esc closes", L, bottom + 7, A.T3);
+        A.t(g, "Click or Enter to wear    Arrows to browse and try on    Esc closes", L, bottom + 7, A.T3);
     }
 
     private static String name(Cosmetics.Category c, String id) { for (Cosmetics.Item i : c.items()) if (i.id().equals(id)) return i.name(); return "None"; }

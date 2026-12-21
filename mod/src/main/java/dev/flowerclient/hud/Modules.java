@@ -202,7 +202,7 @@ public final class Modules {
     static class Keystrokes extends Module {
         Keystrokes() { super("keystrokes", "Keystrokes", "WASD, jump and mouse buttons as you press them.", Group.PVP, true); }
         @Override public boolean isHud() { return true; }
-        @Override public float[] home() { return new float[]{0, 1, 4, -4}; }
+        @Override public float[] home() { return new float[]{0, 0.5f, 4, 10}; }
         @Override public int width(Minecraft mc) { return 61; }
         @Override public int height(Minecraft mc) { return 69; }
         @Override protected void background(GuiGraphics g, Minecraft mc) {} // every key has its own
@@ -304,6 +304,25 @@ public final class Modules {
         ZoomModule() { super("zoom", "Zoom", "Hold C to zoom in. Change the key in Minecraft's Controls.", Group.UTILITY, true); opt("power", "Zoom", 4, 2, 10, 1, "x"); }
     }
 
+    /** Shows Flower on your own Discord profile. Talks only to the Discord app on this PC. */
+    static class Discord extends Module {
+        private final dev.flowerclient.integration.DiscordRPC rpc = new dev.flowerclient.integration.DiscordRPC();
+        private String startedWith = "";
+        private int wait;
+        Discord() { super("discord", "Discord presence", "Shows Flower on your Discord profile. Needs an application ID from the launcher's Settings.", Group.UTILITY, false); }
+        @Override public void changed() { if (!enabled) { rpc.stop(); startedWith = ""; } }
+        @Override public void tick(Minecraft mc) {
+            if (wait-- > 0) return;
+            wait = 100;
+            String id = "";
+            try { id = JsonParser.parseString(Files.readString(FabricLoader.getInstance().getConfigDir().resolve("flowerclient.json"))).getAsJsonObject().get("discordAppId").getAsString(); } catch (Exception e) { /* none set */ }
+            if (!id.matches("\\d{15,22}")) { if (!startedWith.isEmpty()) { rpc.stop(); startedWith = ""; } return; }
+            if (!id.equals(startedWith)) { rpc.start(id); startedWith = id; }
+            String where = mc.level == null ? "" : switch (mc.level.dimension().identifier().getPath()) { case "overworld" -> "Overworld"; case "the_nether" -> "The Nether"; case "the_end" -> "The End"; default -> ""; };
+            rpc.setPresence(mc.level == null ? "In the menus" : mc.getCurrentServer() != null ? "On a server" : "Singleplayer", where);
+        }
+    }
+
     // ================================================================ registry
 
     static Cps cps;
@@ -336,6 +355,7 @@ public final class Modules {
         ALL.add(new Text("clock", "Clock", "Real-world time.", Module.Group.UTILITY, false, "", "3:12 PM", mc -> LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))));
         ALL.add(new Text("memory", "Memory", "Memory the game is using.", Module.Group.UTILITY, false, "RAM", "1420 / 4096", mc -> { Runtime r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1048576L + " / " + r.maxMemory() / 1048576L; }));
         ALL.add(new Sprint());
+        ALL.add(new Discord());
         ALL.add(zoom = new ZoomModule());
         readFile(file());
         active = readActive();
