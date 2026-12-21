@@ -56,6 +56,7 @@ public final class FlowerClient implements ClientModInitializer {
                 .bounds(82, 8, 70, 20).build());
         });
 
+        dev.flowerclient.dev.AutoTest.init();
         LOG.info("Flower Client 3 loaded for Minecraft 1.21.11");
     }
 }

@@ -29,6 +29,7 @@ loom {
     runs {
         client {
             programArgs "--width", "1280", "--height", "720"
+            vmArg "-Dflower.autotest=" + (System.getenv("FLOWER_AUTOTEST") ?: "")
         }
     }
 }
