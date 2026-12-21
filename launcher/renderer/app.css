@@ -96,3 +96,4 @@ summary{cursor:pointer;font-weight:700;font-size:18px}summary:hover{color:var(--
 .card.added .t2{color:var(--t2);font-weight:600}
 .sheet .tile,.sheet .seg{background:var(--lift)}.sheet .tile:hover{background:#453e45}.sheet .btn:not(.main){background:var(--lift)}.sheet .btn:not(.main):hover{background:var(--ink)}.toast{box-shadow:0 0 0 1px #4a434a}kbd{border-radius:4px}
 @media(min-width:1500px){.play{width:480px}.logo{width:540px}}
+.win{background:rgba(15,13,15,.86);border-radius:8px}
