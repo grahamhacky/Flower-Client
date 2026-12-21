@@ -28,7 +28,8 @@ public final class AutoTest {
 
     private static void tick(Minecraft mc) {
         t++;
-        if (mc.level == null && joined < 0) { title(mc); return; }
+        boolean worldRun = System.getProperty("flower.autotest").equals("world");
+        if (mc.level == null && joined < 0) { if (!worldRun) title(mc); return; }
         if (mc.player == null) return;
         if (joined < 0) joined = t;
         int j = t - joined;
