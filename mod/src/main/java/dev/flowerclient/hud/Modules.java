@@ -242,7 +242,7 @@ public final class Modules {
             float p = A.to((sample ? "sample-" : "press-") + s, down ? 1 : 0, down ? 45 : 14); // down at once, up softly
             g.pose().pushMatrix(); g.pose().translate(0, p); // it sinks a little, like a real key
             pane(g, x, y, w, h);
-            if (p > .02f) { A.shade(g, x, y, x + w, y + h, 6, A.a(color, p * .5f)); A.px(g, x, y, x + w, y + h, A.a(color, p)); A.edge(g, x, y, x + w, y + h, A.a(0x90FFFFFF, p)); }
+            if (p > .02f) { A.shade(g, x, y, x + w, y + h, 6, A.a(color, p * .5f)); A.pane(g, x, y, x + w, y + h, A.a(color, p), A.a(0x90FFFFFF, p)); }
             int ink = A.mix(A.WHITE, A.on(color), p);
             if (s.isEmpty()) A.px(g, x + 18, y + 4, x + w - 18, y + 6, ink);
             else text(g, mc, s, x + (w - tw(mc, s)) / 2 + (mono ? 0 : 1), y + h / 2 - 4, ink);

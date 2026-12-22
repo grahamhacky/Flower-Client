@@ -20,6 +20,7 @@ public final class Bench {
     private static long start, last, hudNs, hudN;
     private static final long[][] times = new long[2][200_000];
     private static final int[] n = new int[2];
+    private static final java.util.Map<String, Long> PARTS = new java.util.TreeMap<>();
 
     public static void init() { if (ON) ClientTickEvents.END_CLIENT_TICK.register(Bench::tick); }
 
@@ -48,7 +49,10 @@ public final class Bench {
         if (t > 0 && t % PHASE > 400 && last != 0 && n[off] < times[off].length) times[off][n[off]++] = now - last; // skips the switch itself
         last = now;
         if (phase >= 6) { report(mc); start = 0; last = 0; return; }
-        if (off == 0) { long a = System.nanoTime(); Modules.renderHud(g); if (t > 0) { hudNs += System.nanoTime() - a; hudN++; } }
+        if (off == 0) { long a = System.nanoTime();
+            Modules.layout(mc);
+            for (Module m : Modules.ALL) if (m.enabled && m.isHud() && m.visible(mc, System.currentTimeMillis())) { long b = System.nanoTime(); m.show(g, mc, System.currentTimeMillis()); if (t > 0) PARTS.merge(m.id, System.nanoTime() - b, Long::sum); }
+            if (t > 0) { hudNs += System.nanoTime() - a; hudN++; } }
     }
 
     private static String stats(int k) {
@@ -60,6 +64,7 @@ public final class Bench {
     private static void report(Minecraft mc) {
         System.out.println("[bench] hud-on  " + stats(0) + String.format(java.util.Locale.ROOT, " hud_us %.0f", hudNs / 1e3 / Math.max(1, hudN)));
         System.out.println("[bench] hud-off " + stats(1));
+        StringBuilder p = new StringBuilder("[bench] parts_us"); PARTS.forEach((k, v) -> p.append(" ").append(k).append(" ").append(Math.round(v / 1e2 / Math.max(1, hudN)) / 10f)); System.out.println(p);
         System.out.println("[bench] entities " + mc.level.getEntityCount() + " options " + mc.options.cloudStatus().get() + " leaves " + mc.options.cutoutLeaves().get() + " dist " + mc.options.renderDistance().get() + " vsync " + mc.options.enableVsync().get());
         net.minecraft.client.Screenshot.grab(mc.gameDirectory, "bench.png", mc.getMainRenderTarget(), 1, c -> mc.execute(mc::stop));
     }

@@ -26,6 +26,7 @@ java {
 }
 
 loom {
+    accessWidenerPath = file('src/main/resources/flowerclient.accesswidener')
     runs {
         client {
             programArgs "--width", System.getenv("FLOWER_W") ?: "1280", "--height", System.getenv("FLOWER_H") ?: "720"

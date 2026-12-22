@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [options, hud, hud2, jvm]
+        job: [hud, hud2, hud3]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

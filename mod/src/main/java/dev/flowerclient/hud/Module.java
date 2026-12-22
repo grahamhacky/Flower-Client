@@ -132,7 +132,7 @@ public abstract class Module {
     /** A small pane of night-blue glass. */
     protected void pane(GuiGraphics g, int x, int y, int w, int h) {
         if (back <= 0) return;
-        A.px(g, x, y, x + w, y + h, panel()); A.edge(g, x, y, x + w, y + h, A.a(0x70FFFFFF, back / 64f));
+        A.pane(g, x, y, x + w, y + h, panel(), A.a(0x70FFFFFF, back / 64f));
     }
     protected int panel() { return ((back * 255 / 100) << 24) | 0x0E173C; }
 
