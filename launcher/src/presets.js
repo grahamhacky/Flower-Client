@@ -9,7 +9,7 @@ const path = require('path');
  * distance — so these make a real difference.
  */
 /** Every toggle the launcher owns, so applying a preset always sets the full picture. */
-const PERF_KEYS = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'badoptimizations', 'entityculling', 'better-block-entities', 'scalablelux', 'ixeris', 'krypton'];
+const PERF_KEYS = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'badoptimizations', 'entityculling', 'ixeris', 'krypton'];
 const perf = (...off) => Object.fromEntries(PERF_KEYS.map((k) => [k, !off.includes(k)]));
 
 /**
@@ -20,7 +20,7 @@ const PRESETS = {
   potato: {
     name: 'Most FPS',
     desc: 'Every setting that costs frames is down',
-    perf: perf('krypton'),
+    perf: perf('ixeris', 'krypton'),
     options: {
       renderDistance: 5, simulationDistance: 5, particles: 2, entityShadows: false, mipmapLevels: 4, biomeBlendRadius: 0,
       entityDistanceScaling: 0.5, ao: false, maxFps: 260, enableVsync: false, inactivityFpsLimit: '"minimized"',
@@ -31,7 +31,7 @@ const PRESETS = {
   balanced: {
     name: 'Balanced',
     desc: 'Smooth, and still looks good',
-    perf: perf('krypton'),
+    perf: perf('ixeris', 'krypton'),
     options: {
       renderDistance: 10, simulationDistance: 8, particles: 1, entityShadows: true, mipmapLevels: 4, biomeBlendRadius: 1,
       entityDistanceScaling: 1.0, ao: true, maxFps: 260, enableVsync: false, inactivityFpsLimit: '"minimized"',
@@ -42,7 +42,7 @@ const PRESETS = {
   quality: {
     name: 'Best looks',
     desc: 'For strong gaming PCs',
-    perf: perf('krypton'),
+    perf: perf('ixeris', 'krypton'),
     options: {
       renderDistance: 16, simulationDistance: 12, particles: 0, entityShadows: true, mipmapLevels: 4, biomeBlendRadius: 5,
       entityDistanceScaling: 1.0, ao: true, maxFps: 260, enableVsync: false, inactivityFpsLimit: '"minimized"',

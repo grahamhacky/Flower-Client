@@ -12,8 +12,10 @@ const { getJson, download } = require(path.join(root, 'launcher/src/net'));
   fs.rmSync(path.join(run, 'mods'), { recursive: true, force: true }); fs.rmSync(path.join(run, 'config'), { recursive: true, force: true });
   // an existing player's settings file, as the game itself saves it
   fs.writeFileSync(path.join(run, 'options.txt'), 'version:4671\nao:true\ncutoutLeaves:true\nimprovedTransparency:false\ngraphicsPreset:"fancy"\nrenderClouds:"true"\ncloudRange:128\nweatherRadius:10\nchunkSectionFadeInTime:0.75\ntextureFiltering:1\nvignette:true\nenableVsync:true\nmaxFps:120\nguiScale:2\npauseOnLostFocus:false\nonboardAccessibility:false\ntutorialStep:none\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\nfullscreen:false\n');
-  (opt === 'old' ? old : now).writeOptions(run, (opt === 'old' ? old : now).PRESETS.potato.options);
-  fs.appendFileSync(path.join(run, 'options.txt'), 'soundCategory_master:0.0\n');
+  if (opt === 'oldcustom') fs.writeFileSync(path.join(run, 'options.txt'), fs.readFileSync(path.join(run, 'options.txt'), 'utf8').replace('"fancy"', '"custom"'));
+  if (opt.endsWith('fresh')) fs.rmSync(path.join(run, 'options.txt'));
+  (opt.startsWith('old') ? old : now).writeOptions(run, (opt.startsWith('old') ? old : now).PRESETS.potato.options);
+  fs.appendFileSync(path.join(run, 'options.txt'), 'soundCategory_master:0.0\nonboardAccessibility:false\ntutorialStep:none\nguiScale:2\n');
   const perf = modset === 'none' ? {} : modset.startsWith('old') ? old.PRESETS.potato.perf : { ...now.PRESETS.potato.perf };
   if (modset.includes('-')) for (const x of modset.split('+')[0].split('-no-').slice(1)) perf[x] = false;
   const w = await mods.syncMods(run, '1.21.11', perf, () => {});

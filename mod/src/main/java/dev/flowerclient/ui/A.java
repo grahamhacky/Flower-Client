@@ -67,11 +67,14 @@ public final class A {
 
     // Every smooth shape comes from one picture, kit.png (128x128 units, made by the art scripts), cut into nine so corners never stretch.
     private static final Identifier KIT = Identifier.fromNamespaceAndPath("flowerclient", "textures/gui/kit.png"), ICONS = Identifier.fromNamespaceAndPath("flowerclient", "textures/gui/icons.png");
-    private static void nine(GuiGraphics g, int u, int v, int size, int b, int x, int y, int w, int h, int c) {
+    private static void hollow(GuiGraphics g, int u, int v, int size, int b, int x, int y, int w, int h, int c) { nine(g, u, v, size, b, x, y, w, h, c, false); }
+    private static void nine(GuiGraphics g, int u, int v, int size, int b, int x, int y, int w, int h, int c) { nine(g, u, v, size, b, x, y, w, h, c, true); }
+    private static void nine(GuiGraphics g, int u, int v, int size, int b, int x, int y, int w, int h, int c, boolean middle) {
         if (w <= 0 || h <= 0 || c >>> 24 == 0) return;
         int bx = Math.min(b, w / 2), by = Math.min(b, h / 2), in = size - 2 * b;
         int[] dx = {x, x + bx, x + w - bx, x + w}, dy = {y, y + by, y + h - by, y + h}, su = {u, u + b, u + size - b}, sw = {b, in, b};
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+            if (i == 1 && j == 1 && !middle) continue;
             int pw = dx[i + 1] - dx[i], ph = dy[j + 1] - dy[j];
             if (pw > 0 && ph > 0) g.blit(RenderPipelines.GUI_TEXTURED, KIT, dx[i], dy[j], (float) su[i], (float) (v + su[j] - u), pw, ph, sw[i], sw[j], 128, 128, c);
         }
@@ -81,9 +84,9 @@ public final class A {
         if (Math.min(x1 - x0, y1 - y0) < 9) nine(g, 40, 0, 8, 3, x0, y0, x1 - x0, y1 - y0, c); else nine(g, 0, 0, 16, 5, x0, y0, x1 - x0, y1 - y0, c);
     }
     /** A light line around the inside of that block, brightest along the top. */
-    public static void edge(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { nine(g, 20, 0, 16, 5, x0, y0, x1 - x0, y1 - y0, c); }
+    public static void edge(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { hollow(g, 20, 0, 16, 5, x0, y0, x1 - x0, y1 - y0, c); }
     /** The same shape as an outline, just outside the block. */
-    public static void ring(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { nine(g, 0, 48, 20, 7, x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4, c); }
+    public static void ring(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { hollow(g, 0, 48, 20, 7, x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4, c); }
     public static void shade(GuiGraphics g, int x0, int y0, int x1, int y1, int grow, int c) { nine(g, 60, 20, 48, 22, x0 - grow, y0 - grow, x1 - x0 + 2 * grow, y1 - y0 + 2 * grow, c); }
     public static void dot(GuiGraphics g, float cx, float cy, float r, int c) {
         g.pose().pushMatrix(); g.pose().translate(cx - r, cy - r); g.pose().scale(r / 5, r / 5);
@@ -124,7 +127,7 @@ public final class A {
             Art.frost(g, x0, y0 + n, x1, y1 - n, W, H);
             round(g, x0, y0, x1, y1, LARGE, 0x94101A44);
         }
-        nine(g, 28, 20, 24, 8, x0, y0, x1 - x0, y1 - y0, 0x80FFFFFF);
+        hollow(g, 28, 20, 24, 8, x0, y0, x1 - x0, y1 - y0, 0x80FFFFFF);
     }
 
     /** The red button. Only ever used for the main thing to do. */

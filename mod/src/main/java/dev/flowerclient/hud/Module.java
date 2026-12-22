@@ -137,9 +137,23 @@ public abstract class Module {
     protected int panel() { return ((back * 255 / 100) << 24) | 0x0E173C; }
 
     // ---------------------------------------------------------------- text in this module's font
-    protected Component c(String s) { return mono ? A.hud(s) : Component.literal(s); }
-    protected int tw(Minecraft mc, String s) { return mc.font.width(c(s)); }
-    protected void text(GuiGraphics g, Minecraft mc, String s, int x, int y, int col) { g.drawString(mc.font, c(s), x, y, col, back < 40); }
+    private record Word(net.minecraft.util.FormattedCharSequence text, int width) {}
+    private static final java.util.Map<String, Word> OURS = new java.util.HashMap<>(), PLAIN = new java.util.HashMap<>();
+    /** The same few words are measured and drawn every frame, so each is laid out once and kept. */
+    private Word word(Minecraft mc, String s) {
+        java.util.Map<String, Word> m = mono ? OURS : PLAIN;
+        Word w = m.get(s);
+        if (w == null) {
+            if (m.size() > 600) m.clear();
+            net.minecraft.util.FormattedCharSequence f = (mono ? A.hud(s) : Component.literal(s)).getVisualOrderText();
+            m.put(s, w = new Word(f, mc.font.width(f)));
+        }
+        return w;
+    }
+    /** Fonts can change with a resource pack. */
+    public static void forgetWords() { OURS.clear(); PLAIN.clear(); }
+    protected int tw(Minecraft mc, String s) { return word(mc, s).width; }
+    protected void text(GuiGraphics g, Minecraft mc, String s, int x, int y, int col) { g.drawString(mc.font, word(mc, s).text, x, y, col, back < 40); }
 
     // ---------------------------------------------------------------- the usual readout: icon, value, unit
     protected int lineW(Minecraft mc, String value, String unit) { return 24 + tw(mc, value) + (unit.isEmpty() ? 0 : 3 + tw(mc, unit)); }

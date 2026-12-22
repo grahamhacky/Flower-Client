@@ -282,7 +282,15 @@ public final class Modules {
         Armor() { super("armor", "Armor status", "Your armor and held item with what's left of them.", Group.PVP, true); plain(A.ICE); }
         @Override public boolean isHud() { return true; }
         @Override public float[] home() { return new float[]{1, 0.5f, -4, 30}; }
+        private List<ItemStack> kept = List.of();
+        private long keptAt = -1;
         private List<ItemStack> items(Minecraft mc) {
+            if (sample || mc.player == null) return read(mc);
+            long now = System.nanoTime() / 50_000_000L; // 20 times a second, like the game itself
+            if (now != keptAt) { keptAt = now; kept = read(mc); }
+            return kept;
+        }
+        private List<ItemStack> read(Minecraft mc) {
             List<ItemStack> l = new ArrayList<>();
             if (sample || mc.player == null) { for (Item i : new Item[]{Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS}) l.add(new ItemStack(i)); return l; }
             for (EquipmentSlot s : ARMOR) { ItemStack st = mc.player.getItemBySlot(s); if (!st.isEmpty()) l.add(st); }
@@ -314,7 +322,15 @@ public final class Modules {
         @Override public boolean isHud() { return true; }
         @Override public float[] home() { return new float[]{1, 0, -4, 4}; }
         @Override protected float[] was() { return new float[]{1, 0, -4, 28}; }
+        private List<Row> kept = List.of();
+        private long keptAt = -1;
         private List<Row> rows(Minecraft mc) {
+            if (sample || mc.player == null) return read(mc);
+            long now = System.nanoTime() / 50_000_000L;
+            if (now != keptAt) { keptAt = now; kept = read(mc); }
+            return kept;
+        }
+        private List<Row> read(Minecraft mc) {
             List<Row> r = new ArrayList<>();
             if (sample || mc.player == null) { r.add(new Row(net.minecraft.world.effect.MobEffects.STRENGTH, "Strength II", "1:12", false)); r.add(new Row(net.minecraft.world.effect.MobEffects.SPEED, "Speed II", "0:48", false)); return r; }
             for (MobEffectInstance e : mc.player.getActiveEffects()) {
