@@ -18,7 +18,7 @@ import java.util.List;
  */
 public abstract class FlowerScreen extends Screen {
     protected final Screen parent;
-    protected final long openedAt = System.currentTimeMillis();
+    protected long openedAt = System.currentTimeMillis();
     /** Canvas size and scale (canvas units to GUI pixels). */
     protected float f = 1;
     protected int W = 640, H = 360;
@@ -45,11 +45,13 @@ public abstract class FlowerScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
-        if (minecraft.level != null) { renderBlurredBackground(g); g.fill(0, 0, width, height, 0x38060C28); return; } // the world, blurred
+        long now = System.currentTimeMillis();
+        boolean world = minecraft.level != null;
+        if (world) { renderBlurredBackground(g); g.fill(0, 0, width, height, A.a(0x44060C28, in(0, 250))); } // the world, blurred
         g.pose().pushMatrix();
         g.pose().scale(f, f);
-        Art.scene(g, W + 1, H + 1);
-        Art.snow(g, W, H, System.currentTimeMillis());
+        if (!world) Art.scene(g, W + 1, H + 1, mx / (float) width, my / (float) height, now);
+        Art.snow(g, W, H, now, mx / (float) width);
         g.pose().popMatrix();
     }
 
@@ -60,8 +62,27 @@ public abstract class FlowerScreen extends Screen {
         g.pose().pushMatrix();
         g.pose().scale(f, f);
         draw(g, (int) (mx / f), (int) (my / f), System.currentTimeMillis());
+        bits(g);
         g.pose().popMatrix();
     }
+
+    // loose snow: {x, y, vx, vy, size, age, life}
+    private final List<float[]> bits = new ArrayList<>();
+    private long bitsAt = System.nanoTime();
+    /** Knocks snow off an edge, from x to x + w. */
+    protected void puff(float x, float y, float w, int n) {
+        for (int i = 0; i < n; i++) bits.add(new float[]{x + (float) Math.random() * w, y, ((float) Math.random() - .5f) * 80, -20 - (float) Math.random() * 60, .8f + (float) Math.random() * 1.8f, 0, .6f + (float) Math.random() * .5f});
+    }
+    private void bits(GuiGraphics g) {
+        float dt = Math.min(.05f, (System.nanoTime() - bitsAt) / 1e9f);
+        bitsAt = System.nanoTime();
+        bits.removeIf(b -> (b[5] += dt) > b[6]);
+        for (float[] b : bits) { b[3] += 210 * dt; b[0] += b[2] * dt; b[1] += b[3] * dt; Art.flake(g, b[0], b[1], b[4], 1 - b[5] / b[6]); }
+    }
+
+    /** Moves everything drawn until {@link #still} by an amount that shrinks to nothing as the screen opens. */
+    protected void slide(GuiGraphics g, float dx, float dy, long delay) { float k = 1 - in(delay, 420); g.pose().pushMatrix(); g.pose().translate(dx * k, dy * k); }
+    protected void still(GuiGraphics g) { g.pose().popMatrix(); }
 
     protected float in(long delay, float ms) { return A.ease((System.currentTimeMillis() - openedAt - delay) / ms); }
     protected static boolean over(int mx, int my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }

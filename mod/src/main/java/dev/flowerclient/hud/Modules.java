@@ -85,7 +85,7 @@ public final class Modules {
             LivingEntity t = Combat.target;
             return t != null && now - Combat.targetAt < opts.get(0).value * 1000 && (opts.get(1).on() || t instanceof net.minecraft.world.entity.player.Player);
         }
-        @Override protected void background(GuiGraphics g, Minecraft mc) { super.background(g, mc); g.fill(0, 0, 2, height(mc), color); }
+        @Override protected void background(GuiGraphics g, Minecraft mc) { super.background(g, mc); A.px(g, 0, 0, 3, height(mc), color); }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {
             LivingEntity t = Combat.target;
             boolean ex = sample || t == null;
@@ -95,7 +95,12 @@ public final class Modules {
             text(g, mc, name, 8, 4, A.INK);
             String h = String.format(Locale.ROOT, "%.1f", hp);
             text(g, mc, h, 126 - tw(mc, h), 4, A.INK);
-            A.bar(g, 8, 15, 118, 7, hp / max, color);
+            // health glides down, with the part just lost left behind in white for a moment
+            String who = ex ? "target-example" : "target-" + t.getId();
+            float f = hp / max, front = A.to(who, f, 18), trail = Math.max(front, A.to(who + "-lost", f, 3.2f));
+            A.bar(g, 8, 15, 118, 7, front, color);
+            int x0 = 8 + Math.round(118 * Math.min(1, front)), x1 = 8 + Math.round(118 * Math.min(1, trail));
+            if (x1 > x0) g.fill(x0, 15, x1, 22, 0xE0FFFFFF);
             String left;
             if (ex) left = "Armor 81%";
             else {
@@ -128,11 +133,13 @@ public final class Modules {
         @Override public int height(Minecraft mc) { return 20; }
         @Override public boolean visible(Minecraft mc, long now) { return Combat.combo >= opts.get(1).value && now - Combat.comboAt < opts.get(0).value * 1000; }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {
-            float kick = sample ? 0 : Math.max(0, 1 - (now - Combat.comboAt) / 160f);
+            // each hit punches the number up, brighter, and it settles
+            float kick = sample ? 0 : Math.max(0, 1 - (now - Combat.comboAt) / 260f), k = 1.5f * (1 + kick * kick * .42f), w = tw(mc, s());
             g.pose().pushMatrix();
-            g.pose().translate(6, 4 - kick * 2);
-            g.pose().scale(1.5f, 1.5f);
-            text(g, mc, s(), 0, 0, color);
+            g.pose().translate(6 + w * .75f, 10);
+            g.pose().scale(k, k);
+            g.pose().translate(-w / 2f, -4);
+            text(g, mc, s(), 0, 0, A.mix(color, 0xFFFFFFFF, kick * .7f));
             g.pose().popMatrix();
         }
     }
@@ -213,9 +220,11 @@ public final class Modules {
         }
         private void key(GuiGraphics g, Minecraft mc, int x, int y, int w, int h, String s, KeyMapping k) {
             boolean down = sample ? s.equals("W") || s.equals("LMB") : k.isDown();
-            g.fill(x, y, x + w, y + h, down ? color : panel());
-            if (s.isEmpty()) g.fill(x + 18, y + 4, x + w - 18, y + 5, down ? A.DARK : A.INK);
-            else text(g, mc, s, x + (w - tw(mc, s)) / 2 + (mono ? 0 : 1), y + h / 2 - 4, down ? A.DARK : A.INK);
+            float p = A.to((sample ? "sample-" : "press-") + s, down ? 1 : 0, down ? 45 : 14); // down at once, up softly
+            A.px(g, x, y, x + w, y + h, A.mix(panel(), color, p));
+            int ink = A.mix(A.INK, A.DARK, p);
+            if (s.isEmpty()) g.fill(x + 18, y + 4, x + w - 18, y + 5, ink);
+            else text(g, mc, s, x + (w - tw(mc, s)) / 2 + (mono ? 0 : 1), y + h / 2 - 4, ink);
         }
     }
 
@@ -263,7 +272,7 @@ public final class Modules {
             for (ItemStack st : items(mc)) {
                 g.renderItem(st, 2, y);
                 float f = sample ? new float[]{.9f, .7f, .82f, .35f}[Math.min(3, i)] : st.isDamageableItem() ? 1f - st.getDamageValue() / (float) st.getMaxDamage() : 1f;
-                A.bar(g, 21, y + 5, 36, 6, f, f < 0.15f ? A.RED : f < 0.4f ? A.SUN : color);
+                A.bar(g, 21, y + 5, 36, 6, sample ? f : A.to("armor-" + i, f, 10), f < 0.15f ? A.RED : f < 0.4f ? A.SUN : color);
                 y += 17; i++;
             }
         }
@@ -411,7 +420,7 @@ public final class Modules {
         if (mc.screen instanceof FlowerScreen || mc.screen instanceof HudEditorScreen || mc.screen instanceof CosmeticsScreen) return;
         long now = System.currentTimeMillis();
         layout(mc);
-        for (Module m : ALL) if (m.enabled && m.isHud() && m.visible(mc, now)) m.drawAt(g, mc, m.x(mc), m.y(mc), now);
+        for (Module m : ALL) if (m.enabled && m.isHud() && m.visible(mc, now)) m.show(g, mc, now);
         hint(g, mc);
     }
 

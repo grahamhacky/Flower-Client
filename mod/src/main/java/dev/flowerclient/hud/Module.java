@@ -38,6 +38,20 @@ public abstract class Module {
     public float ax, ay;           // 0, 0.5 or 1
     public float ox, oy;
 
+    /** When the box last came into view, so it can pop in. */
+    public long since;
+    private long seen;
+    /** Draws it on the HUD, growing in when it has just appeared. */
+    public void show(GuiGraphics g, Minecraft mc, long now) {
+        if (now - seen > 250) since = now;
+        seen = now;
+        float k = .7f + .3f * A.spring((now - since) / 220f), px = x(mc), py = y(mc), cx = px + w(mc) / 2f, cy = py + h(mc) / 2f;
+        if (now - since >= 220) { drawAt(g, mc, px, py, now); return; }
+        g.pose().pushMatrix(); g.pose().translate(cx, cy); g.pose().scale(k, k); g.pose().translate(-cx, -cy);
+        drawAt(g, mc, px, py, now);
+        g.pose().popMatrix();
+    }
+
     /** While true, modules draw example values (settings preview and HUD editor). */
     public static boolean sample;
 
@@ -101,7 +115,7 @@ public abstract class Module {
     }
 
     protected void background(GuiGraphics g, Minecraft mc) {
-        if (back > 0) g.fill(0, 0, width(mc), height(mc), panel());
+        if (back > 0) A.px(g, 0, 0, width(mc), height(mc), panel());
     }
     protected int panel() { return ((back * 255 / 100) << 24) | 0x0C070D; }
 

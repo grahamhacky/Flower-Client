@@ -1,7 +1,7 @@
 {
   "name": "flower-client",
   "productName": "Flower Client",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Flower Client launcher for Minecraft 1.21.11 (Fabric)",
   "main": "main.js",
   "author": "Vizezx",

@@ -69,7 +69,13 @@ public final class AutoTest {
             case 116 -> shot(mc, "04-wardrobe-title");
             case 118 -> { FlowerMenuScreen m = new FlowerMenuScreen(new FlowerTitleScreen()); mc.setScreen(m); m.tabForTest(4); }
             case 120 -> shot(mc, "04b-keys");
-            case 124 -> { Modules.get("combo").resetLook(); Modules.save(); done(mc); }
+            case 124 -> mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(new FlowerTitleScreen(), mc.options));
+            case 134 -> { shot(mc, "04c-options"); mc.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(mc.screen, mc, mc.options)); }
+            case 144 -> { shot(mc, "04d-video"); mc.setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new FlowerTitleScreen())); }
+            case 156 -> { shot(mc, "04e-servers"); mc.setScreen(new FlowerMenuScreen(new FlowerTitleScreen())); }
+            case 158 -> { shot(mc, "04f-menu-opening"); mc.screen.mouseScrolled(0, 0, 0, -1); mc.screen.mouseScrolled(0, 0, 0, -1); }
+            case 176 -> shot(mc, "04g-menu-scrolled");
+            case 180 -> { Modules.get("combo").resetLook(); Modules.save(); done(mc); }
             default -> {}
         }
     }

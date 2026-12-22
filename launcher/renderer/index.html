@@ -10,13 +10,13 @@
   <link rel="stylesheet" href="../node_modules/@fontsource-variable/bricolage-grotesque/index.css" />
   <link rel="stylesheet" href="app.css" />
 </head>
-<body data-page="play">
-  <div id="scene" aria-hidden="true"></div>
+<body data-page="play" class="boot">
+  <div id="scene" aria-hidden="true"><i class="base"></i><i class="hearth"></i><i class="treea"></i><i class="treeb"></i><i class="star"></i></div>
   <canvas id="snow" aria-hidden="true"></canvas>
   <div id="drag"></div>
   <header class="glass">
     <img src="art/poinsettia.webp" alt="" />
-    <nav id="nav" aria-label="Pages"><button data-page="play">Play</button><button data-page="discover">Mods</button><button data-page="profiles">My setup</button><button data-page="gallery">Photos</button><button data-page="server">Friends</button><button data-page="settings">Settings</button></nav>
+    <nav id="nav" aria-label="Pages"><button data-page="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>Play</button><button data-page="discover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v2h4v4h2a2 2 0 0 1 0 4h-2v5H6v-5h2a2 2 0 0 0 0-4H6V6h4z"/></svg>Mods</button><button data-page="profiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>My setup</button><button data-page="gallery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.3"/></svg>Photos</button><button data-page="server"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19c.6-3.6 3-5.4 6-5.4s5.4 1.800 6 5.4M15.500 5.600a3.300 3.300 0 0 1 0 5.800M17.500 14c2 .7 3.200 2.400 3.500 5"/></svg>Friends</button><button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/></svg>Settings</button></nav>
     <div class="gap"></div>
     <div id="account"></div>
     <div class="win"><button data-win="minimize" aria-label="Minimize"><i></i></button><button data-win="maximize" aria-label="Maximize"><i></i></button><button data-win="close" aria-label="Close"><i></i></button></div>
@@ -27,8 +27,8 @@
     <section id="play" class="page">
       <img class="logo" src="art/logo.webp" alt="Flower" />
       <div class="dock glass" id="dock">
-        <button class="play" id="go"><span id="go-label">Play</span><small id="go-sub"></small></button>
-        <div class="dockr"><p class="lead" id="ready"></p><div id="jump" class="jump"></div></div>
+        <button class="play" id="go"><i class="shine"></i><span id="go-label">Play</span><small id="go-sub"></small></button>
+        <div class="dockr"><div class="topline"><p class="lead" id="ready"></p><span id="xmas"></span></div><div id="jump" class="jump"></div></div>
       </div>
     </section>
 
@@ -68,7 +68,7 @@
       <h1>Play with friends</h1>
       <div class="cols narrow"><div class="scroll">
         <div class="panel srv"><div><b class="big" id="srv-state">Stopped</b><span class="t2" id="srv-players"></span></div><button class="btn main xl" id="srv-toggle">Start server</button>
-          <div class="pbar" id="srv-prog" hidden><i id="srv-bar"></i></div></div>
+          <div class="pbar candy" id="srv-prog" hidden><i id="srv-bar"></i></div></div>
         <div class="panel" id="srv-share"><b>1. Start your server</b><p class="t2">It runs on this PC, so it's online while Flower is open.</p><b>2. Send friends this address</b><div class="addr"><span id="srv-addr">Start the server to get one</span><button class="btn" id="srv-copy" disabled>Copy</button></div><b>3. They join from Multiplayer</b><p class="t2">They need Minecraft 1.21.11. They don't need Flower.</p>
           <div class="tr" id="eula-row"><span>I accept the Minecraft EULA<small>Mojang asks for this once before you host. <button class="ln" id="eula-read">Read it</button></small></span><button class="tg" id="srv-eula" aria-label="I accept the Minecraft EULA"></button></div></div>
         <details class="panel"><summary>Server settings</summary><div id="srv-config">
@@ -93,7 +93,7 @@
           <div class="sec" data-sec="game"><div class="tr"><span>Window size<small>When the game isn't fullscreen</small></span><span><input id="width" type="number" min="640" /> by <input id="height" type="number" min="480" /></span></div>
             <div class="tr"><span>Start fullscreen</span><button class="tg" id="fullscreen"></button></div><div class="tr"><span>Close the launcher when the game starts<small>Frees some memory while you play</small></span><button class="tg" id="closeOnLaunch"></button></div>
             <div class="tr"><span>Join a server when you press Play</span><span><input id="server-addr" placeholder="play.example.net" spellcheck="false" /> <button class="tg" id="joinOnLaunch"></button></span></div>
-            <div class="tr"><span>Falling snow<small>Turn off to save a little power</small></span><button class="tg" id="animatedBackground"></button></div>
+            <div class="tr"><span>Snow, lights and other motion<small>Turn off to save a little power</small></span><button class="tg" id="animatedBackground"></button></div>
             <div class="tr"><span>Launcher folder<small id="gameDir" class="path"></small></span><span><button class="btn" id="open-dir">Open</button> <button class="btn" id="browse-dir">Change</button></span></div></div>
           <div class="sec" data-sec="java"><div class="tr"><span>Pick memory and Java flags for me</span><button class="tg" id="autoJvm"></button></div><div class="tr"><span>Memory<small id="ram-out"></small></span><input type="range" id="ram" min="1024" max="16384" step="512" /></div>
             <div class="tr col"><span>Java flags<small>Used when the automatic option is off</small></span><textarea id="jvmArgs" rows="4" spellcheck="false"></textarea></div><div class="tr"><span>Java<small id="javaPath" class="path"></small></span><span><button class="btn" id="browse-java">Use my own</button> <button class="btn" id="clear-java">Automatic</button></span></div></div>
@@ -105,7 +105,7 @@
     </section>
   </main>
 
-  <div class="over" id="launch"><div class="glass sheet"><h3 id="launch-title">Starting</h3><span class="note" id="launch-pct"></span><p id="launch-text"></p><div class="pbar"><i id="launch-bar"></i></div><div id="steps"></div><div class="acts row"><button class="btn" id="launch-hide">Hide</button><button class="btn" id="launch-log">Show log</button></div></div></div>
+  <div class="over" id="launch"><div class="glass sheet"><h3 id="launch-title">Starting</h3><span class="note" id="launch-pct"></span><p id="launch-text"></p><div class="pbar candy"><i id="launch-bar"></i></div><div id="steps"></div><div class="acts row"><button class="btn" id="launch-hide">Hide</button><button class="btn" id="launch-log">Show log</button></div></div></div>
   <div class="over" id="crash"><div class="glass sheet"><h3>Minecraft closed unexpectedly</h3><p id="crash-cause"></p><p id="crash-hint" class="a"></p><pre id="crash-tail"></pre><div class="acts row"><button class="btn main" id="crash-close">OK</button><button class="btn" id="crash-file">Show saved report</button><button class="btn" id="crash-log">Full log</button></div></div></div>
   <div class="over" id="ask"><form class="glass sheet small"><h3 id="ask-title"></h3><p id="ask-text"></p><input id="ask-in" spellcheck="false" autocomplete="off" /><p class="err" id="ask-err"></p><div class="acts row"><button class="btn main" id="ask-ok"></button><button class="btn" type="button" id="ask-no">Cancel</button></div></form></div>
   <div class="over" id="find"><div class="glass sheet"><h3>Find anything</h3><label class="find"><span>&gt;</span><input id="find-q" placeholder="A page, profile, world, server or setting" spellcheck="false" autocomplete="off" /></label><div id="find-list" class="rows"></div></div></div>

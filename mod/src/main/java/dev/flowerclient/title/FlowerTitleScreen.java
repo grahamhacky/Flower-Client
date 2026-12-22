@@ -26,7 +26,6 @@ public class FlowerTitleScreen extends FlowerScreen {
     private record Item(String label, String hint, Runnable run) {}
     private final Item[] items;
     private int sel;
-    private float selY = -1;
     private int lastMx = -1, lastMy = -1;
 
     public FlowerTitleScreen() {
@@ -47,29 +46,32 @@ public class FlowerTitleScreen extends FlowerScreen {
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
         if (!told) { told = true; LoggerFactory.getLogger("FlowerClient").info("[flower] title ready"); } // the launcher times the launch with this
-        float a = in(0, 900), rise = (1 - a) * 10;
+        if (minecraft.getOverlay() != null) openedAt = now; // hold the entrance until Minecraft has finished loading
+        float a = in(150, 700);
         Art.lights(g, W, now, a);
         int x = 38, rh = 24, w = 200, ph = items.length * rh + 14, lw = 232, lh = Math.round(lw * Art.LOGO_RATIO), y0 = Math.max(40 + lh + 26, (H - ph) / 2 + 36);
-        Art.logo(g, 28, y0 - 26 - lh - rise, lw, a);
+        float drop = A.spring((now - openedAt - 200) / 750f);
+        Art.logo(g, 28, y0 - 26 - lh - (1 - drop) * 70 + (float) Math.sin(now / 1800.0) * .8f, lw, a);
+        slide(g, -(x + w + 30), 0, 250);
         glass(g, x - 8, y0 - 11, x + w + 8, y0 - 10 + ph, true);
         boolean moved = mx != lastMx || my != lastMy;
         lastMx = mx; lastMy = my;
         for (int i = 0; i < items.length; i++) {
             int y = y0 + i * rh;
             if (moved && over(mx, my, x, y, w, 20)) sel = i;
-            hit(x, y, w, 20, items[i].run);
+            final int k = i;
+            hit(x, y, w, 20, () -> { puff(x, y0 + k * rh, w, 24); items[k].run.run(); });
         }
-        float to = y0 + sel * rh;
-        selY = selY < 0 ? to : selY + (to - selY) * 0.45f;
-        A.red(g, x, Math.round(selY), w, 20, false, a);
+        float selY = A.to("title-sel", y0 + sel * rh, 20);
+        g.pose().pushMatrix(); g.pose().translate(0, selY); A.red(g, x, 0, w, 20, false, 1); g.pose().popMatrix();
         for (int i = 0; i < items.length; i++) {
-            boolean on = i == sel;
-            float k = in(120 + i * 45L, 350);
-            A.big(g, items[i].label, x + 8, y0 + i * rh + 5, 1.15f, A.a(on ? A.OINK : A.WHITE, k));
-            A.tr(g, items[i].hint, x + w - 8, y0 + i * rh + 6, A.a(on ? A.OINK : A.SOFT, k));
+            float on = A.to("title-" + i, i == sel ? 1 : 0, 16), k = in(420 + i * 55L, 380);
+            A.big(g, items[i].label, x + 8 + on * 5 - (1 - k) * 26, y0 + i * rh + 5, 1.15f, A.a(A.WHITE, k));
+            A.tr(g, items[i].hint, x + w - 8, y0 + i * rh + 6, A.a(A.mix(A.SOFT, A.WHITE, on), k));
         }
-        A.t(g, "Playing as " + minecraft.getUser().getName() + ". Press V for the vanilla menu.", x - 8, H - 26, A.WHITE);
-        A.t(g, "Flower " + version() + ", Minecraft 1.21.11", x - 8, H - 14, A.WHITE);
+        still(g);
+        A.t(g, "Playing as " + minecraft.getUser().getName() + ". Press V for the vanilla menu.", x - 8, H - 26, A.a(A.WHITE, in(900, 500)));
+        A.t(g, "Flower " + version() + ", Minecraft 1.21.11", x - 8, H - 14, A.a(A.WHITE, in(900, 500)));
     }
 
     @Override

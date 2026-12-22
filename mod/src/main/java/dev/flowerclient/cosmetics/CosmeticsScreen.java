@@ -40,17 +40,19 @@ public class CosmeticsScreen extends FlowerScreen {
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
         int L = (W - 580) / 2, T = Math.max(18, (H - 326) / 2), y = T + 32, bottom = y + 280;
+        slide(g, 0, H, 0);
         glass(g, L - 14, T - 10, L + 594, bottom + 22, true);
         A.big(g, "Wardrobe", L, T - 3, 1.8f, A.WHITE);
         boolean od = over(mx, my, L + 510, T - 3, 70, 18); A.go(g, "Done", L + 510, T - 3, 70, 18, od); hit(L + 510, T - 3, 70, 18, this::onClose);
 
         A.box(g, L, y, L + 130, y + 90, "What", A.DEEP);
+        g.pose().pushMatrix(); g.pose().translate(0, A.to("ward-y", y + 9 + cat * 18, 18)); A.px(g, L + 5, 0, L + 125, 17, A.LIFT); g.pose().popMatrix();
         for (int i = 0; i < Cosmetics.CATEGORIES.size(); i++) {
             Cosmetics.Category c = Cosmetics.CATEGORIES.get(i);
             int ry = y + 9 + i * 18;
             boolean on = i == cat;
-            if (on) A.px(g, L + 5, ry, L + 125, ry + 17, A.LIFT);
-            else if (over(mx, my, L + 5, ry, 120, 17)) g.fill(L + 5, ry, L + 125, ry + 17, A.HOVER);
+            float h = A.to("ward-" + i, !on && over(mx, my, L + 5, ry, 120, 17) ? 1 : 0, 18);
+            if (h > .02f) A.px(g, L + 5, ry, L + 125, ry + 17, A.a(A.HOVER, h));
             A.t(g, c.name(), L + 10, ry + 5, A.WHITE);
             A.tr(g, name(c, Cosmetics.mine().get(c.id())), L + 120, ry + 5, A.SOFT);
             final int k = i;
@@ -71,8 +73,9 @@ public class CosmeticsScreen extends FlowerScreen {
         g.drawString(font, shown, cx - font.width(shown) / 2, y + 14, 0xFFFFFFFF, true);
         if (minecraft.player != null) {
             spinYaw = yaw; spinActive = true;
+            int up = Math.round(H * (1 - in(0, 420)) * f);
             try { // the entity renderer takes window coordinates, so undo the canvas scale here
-                InventoryScreen.renderEntityInInventoryFollowsMouse(g, Math.round((x0 + 4) * f), Math.round((y + 28) * f), Math.round((x1 - 4) * f), Math.round((bottom - 26) * f), Math.round(88 * f), 0.0625f, mx * f, my * f, minecraft.player);
+                InventoryScreen.renderEntityInInventoryFollowsMouse(g, Math.round((x0 + 4) * f), Math.round((y + 28) * f) + up, Math.round((x1 - 4) * f), Math.round((bottom - 26) * f) + up, Math.round(88 * f), 0.0625f, mx * f, my * f, minecraft.player);
             } finally { spinActive = false; }
             A.t(g, "Drag to turn", cx - A.w("Drag to turn") / 2, bottom - 16, A.SOFT);
         } else {
@@ -84,20 +87,22 @@ public class CosmeticsScreen extends FlowerScreen {
         int ix = L + 366, r = L + 580;
         A.box(g, ix, y, r, bottom, Cosmetics.CATEGORIES.get(cat).name(), A.DEEP);
         String eq = Cosmetics.mine().get(catId());
+        if (sel >= 0 && sel < items().size()) { g.pose().pushMatrix(); g.pose().translate(0, A.to("item-y", y + 9 + sel * 29, 18)); A.px(g, ix + 5, 0, r - 5, 27, A.LIFT); g.pose().popMatrix(); }
         for (int i = 0; i < items().size(); i++) {
             Cosmetics.Item it = items().get(i);
             int ry = y + 9 + i * 29;
             boolean on = i == sel, worn = it.id().equals(eq);
-            if (on) A.px(g, ix + 5, ry, r - 5, ry + 27, A.LIFT);
-            else if (over(mx, my, ix + 5, ry, r - ix - 10, 27)) g.fill(ix + 5, ry, r - 5, ry + 27, A.HOVER);
+            float h = A.to("item-" + i, !on && over(mx, my, ix + 5, ry, r - ix - 10, 27) ? 1 : 0, 18);
+            if (h > .02f) A.px(g, ix + 5, ry, r - 5, ry + 27, A.a(A.HOVER, h));
             A.b(g, it.name(), ix + 11, ry + 4, A.WHITE);
             String rare = it.rarity() == null ? "Take it off" : it.rarity().label.charAt(0) + it.rarity().label.substring(1).toLowerCase();
             A.t(g, rare, ix + 11, ry + 16, A.SOFT);
             A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, A.GOLD);
             final int k = i;
-            hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); });
+            hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); puff(ix + 5, ry, r - ix - 10, 14); });
         }
         A.t(g, "Click something to wear it. Everything here is free.", L, bottom + 7, A.SOFT);
+        still(g);
     }
 
     private static String name(Cosmetics.Category c, String id) { for (Cosmetics.Item i : c.items()) if (i.id().equals(id)) return i.name(); return "None"; }

@@ -38,6 +38,8 @@ public class FlowerMenuScreen extends FlowerScreen {
     private Module binding;
     private Consumer<Float> dragging;
     private int dragX, dragW, lastX;
+    private long shownAt = openedAt + 120; // when the tiles or settings on show came up, for their entrance
+    private int lastChipX, lastChipW;
 
     /** One line in the settings panel. */
     private record Row(String label, Runnable act, Draw draw) {}
@@ -59,6 +61,11 @@ public class FlowerMenuScreen extends FlowerScreen {
         return out;
     }
 
+    private void show() { shownAt = System.currentTimeMillis(); }
+    /** How far the nth thing has come in, 0 to 1. */
+    private float entered(int n) { return A.spring((System.currentTimeMillis() - shownAt - n * 28L) / 340f); }
+    private static void around(GuiGraphics g, float cx, float cy, float k) { g.pose().pushMatrix(); g.pose().translate(cx, cy); g.pose().scale(k, k); g.pose().translate(-cx, -cy); }
+
     private void say(String s) { note = s; noteAt = System.currentTimeMillis(); }
 
     // ================================================================ drawing
@@ -66,32 +73,37 @@ public class FlowerMenuScreen extends FlowerScreen {
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
         int S = (W - SIDE - CW - 24) / 2, L = S + SIDE + 14, T = Math.max(18, (H - 326) / 2), y = T, bottom = T + 318;
+        slide(g, -S - SIDE - 20, 0, 0);
         glass(g, S, T - 9, S + SIDE, bottom + 17, true);
-        glass(g, L - 10, T - 9, L + CW + 10, bottom + 17, true);
         Art.logo(g, S + 9, T + 2, SIDE - 18, 1f);
+        g.pose().pushMatrix(); g.pose().translate(0, A.to("tab-y", T + 38 + tab * 23, 18)); A.px(g, S + 6, 0, S + SIDE - 6, 21, A.LIFT); g.pose().popMatrix();
         for (int i = 0; i < TABS.length; i++) {
             int ty = T + 38 + i * 23;
             final int k = i;
             boolean o = over(mx, my, S + 6, ty, SIDE - 12, 21);
-            if (i == tab) A.px(g, S + 6, ty, S + SIDE - 6, ty + 21, A.LIFT);
-            A.b(g, TABS[i], S + 15, ty + 7, i == tab || o ? A.WHITE : A.SOFT);
+            float h = A.to("tab-" + i, i == tab || o ? 1 : 0, 16);
+            A.b(g, TABS[i], S + 15 + Math.round(h * 2), ty + 7, A.mix(A.SOFT, A.WHITE, h));
             hit(S + 6, ty, SIDE - 12, 21, () -> go(k));
         }
         Art.poinsettia(g, S + SIDE / 2f, T + 222, 76);
         A.go(g, "Done", S + 8, bottom - 14, SIDE - 16, 23, over(mx, my, S + 8, bottom - 14, SIDE - 16, 23));
         hit(S + 8, bottom - 14, SIDE - 16, 23, this::onClose);
+        still(g);
+        slide(g, 0, H, 60);
+        glass(g, L - 10, T - 9, L + CW + 10, bottom + 17, true);
         String foot = "";
         if (tab == 3) setups(g, L, y + 16, bottom, mx, my);
         else if (tab == 4) keys(g, L, y, bottom, mx, my);
         else if (edit != null) settings(g, L, y, bottom, mx, my, now);
         else foot = tiles(g, L, y, mx, my, now);
         if (now - noteAt < 2600) A.b(g, note, L + 1, bottom + 5, A.GOLD); else A.t(g, foot, L + 1, bottom + 5, A.WHITE);
+        still(g);
     }
 
     private void go(int k) {
         if (k == 1) { minecraft.setScreen(new HudEditorScreen(this)); return; }
         if (k == 2) { minecraft.setScreen(new CosmeticsScreen(this)); return; }
-        tab = k; binding = null; naming = null; edit = null; scroll = 0;
+        tab = k; binding = null; naming = null; edit = null; scroll = 0; show();
     }
 
     /** The styles, the filter and the grid. Returns the line of help for whatever the mouse is on. */
@@ -100,59 +112,78 @@ public class FlowerMenuScreen extends FlowerScreen {
         for (int i = 0; i < 3; i++) {
             int x = L + i * (TW + GAP), w = TW;
             boolean on = Modules.isStyle(STYLES[i]), o = over(mx, my, x, y, w, 34);
-            if (on) A.ring(g, x, y, x + w, y + 34, A.GOLD);
-            A.px(g, x, y, x + w, y + 34, on ? A.LIFT : o ? A.HOVER : A.DEEP);
+            float h = A.to("style-" + i, o ? 1 : 0, 16), k = A.to("style-on-" + i, on ? 1 : 0, 12);
+            around(g, x + w / 2f, y + 17, (.8f + .2f * entered(i)) * (1 + h * .015f));
+            if (k > .02f) A.ring(g, x, y, x + w, y + 34, A.a(A.GOLD, k));
+            A.px(g, x, y, x + w, y + 34, A.mix(A.mix(A.DEEP, A.HOVER, h), A.LIFT, k));
             A.big(g, STYLES[i], x + 9, y + 6, 1.3f, A.WHITE);
             A.t(g, ABOUT[i], x + 9, y + 21, A.SOFT);
+            still(g);
             final String s = STYLES[i];
-            hit(x, y, w, 34, () -> { Modules.style(s); say(s + " style is on"); });
+            hit(x, y, w, 34, () -> { puff(x, y, w, 26); Modules.style(s); say(s + " style is on"); });
         }
         int cy = y + 42, x = L;
+        int chipX = L, chipW = 0;
+        if (query.isEmpty()) { float a = A.to("chip-x", lastChipX, 20), b = A.to("chip-w", lastChipW, 20); if (lastChipW > 0) { A.px(g, Math.round(a), cy, Math.round(a + b), cy + 15, A.LIFT); } }
         for (int i = 0; i < GROUPS.length; i++) {
             int w = A.w(GROUPS[i]) + 14;
             boolean on = i == group && query.isEmpty();
-            if (on) A.px(g, x, cy, x + w, cy + 15, A.LIFT);
+            if (on) { chipX = x; chipW = w; }
             A.t(g, GROUPS[i], x + 7, cy + 4, on || over(mx, my, x, cy, w, 15) ? A.WHITE : A.SOFT);
             final int k = i;
-            hit(x, cy, w, 15, () -> { group = k; query = ""; scroll = 0; sel = -1; });
+            hit(x, cy, w, 15, () -> { if (group != k || !query.isEmpty()) show(); group = k; query = ""; scroll = 0; sel = -1; });
             x += w + 2;
         }
+        if (chipW > 0) { lastChipX = chipX; lastChipW = chipW; }
         A.px(g, L + CW - 130, cy, L + CW - 1, cy + 15, A.DEEPER);
         A.t(g, query.isEmpty() ? "Type to search" : query + (now / 500 % 2 == 0 ? "_" : ""), L + CW - 123, cy + 4, query.isEmpty() ? A.SOFT : A.WHITE);
 
         List<Module> ms = list();
         int gy = cy + 21, rows = (ms.size() + COLS - 1) / COLS;
         scroll = Math.max(0, Math.min(scroll, Math.max(0, rows - ROWS)));
-        for (int i = scroll * COLS; i < Math.min(ms.size(), (scroll + ROWS) * COLS); i++) {
+        int step = TH + GAP, full = ROWS * step - GAP;
+        float at = A.to("menu-scroll", scroll * step, 15), from = at / step;
+        boolean inside = over(mx, my, L, gy, CW, full);
+        g.enableScissor(L - 3, gy - 3, L + CW + 2, gy + full + 3);
+        for (int i = Math.max(0, (int) from * COLS); i < Math.min(ms.size(), ((int) Math.ceil(from) + ROWS) * COLS); i++) {
             Module m = ms.get(i);
-            int tx = L + (i % COLS) * (TW + GAP), ty = gy + (i / COLS - scroll) * (TH + GAP), sx = tx + TW - 29, ex = sx - 27;
-            boolean o = over(mx, my, tx, ty, TW, TH), eo = over(mx, my, ex, ty + 53, 24, 17);
+            int tx = L + (i % COLS) * (TW + GAP), ty = gy + Math.round(i / COLS * step - at), sx = tx + TW - 29, ex = sx - 27;
+            boolean o = inside && over(mx, my, tx, ty, TW, TH), eo = o && over(mx, my, ex, ty + 53, 24, 17);
             if (o) help = eo ? "Change its color, size and more." : m.description;
+            float in = entered(3 + i - scroll * COLS), h = A.to("tile-" + m.id, o ? 1 : 0, 16), k = A.to("on-" + m.id, m.enabled ? 1 : 0, 14);
+            if (in <= 0.01f) continue;
+            around(g, tx + TW / 2f, ty + TH / 2f, (.72f + .28f * in) * (1 + h * .018f));
             if (i == sel) A.ring(g, tx, ty, tx + TW, ty + TH, A.WHITE);
-            A.px(g, tx, ty, tx + TW, ty + TH, m.enabled ? A.LIFT : o ? A.HOVER : A.DEEP);
+            A.px(g, tx, ty, tx + TW, ty + TH, A.mix(A.mix(A.DEEP, A.HOVER, h), A.LIFT, k));
+            if (h > .02f) g.fill(tx + 2, ty, tx + TW - 2, ty + 1, A.a(0x90FFFFFF, h));
             g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, A.DEEPER);
             preview(g, m, tx + TW / 2, ty + 25, 40, TW - 12, now);
-            if (!m.enabled) g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, 0x80141E48); // off = dimmed
-            float k = Math.min(1f, (ex - tx - 9f) / A.wb(m.name));
-            A.big(g, m.name, tx + 7, ty + 57 + (1 - k) * 4, k, m.enabled ? A.WHITE : A.SOFT);
+            if (k < .98f) g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, A.a(0x80141E48, 1 - k)); // off = dimmed
+            float n = Math.min(1f, (ex - tx - 9f) / A.wb(m.name));
+            A.big(g, m.name, tx + 7, ty + 57 + (1 - n) * 4, n, A.mix(A.SOFT, A.WHITE, k));
             A.t(g, "Edit", ex + 3, ty + 57, eo ? A.WHITE : A.SOFT);
-            A.sw(g, sx, ty + 55, m.enabled, A.TRACK);
-            hit(tx, ty, TW, TH, () -> { sel = -1; toggle(m); });
-            hit(ex, ty + 53, 24, 17, () -> open(m));
+            A.sw(g, sx, ty + 55, k, A.TRACK);
+            still(g);
+            int cut = Math.max(ty, gy), end = Math.min(ty + TH, gy + full);
+            if (end - cut < 8) continue;
+            hit(tx, cut, TW, end - cut, () -> { sel = -1; if (!m.enabled) puff(tx, ty, TW, 14); toggle(m); });
+            if (ty + 53 >= gy && ty + 70 <= gy + full) hit(ex, ty + 53, 24, 17, () -> open(m));
         }
+        g.disableScissor();
         if (ms.isEmpty()) A.b(g, "Nothing called that. Try another word.", L + 1, gy + 8, A.WHITE);
-        if (rows > ROWS) { int full = ROWS * (TH + GAP) - GAP, th = full * ROWS / rows, ty = gy + (full - th) * scroll / (rows - ROWS); g.fill(L + CW + 3, gy, L + CW + 6, gy + full, A.DEEP); g.fill(L + CW + 3, ty, L + CW + 6, ty + th, A.WHITE); }
+        if (rows > ROWS) { int th = full * ROWS / rows; g.fill(L + CW + 3, gy, L + CW + 6, gy + full, A.DEEP); g.pose().pushMatrix(); g.pose().translate(0, gy + (full - th) * from / (rows - ROWS)); g.fill(L + CW + 3, 0, L + CW + 6, th, A.WHITE); g.pose().popMatrix(); }
         return help;
     }
 
-    private void open(Module m) { edit = m; more = false; rowScroll = 0; }
+    private void open(Module m) { edit = m; more = false; rowScroll = 0; show(); }
 
     private void settings(GuiGraphics g, int L, int y, int bottom, int mx, int my, long now) {
         Module m = edit;
         A.button(g, "Back", L, y, 52, 18, over(mx, my, L, y, 52, 18), A.DEEP);
-        hit(L, y, 52, 18, () -> { edit = null; binding = null; });
+        hit(L, y, 52, 18, () -> { edit = null; binding = null; show(); });
         A.big(g, m.name, L + 62, y + 1, 1.7f, A.WHITE);
         int top = y + 28, mid = L + 200;
+        around(g, (L + mid) / 2f, (top + bottom) / 2f, .86f + .14f * entered(0));
         A.px(g, L, top, mid, bottom, A.DEEP);
         g.fill(L + 8, top + 8, mid - 8, top + 138, A.DEEPER);
         preview(g, m, (L + mid) / 2, top + 73, 116, 172, now);
@@ -160,9 +191,11 @@ public class FlowerMenuScreen extends FlowerScreen {
         for (FormattedCharSequence l : font.split(A.ui(m.description), 180)) { g.drawString(font, l, L + 10, ty, A.WHITE, false); ty += 12; }
         A.button(g, m.enabled ? "Turn off" : "", L + 10, bottom - 32, 180, 22, over(mx, my, L + 10, bottom - 32, 180, 22), A.LIFT);
         if (!m.enabled) A.go(g, "Turn on", L + 10, bottom - 32, 180, 22, over(mx, my, L + 10, bottom - 32, 180, 22));
-        hit(L + 10, bottom - 32, 180, 22, () -> toggle(m));
+        still(g);
+        hit(L + 10, bottom - 32, 180, 22, () -> { if (!m.enabled) puff(L + 10, bottom - 32, 180, 20); toggle(m); });
 
         int x = mid + 10, r = L + CW, rh = 25, vis = (bottom - top - 12) / rh;
+        around(g, (x + r) / 2f, (top + bottom) / 2f, .86f + .14f * entered(2));
         A.px(g, x, top, r, bottom, A.DEEP);
         List<Row> rows = rowsFor(m);
         rowScroll = Math.max(0, Math.min(rowScroll, Math.max(0, rows.size() - vis)));
@@ -170,12 +203,14 @@ public class FlowerMenuScreen extends FlowerScreen {
             Row s = rows.get(i);
             int ry = top + 7 + (i - rowScroll) * rh;
             boolean o = s.act != null && over(mx, my, x + 4, ry, r - x - 8, rh - 1);
-            if (o) g.fill(x + 4, ry, r - 4, ry + rh - 1, A.HOVER);
+            float h = A.to("row-" + s.label, o ? 1 : 0, 18);
+            if (h > .02f) A.px(g, x + 4, ry, r - 4, ry + rh - 1, A.a(A.HOVER, h));
             A.b(g, s.label, x + 12, ry + 8, A.WHITE);
             if (s.act != null) hit(x + 4, ry, r - x - 8, rh - 1, s.act);
             s.draw.at(g, r - 12, ry, o);
         }
         if (rowScroll + vis < rows.size()) A.t(g, "Scroll for more", r - 12 - A.w("Scroll for more"), bottom - 11, A.SOFT);
+        still(g);
     }
 
     private void preview(GuiGraphics g, Module m, int cx, int cy, int maxH, int maxW, long now) {
@@ -212,14 +247,14 @@ public class FlowerMenuScreen extends FlowerScreen {
         }));
         if (m.isHud()) r.add(slider("Size", () -> m.scale, 0.5f, 2.5f, 0.1f, v -> m.scale = v, v -> Math.round(v * 100) + "%"));
         for (Opt o : m.opts) {
-            if (o.isSwitch()) r.add(new Row(o.label, () -> { o.set(o.on() ? 0 : 1); m.changed(); Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, o.on(), A.TRACK)));
+            if (o.isSwitch()) r.add(new Row(o.label, () -> { o.set(o.on() ? 0 : 1); m.changed(); Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, A.to("opt-" + m.id + o.label, o.on() ? 1 : 0, 14), A.TRACK)));
             else r.add(slider(o.label, () -> o.value, o.min, o.max, o.step, v -> { o.set(v); m.changed(); }, v -> o.text()));
         }
         r.add(new Row(more ? "Fewer options" : "More options", () -> { more = !more; rowScroll = more ? 99 : 0; }, (g, x, y, h) -> A.b(g, more ? "-" : "+", x - 8, y + 8, A.GOLD)));
         if (!more) return r;
         if (m.isHud()) {
             r.add(slider("Background", () -> (float) m.back, 0, 100, 4, v -> m.back = Math.round(v), v -> Math.round(v) + "%"));
-            r.add(new Row("Minecraft font", () -> { m.mono = !m.mono; Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, !m.mono, A.TRACK)));
+            r.add(new Row("Minecraft font", () -> { m.mono = !m.mono; Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, A.to("mono-" + m.id, m.mono ? 0 : 1, 14), A.TRACK)));
         }
         r.add(new Row("On and off key", () -> binding = binding == m ? null : m, (g, x, y, h) -> { String s = binding == m ? "Press a key" : keyName(m.key); A.b(g, s, x - A.wb(s), y + 8, binding == m ? A.GOLD : A.SOFT); }));
         if (m.isHud()) r.add(new Row("Use this look everywhere", () -> {
@@ -234,8 +269,8 @@ public class FlowerMenuScreen extends FlowerScreen {
     private interface Fmt { String s(float v); }
     private Row slider(String label, Get get, float min, float max, float step, Consumer<Float> set, Fmt fmt) {
         return new Row(label, null, (g, x, y, o) -> {
-            int bw = 96, bx = x - bw - 40, kx = bx + Math.round((bw - 7) * Math.max(0, Math.min(1, (get.v() - min) / (max - min))));
-            g.fill(bx, y + 8, bx + bw, y + 16, A.DEEPER); g.fill(bx, y + 8, kx, y + 16, A.GO); g.fill(kx, y + 5, kx + 7, y + 19, A.WHITE);
+            int bw = 96, bx = x - bw - 40, kx = bx + Math.round(A.to("slide-" + label, (bw - 7) * Math.max(0, Math.min(1, (get.v() - min) / (max - min))), 26));
+            A.px(g, bx, y + 9, bx + bw, y + 16, A.DEEPER); if (kx > bx + 3) A.px(g, bx, y + 9, kx + 3, y + 16, A.GO); A.px(g, kx, y + 5, kx + 7, y + 20, A.WHITE);
             A.tr(g, fmt.s(get.v()), x, y + 8, A.WHITE);
             hit(bx - 4, y, bw + 8, 24, () -> {
                 dragX = bx; dragW = bw;
@@ -257,10 +292,12 @@ public class FlowerMenuScreen extends FlowerScreen {
             String p = ps.get(i);
             int ry = y + 8 + i * 25;
             boolean on = p.equals(Modules.active), o = over(mx, my, L + 6, ry, 190, 23), d = over(mx, my, L + 202, ry, 62, 23);
-            A.px(g, L + 6, ry, L + 264, ry + 23, on ? A.LIFT : o ? A.HOVER : A.DEEP);
+            around(g, L + 135, ry + 11, .85f + .15f * entered(i));
+            A.px(g, L + 6, ry, L + 264, ry + 23, A.mix(A.mix(A.DEEP, A.HOVER, A.to("setup-" + p, o ? 1 : 0, 16)), A.LIFT, A.to("setup-on-" + p, on ? 1 : 0, 12)));
             A.b(g, p, L + 14, ry + 7, A.WHITE);
             String s = on ? "Using this" : "Delete";
             A.t(g, s, L + 256 - A.w(s), ry + 7, on ? A.GOLD : d ? A.WHITE : A.SOFT);
+            still(g);
             if (!on) { hit(L + 6, ry, 190, 23, () -> { Modules.use(p); say("Switched to " + p); }); hit(L + 202, ry, 62, 23, () -> { Modules.delete(p); say("Deleted " + p); }); }
         }
         int nx = L + 280;
@@ -278,7 +315,8 @@ public class FlowerMenuScreen extends FlowerScreen {
             Module m = Modules.ALL.get(i);
             int cx = L + 8 + (i / 12) * 236, ry = y + 24 + (i % 12) * 24, w = 228;
             boolean on = binding == m;
-            if (on) A.px(g, cx, ry, cx + w, ry + 21, A.GO); else if (over(mx, my, cx, ry, w, 21)) A.px(g, cx, ry, cx + w, ry + 21, A.HOVER);
+            float h = A.to("key-" + m.id, over(mx, my, cx, ry, w, 21) ? 1 : 0, 18), k = A.to("key-on-" + m.id, on ? 1 : 0, 16);
+            if (h + k > .02f) A.px(g, cx, ry, cx + w, ry + 21, A.mix(A.a(A.HOVER, h), A.GO, k));
             A.b(g, m.name, cx + 8, ry + 6, on ? A.OINK : A.WHITE);
             A.tr(g, on ? "Press a key" : keyName(m.key), cx + w - 8, ry + 6, on ? A.OINK : m.key == 0 ? A.SOFT : A.GOLD);
             hit(cx, ry, w, 21, () -> binding = binding == m ? null : m);
@@ -326,7 +364,7 @@ public class FlowerMenuScreen extends FlowerScreen {
             return true;
         }
         if (k == 344) { onClose(); return true; }
-        if (k == 256 && edit != null) { edit = null; return true; }
+        if (k == 256 && edit != null) { edit = null; show(); return true; }
         if (k == 256 && !query.isEmpty()) { query = ""; sel = -1; return true; }
         if (tab != 0 || edit != null) return super.keyPressed(e);
         List<Module> ms = list();
@@ -348,7 +386,7 @@ public class FlowerMenuScreen extends FlowerScreen {
         String s = e.codepointAsString();
         if (naming != null) { if (naming.length() < 24) naming += s; return true; }
         if (tab != 0 || edit != null || (query.isEmpty() && s.isBlank())) return false;
-        if (query.length() < 20) { query += s; scroll = 0; sel = -1; }
+        if (query.length() < 20) { query += s; scroll = 0; sel = -1; show(); }
         return true;
     }
 

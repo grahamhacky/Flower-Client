@@ -9,8 +9,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 
 /**
- * Flower's ASCII kit: a bundled monospace font, thin boxes with their title set into the border, and solid
- * "inverse" blocks for whatever is selected. Pictures are baked textures, so a flower is one draw call.
+ * Flower's drawing kit: frosted panes, red buttons, switches, text, and values that glide instead of jumping.
  */
 public final class A {
     private A() {}
@@ -22,6 +21,28 @@ public final class A {
     // the menus: clear panels on frosted glass. Red is the main button and "this is on", gold is only light. Same as the launcher
     public static final int PAGE = 0xFF141D45, DEEP = 0x1EFFFFFF, HOVER = 0x30FFFFFF, LIFT = 0x3CFFFFFF, DEEPER = 0x78050A22, TRACK = 0x40FFFFFF, SHEET = 0xD8172350,
         GO = 0xFFE0283F, GOLD = 0xFFFFD27A, WHITE = 0xFFFFFFFF, SOFT = 0xFFC9D4F2, OINK = 0xFFFFFFFF;
+
+    /** Values that glide to where they should be. Each has a name, and moves by time, so it looks the same at 60 and 400 FPS. */
+    private static final java.util.Map<String, float[]> GLIDE = new java.util.HashMap<>();
+    private static final long ZERO = System.nanoTime();
+    public static float to(String name, float target, float speed) { return to(name, target, speed, target); }
+    public static float to(String name, float target, float speed, float start) {
+        float now = (System.nanoTime() - ZERO) / 1e9f;
+        float[] v = GLIDE.computeIfAbsent(name, n -> new float[]{start, now});
+        float dt = Math.min(.1f, now - v[1]);
+        if (now - v[1] > 1.5f) v[0] = start; // not drawn for a while: begin again instead of gliding from an old place
+        v[1] = now;
+        v[0] += (target - v[0]) * (1 - (float) Math.exp(-speed * dt));
+        if (Math.abs(target - v[0]) < .002f) v[0] = target;
+        return v[0];
+    }
+    public static int mix(int a, int b, float t) {
+        t = Math.max(0, Math.min(1, t)); int c = 0;
+        for (int s = 0; s < 32; s += 8) { int x = a >>> s & 255, y = b >>> s & 255; c |= Math.round(x + (y - x) * t) << s; }
+        return c;
+    }
+    /** Eases out past the end a little and settles back. */
+    public static float spring(float t) { t = Math.max(0f, Math.min(1f, t)); float u = t - 1; return 1 + 2.2f * u * u * u + 1.2f * u * u; }
 
     private static final Style UI = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "ui")));
     private static final Style UIBOLD = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "uibold")));
@@ -72,7 +93,15 @@ public final class A {
     }
     /** A real switch, 24x13: red and to the right is on. */
     public static void sw(GuiGraphics g, int x, int y, boolean on, int track) {
-        px(g, x, y, x + 24, y + 13, on ? GO : track); px(g, on ? x + 13 : x + 2, y + 2, on ? x + 22 : x + 11, y + 11, WHITE);
+        sw(g, x, y, on ? 1f : 0f, track);
+    }
+    /** The same switch part of the way across, k = 0 to 1. The knob stretches as it slides. */
+    public static void sw(GuiGraphics g, int x, int y, float k, int track) {
+        px(g, x, y, x + 24, y + 13, mix(track, GO, k));
+        float mid = 1 - Math.abs(k * 2 - 1);
+        g.pose().pushMatrix(); g.pose().translate(x + 2 + k * 11 - mid, y + 2); g.pose().scale(1 + mid * .22f, 1);
+        px(g, 0, 0, 9, 9, WHITE);
+        g.pose().popMatrix();
     }
 
     public static int w(String s) { return Minecraft.getInstance().font.width(ui(s)); }
