@@ -66,6 +66,8 @@ jobs:
           FAB=$(find ~/.gradle mod/.gradle -name 'fabric-*.jar' 2>/dev/null | grep -v sources | tr '\n' ':')
           for c in $(cat mod/probe-fabric.txt 2>/dev/null); do echo "=== $c" >> probe.txt; javap -cp "$FAB" "$c" >> probe.txt 2>&1 || true; done
           python3 ci/sprite-sizes.py >> probe.txt 2>&1 || true
+          node ci/survey.js >> probe.txt 2>&1 || true
+          echo '=== options.txt' >> probe.txt; cat mod/run/options.txt >> probe.txt 2>/dev/null || true; echo '=== sodium' >> probe.txt; cat mod/run/config/sodium-options.json >> probe.txt 2>/dev/null || true; cat mod/run/config/entityculling.json >> probe.txt 2>/dev/null || true
           ls mod/build/libs >> probe.txt 2>&1 || true
       - name: Publish results to ci-out
         if: always()
