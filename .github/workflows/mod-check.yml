@@ -2,7 +2,7 @@ name: Mod check (1.21.11)
 
 on:
   push:
-    branches: ['v3-*']
+    branches: ['v3-*', 'v4-*']
   workflow_dispatch:
 
 permissions:
@@ -62,7 +62,7 @@ jobs:
         run: |
           JAR=$(find ~/.gradle mod/.gradle -name '*.jar' 2>/dev/null | grep -i minecraft | grep -v sources | while read j; do unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/client/gui/GuiGraphics.class' && echo "$j"; done | head -1)
           echo "jar: $JAR" > probe.txt
-          for c in $(cat mod/probe-classes.txt 2>/dev/null); do echo "=== $c" >> probe.txt; javap -p -cp "$JAR" "$c" >> probe.txt 2>&1 || true; done
+          for c in $(cat mod/probe-classes.txt 2>/dev/null); do echo "=== $c" >> probe.txt; javap -p -c -cp "$JAR" "$c" >> probe.txt 2>&1 || true; done
           FAB=$(find ~/.gradle mod/.gradle -name 'fabric-*.jar' 2>/dev/null | grep -v sources | tr '\n' ':')
           for c in $(cat mod/probe-fabric.txt 2>/dev/null); do echo "=== $c" >> probe.txt; javap -cp "$FAB" "$c" >> probe.txt 2>&1 || true; done
           python3 ci/sprite-sizes.py >> probe.txt 2>&1 || true

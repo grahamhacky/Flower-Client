@@ -1,8 +1,1 @@
-net.minecraft.client.gui.GuiGraphics
-net.minecraft.client.gui.render.state.GuiElementRenderState
-net.minecraft.client.gui.render.state.BlitRenderState
-net.minecraft.client.gui.render.state.ScreenArea
-net.minecraft.client.gui.render.state.GuiRenderState
-net.minecraft.client.gui.render.TextureSetup
-net.minecraft.client.gui.render.state.GuiItemRenderState
-net.minecraft.client.renderer.texture.AbstractTexture
+net.minecraft.client.gui.screens.LoadingOverlay
