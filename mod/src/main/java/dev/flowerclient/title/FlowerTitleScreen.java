@@ -51,7 +51,7 @@ public class FlowerTitleScreen extends FlowerScreen {
         Art.lights(g, W, now, a);
         int x = 38, rh = 24, w = 200, ph = items.length * rh + 14, lw = 232, lh = Math.round(lw * Art.LOGO_RATIO), y0 = Math.max(40 + lh + 26, (H - ph) / 2 + 36);
         Art.logo(g, 28, y0 - 26 - lh - rise, lw, a);
-        glass(g, x - 8, y0 - 8, x + w + 8, y0 - 10 + ph, true);
+        glass(g, x - 8, y0 - 11, x + w + 8, y0 - 10 + ph, true);
         boolean moved = mx != lastMx || my != lastMy;
         lastMx = mx; lastMy = my;
         for (int i = 0; i < items.length; i++) {

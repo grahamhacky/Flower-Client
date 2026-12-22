@@ -53,7 +53,7 @@ public final class A {
             for (int i = 0; i < n; i++) { Art.frost(g, x0 + LARGE[i], y0 + i, x1 - LARGE[i], y0 + i + 1, W, H); Art.frost(g, x0 + LARGE[i], y1 - i - 1, x1 - LARGE[i], y1 - i, W, H); }
             Art.frost(g, x0, y0 + n, x1, y1 - n, W, H);
         }
-        round(g, x0, y0, x1, y1, LARGE, world ? 0x80121D4A : 0x78121D4A);
+        round(g, x0, y0, x1, y1, LARGE, world ? 0x88101A44 : 0x94101A44);
         g.fill(x0 + 5, y0, x1 - 5, y0 + 1, 0x70FFFFFF); g.fill(x0 + 5, y1 - 1, x1 - 5, y1, 0x1CFFFFFF);
         g.fill(x0, y0 + 5, x0 + 1, y1 - 5, 0x28FFFFFF); g.fill(x1 - 1, y0 + 5, x1, y1 - 5, 0x28FFFFFF);
     }
