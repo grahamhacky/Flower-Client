@@ -1,6 +1,7 @@
 package dev.flowerclient.screen;
 
 import dev.flowerclient.ui.A;
+import dev.flowerclient.ui.Art;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -27,8 +28,11 @@ public abstract class FlowerScreen extends Screen {
 
     protected FlowerScreen(String title, Screen parent) { super(Component.literal(title)); this.parent = parent; }
 
-    /** The flat colour behind this screen. */
-    protected int page() { return A.PAGE; }
+    /** A pane of frosted glass, with or without snow on it. */
+    protected void glass(GuiGraphics g, int x0, int y0, int x1, int y1, boolean snow) {
+        A.glass(g, x0, y0, x1, y1, W, H, minecraft.level != null);
+        if (snow) Art.cap(g, x0 + 5, x1 - 5, y0);
+    }
 
     protected abstract void draw(GuiGraphics g, int mx, int my, long now);
 
@@ -41,7 +45,12 @@ public abstract class FlowerScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
-        g.fill(0, 0, width, height, minecraft.level == null ? page() : A.a(page(), .96f));
+        if (minecraft.level != null) { renderBlurredBackground(g); g.fill(0, 0, width, height, 0x38060C28); return; } // the world, blurred
+        g.pose().pushMatrix();
+        g.pose().scale(f, f);
+        Art.scene(g, W + 1, H + 1);
+        Art.snow(g, W, H, System.currentTimeMillis());
+        g.pose().popMatrix();
     }
 
     @Override

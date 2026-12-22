@@ -39,7 +39,8 @@ public class CosmeticsScreen extends FlowerScreen {
 
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
-        int L = (W - 580) / 2, T = Math.max(17, (H - 326) / 2), y = T + 32, bottom = y + 280;
+        int L = (W - 580) / 2, T = Math.max(18, (H - 326) / 2), y = T + 32, bottom = y + 280;
+        glass(g, L - 14, T - 10, L + 594, bottom + 22, true);
         A.big(g, "Wardrobe", L, T - 3, 1.8f, A.WHITE);
         boolean od = over(mx, my, L + 510, T - 3, 70, 18); A.go(g, "Done", L + 510, T - 3, 70, 18, od); hit(L + 510, T - 3, 70, 18, this::onClose);
 
@@ -55,7 +56,7 @@ public class CosmeticsScreen extends FlowerScreen {
             final int k = i;
             hit(L + 5, ry, 120, 17, () -> pick(k));
         }
-        if (minecraft.level == null) Art.flower(g, Art.Flower.ROSE, L + 64, y + 178, 0.26f, 0, now, 1f);
+        if (minecraft.level == null) Art.poinsettia(g, L + 64, y + 178, 84);
 
         // the player
         int x0 = L + 143, x1 = L + 353, cx = (x0 + x1) / 2;
@@ -92,7 +93,7 @@ public class CosmeticsScreen extends FlowerScreen {
             A.b(g, it.name(), ix + 11, ry + 4, A.WHITE);
             String rare = it.rarity() == null ? "Take it off" : it.rarity().label.charAt(0) + it.rarity().label.substring(1).toLowerCase();
             A.t(g, rare, ix + 11, ry + 16, A.SOFT);
-            A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, A.GO);
+            A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, A.GOLD);
             final int k = i;
             hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); });
         }

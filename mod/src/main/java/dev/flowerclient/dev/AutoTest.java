@@ -45,8 +45,8 @@ public final class AutoTest {
     }
 
     private static float f(Minecraft mc) { return Math.min(mc.screen.width / 640f, mc.screen.height / 360f); }
-    private static int L(Minecraft mc) { return (Math.round(mc.screen.width / f(mc)) - 606) / 2 + 126; }
-    private static int T(Minecraft mc) { return Math.max(12, (Math.round(mc.screen.height / f(mc)) - 336) / 2); }
+    private static int L(Minecraft mc) { return (Math.round(mc.screen.width / f(mc)) - 616) / 2 + 126; }
+    private static int T(Minecraft mc) { return Math.max(18, (Math.round(mc.screen.height / f(mc)) - 326) / 2); }
     /** A real click at a place on the menu's canvas. */
     private static void click(Minecraft mc, int x, int y) {
         var e = new net.minecraft.client.input.MouseButtonEvent(x * f(mc), y * f(mc), new net.minecraft.client.input.MouseButtonInfo(0, 0));

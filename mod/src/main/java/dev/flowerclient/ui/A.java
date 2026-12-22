@@ -19,9 +19,9 @@ public final class A {
     public static final int ROSE = 0xFFFF7AA8, SUN = 0xFFFFC04A, CORN = 0xFF83A6FF, LEAF = 0xFF8FE09A, POPPY = 0xFFFF7356, RED = 0xFFFF6470;
     public static final int[] SWATCHES = {ROSE, SUN, CORN, LEAF, 0xFFB98AFF, POPPY, 0xFF5FD6CF, INK};
 
-    // the menus: charcoal, off-white and rose. Rose is only the flower, the main button and "this is on". Same values as the launcher
-    public static final int PAGE = 0xFF161416, SIDE = 0xFF0F0D0F, DEEP = 0xFF211E21, HOVER = 0xFF2A262A, LIFT = 0xFF322D32, DEEPER = 0xFF0F0D0F, TRACK = 0xFF4A434A,
-        GO = 0xFFFF7AA6, WHITE = 0xFFF5F1F3, SOFT = 0xFFAAA1A7, OINK = 0xFF22060F;
+    // the menus: clear panels on frosted glass. Red is the main button and "this is on", gold is only light. Same as the launcher
+    public static final int PAGE = 0xFF141D45, DEEP = 0x1EFFFFFF, HOVER = 0x30FFFFFF, LIFT = 0x3CFFFFFF, DEEPER = 0x78050A22, TRACK = 0x40FFFFFF, SHEET = 0xD8172350,
+        GO = 0xFFE0283F, GOLD = 0xFFFFD27A, WHITE = 0xFFFFFFFF, SOFT = 0xFFC9D4F2, OINK = 0xFFFFFFFF;
 
     private static final Style UI = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "ui")));
     private static final Style UIBOLD = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "uibold")));
@@ -31,21 +31,48 @@ public final class A {
     public static Component bold(String s) { return Component.literal(s).withStyle(UIBOLD); }
     public static Component ui(String s) { return Component.literal(s).withStyle(UI); }
 
-    /** A block with softened corners, the shape every panel, tile and button uses. */
-    public static void px(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
-        g.fill(x0 + 1, y0, x1 - 1, y0 + 1, c); g.fill(x0, y0 + 1, x1, y1 - 1, c); g.fill(x0 + 1, y1 - 1, x1 - 1, y1, c);
+    private static final int[] SMALL = {2, 1}, LARGE = {5, 3, 2, 1, 1};
+
+    /** A block with round corners. Rows never overlap, so see-through colours stay even. */
+    private static void round(GuiGraphics g, int x0, int y0, int x1, int y1, int[] in, int c) {
+        int n = in.length;
+        for (int i = 0; i < n; i++) { g.fill(x0 + in[i], y0 + i, x1 - in[i], y0 + i + 1, c); g.fill(x0 + in[i], y1 - i - 1, x1 - in[i], y1 - i, c); }
+        g.fill(x0, y0 + n, x1, y1 - n, c);
     }
-    /** The rose button. Only ever used for the main thing to do. */
+    public static void px(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { round(g, x0, y0, x1, y1, SMALL, c); }
+    /** The same shape as an outline, just outside the block. */
+    public static void ring(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
+        g.fill(x0 + 1, y0 - 1, x1 - 1, y0, c); g.fill(x0 + 1, y1, x1 - 1, y1 + 1, c); g.fill(x0 - 1, y0 + 1, x0, y1 - 1, c); g.fill(x1, y0 + 1, x1 + 1, y1 - 1, c);
+    }
+
+    /** A pane of frosted glass on a canvas W x H. Over a world the game itself is already blurred, elsewhere the frosted scene shows through. */
+    public static void glass(GuiGraphics g, int x0, int y0, int x1, int y1, int W, int H, boolean world) {
+        for (int i = 1; i <= 5; i++) round(g, x0 - i, y0 - i + 3, x1 + i, y1 + i + 3, LARGE, 0x0C020518);
+        if (!world) {
+            int n = LARGE.length;
+            for (int i = 0; i < n; i++) { Art.frost(g, x0 + LARGE[i], y0 + i, x1 - LARGE[i], y0 + i + 1, W, H); Art.frost(g, x0 + LARGE[i], y1 - i - 1, x1 - LARGE[i], y1 - i, W, H); }
+            Art.frost(g, x0, y0 + n, x1, y1 - n, W, H);
+        }
+        round(g, x0, y0, x1, y1, LARGE, world ? 0x80121D4A : 0x78121D4A);
+        g.fill(x0 + 5, y0, x1 - 5, y0 + 1, 0x70FFFFFF); g.fill(x0 + 5, y1 - 1, x1 - 5, y1, 0x1CFFFFFF);
+        g.fill(x0, y0 + 5, x0 + 1, y1 - 5, 0x28FFFFFF); g.fill(x1 - 1, y0 + 5, x1, y1 - 5, 0x28FFFFFF);
+    }
+
+    /** The red button. Only ever used for the main thing to do. */
     public static void go(GuiGraphics g, String s, int x, int y, int w, int h, boolean over) {
-        px(g, x, y, x + w, y + h, over ? WHITE : GO);
-        b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 4, OINK);
+        red(g, x, y, w, h, over, 1f);
+        b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 4, WHITE);
+    }
+    public static void red(GuiGraphics g, int x, int y, int w, int h, boolean over, float alpha) {
+        px(g, x, y, x + w, y + h, a(over ? 0xFFF0465A : GO, alpha));
+        g.fill(x + 1, y + 1, x + w - 1, y + h / 2, a(0x24FFFFFF, alpha)); g.fill(x + 2, y, x + w - 2, y + 1, a(0x70FFFFFF, alpha));
     }
     public static void button(GuiGraphics g, String s, int x, int y, int w, int h, boolean over, int c) {
-        px(g, x, y, x + w, y + h, over ? WHITE : c); b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 4, over ? OINK : WHITE);
+        px(g, x, y, x + w, y + h, over ? 0x58FFFFFF : c); b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 4, WHITE);
     }
-    /** A real switch, 24x13: rose and to the right is on. */
+    /** A real switch, 24x13: red and to the right is on. */
     public static void sw(GuiGraphics g, int x, int y, boolean on, int track) {
-        px(g, x, y, x + 24, y + 13, on ? GO : track); g.fill(on ? x + 13 : x + 2, y + 2, on ? x + 22 : x + 11, y + 11, WHITE);
+        px(g, x, y, x + 24, y + 13, on ? GO : track); px(g, on ? x + 13 : x + 2, y + 2, on ? x + 22 : x + 11, y + 11, WHITE);
     }
 
     public static int w(String s) { return Minecraft.getInstance().font.width(ui(s)); }

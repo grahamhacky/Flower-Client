@@ -127,7 +127,7 @@ function renderPlay() {
   if (!state.settings) return;
   const s = state.settings, p = cur(), act = perfOn(), st = state.perf;
   $('#go-label').textContent = state.playing ? 'Playing' : state.busy ? 'Starting' : state.account ? 'Play' : 'Sign in';
-  $('#go-sub').textContent = !state.account ? 'with the Microsoft account\nyou use for Minecraft' : `Minecraft 1.21.11${state.profiles.length > 1 ? '\n' + p.name : ''}${s.joinOnLaunch && s.server ? '\njoins ' + s.server : ''}`;
+  $('#go-sub').textContent = !state.account ? 'with your Microsoft account' : `Minecraft 1.21.11${state.profiles.length > 1 ? ', ' + p.name : ''}${s.joinOnLaunch && s.server ? '\njoins ' + s.server : ''}`;
   let t = 'Getting your game ready.', warn = false;
   if (st === false || (act.length && act.every((m) => m.offline))) { warn = true; t = "You're offline, so Flower will use the mods you already have."; }
   else if (st) t = act.some((m) => m.latest && !m.installed) ? 'The first start takes a few minutes while Flower downloads what it needs.' : act.some((m) => m.installed && m.latest && !m.upToDate) ? 'A few updates will install when you press Play.' : "Everything is up to date. You're ready to play.";

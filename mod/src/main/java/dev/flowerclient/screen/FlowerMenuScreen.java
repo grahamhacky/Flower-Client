@@ -65,28 +65,27 @@ public class FlowerMenuScreen extends FlowerScreen {
 
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
-        int S = (W - SIDE - CW - 14) / 2, L = S + SIDE + 14, T = Math.max(12, (H - 336) / 2);
-        // the side bar: where you are, and the rose
-        g.fill(0, 0, S + SIDE, H, A.SIDE);
-        A.big(g, "Flower", S + 10, T - 1, 1.7f, A.WHITE);
+        int S = (W - SIDE - CW - 24) / 2, L = S + SIDE + 14, T = Math.max(18, (H - 326) / 2), y = T, bottom = T + 318;
+        glass(g, S, T - 9, S + SIDE, bottom + 17, true);
+        glass(g, L - 10, T - 9, L + CW + 10, bottom + 17, true);
+        Art.logo(g, S + 9, T + 2, SIDE - 18, 1f);
         for (int i = 0; i < TABS.length; i++) {
-            int ty = T + 26 + i * 23;
+            int ty = T + 38 + i * 23;
             final int k = i;
-            boolean o = over(mx, my, S, ty, SIDE - 8, 21);
-            if (i == tab) A.px(g, S, ty, S + SIDE - 8, ty + 21, A.LIFT);
-            A.b(g, TABS[i], S + 10, ty + 7, i == tab || o ? A.WHITE : A.SOFT);
-            hit(S, ty, SIDE - 8, 21, () -> go(k));
+            boolean o = over(mx, my, S + 6, ty, SIDE - 12, 21);
+            if (i == tab) A.px(g, S + 6, ty, S + SIDE - 6, ty + 21, A.LIFT);
+            A.b(g, TABS[i], S + 15, ty + 7, i == tab || o ? A.WHITE : A.SOFT);
+            hit(S + 6, ty, SIDE - 12, 21, () -> go(k));
         }
-        Art.flower(g, Art.Flower.ROSE, S + 52, T + 212, .27f, 0, now, 1f);
-        int y = T, bottom = T + 318;
-        A.go(g, "Done", S, bottom - 6, SIDE - 8, 22, over(mx, my, S, bottom - 6, SIDE - 8, 22));
-        hit(S, bottom - 6, SIDE - 8, 22, this::onClose);
+        Art.poinsettia(g, S + SIDE / 2f, T + 222, 76);
+        A.go(g, "Done", S + 8, bottom - 14, SIDE - 16, 23, over(mx, my, S + 8, bottom - 14, SIDE - 16, 23));
+        hit(S + 8, bottom - 14, SIDE - 16, 23, this::onClose);
         String foot = "";
-        if (tab == 3) setups(g, L, y + 14, bottom, mx, my);
+        if (tab == 3) setups(g, L, y + 16, bottom, mx, my);
         else if (tab == 4) keys(g, L, y, bottom, mx, my);
         else if (edit != null) settings(g, L, y, bottom, mx, my, now);
         else foot = tiles(g, L, y, mx, my, now);
-        if (now - noteAt < 2600) A.b(g, note, L + 1, bottom + 6, A.GO); else A.t(g, foot, L + 1, bottom + 6, A.SOFT);
+        if (now - noteAt < 2600) A.b(g, note, L + 1, bottom + 5, A.GOLD); else A.t(g, foot, L + 1, bottom + 5, A.WHITE);
     }
 
     private void go(int k) {
@@ -101,7 +100,7 @@ public class FlowerMenuScreen extends FlowerScreen {
         for (int i = 0; i < 3; i++) {
             int x = L + i * (TW + GAP), w = TW;
             boolean on = Modules.isStyle(STYLES[i]), o = over(mx, my, x, y, w, 34);
-            if (on) A.px(g, x - 1, y - 1, x + w + 1, y + 35, A.GO);
+            if (on) A.ring(g, x, y, x + w, y + 34, A.GOLD);
             A.px(g, x, y, x + w, y + 34, on ? A.LIFT : o ? A.HOVER : A.DEEP);
             A.big(g, STYLES[i], x + 9, y + 6, 1.3f, A.WHITE);
             A.t(g, ABOUT[i], x + 9, y + 21, A.SOFT);
@@ -129,11 +128,11 @@ public class FlowerMenuScreen extends FlowerScreen {
             int tx = L + (i % COLS) * (TW + GAP), ty = gy + (i / COLS - scroll) * (TH + GAP), sx = tx + TW - 29, ex = sx - 27;
             boolean o = over(mx, my, tx, ty, TW, TH), eo = over(mx, my, ex, ty + 53, 24, 17);
             if (o) help = eo ? "Change its color, size and more." : m.description;
-            if (i == sel) A.px(g, tx - 1, ty - 1, tx + TW + 1, ty + TH + 1, A.WHITE);
+            if (i == sel) A.ring(g, tx, ty, tx + TW, ty + TH, A.WHITE);
             A.px(g, tx, ty, tx + TW, ty + TH, m.enabled ? A.LIFT : o ? A.HOVER : A.DEEP);
             g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, A.DEEPER);
             preview(g, m, tx + TW / 2, ty + 25, 40, TW - 12, now);
-            if (!m.enabled) g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, 0x900F0D0F); // off = dimmed
+            if (!m.enabled) g.fill(tx + 2, ty + 2, tx + TW - 2, ty + 48, 0x80141E48); // off = dimmed
             float k = Math.min(1f, (ex - tx - 9f) / A.wb(m.name));
             A.big(g, m.name, tx + 7, ty + 57 + (1 - k) * 4, k, m.enabled ? A.WHITE : A.SOFT);
             A.t(g, "Edit", ex + 3, ty + 57, eo ? A.WHITE : A.SOFT);
@@ -142,7 +141,7 @@ public class FlowerMenuScreen extends FlowerScreen {
             hit(ex, ty + 53, 24, 17, () -> open(m));
         }
         if (ms.isEmpty()) A.b(g, "Nothing called that. Try another word.", L + 1, gy + 8, A.WHITE);
-        if (rows > ROWS) { int full = ROWS * (TH + GAP) - GAP, th = full * ROWS / rows, ty = gy + (full - th) * scroll / (rows - ROWS); g.fill(L + CW + 4, gy, L + CW + 8, gy + full, A.DEEP); g.fill(L + CW + 4, ty, L + CW + 8, ty + th, A.WHITE); }
+        if (rows > ROWS) { int full = ROWS * (TH + GAP) - GAP, th = full * ROWS / rows, ty = gy + (full - th) * scroll / (rows - ROWS); g.fill(L + CW + 3, gy, L + CW + 6, gy + full, A.DEEP); g.fill(L + CW + 3, ty, L + CW + 6, ty + th, A.WHITE); }
         return help;
     }
 
@@ -216,13 +215,13 @@ public class FlowerMenuScreen extends FlowerScreen {
             if (o.isSwitch()) r.add(new Row(o.label, () -> { o.set(o.on() ? 0 : 1); m.changed(); Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, o.on(), A.TRACK)));
             else r.add(slider(o.label, () -> o.value, o.min, o.max, o.step, v -> { o.set(v); m.changed(); }, v -> o.text()));
         }
-        r.add(new Row(more ? "Fewer options" : "More options", () -> { more = !more; rowScroll = more ? 99 : 0; }, (g, x, y, h) -> A.b(g, more ? "-" : "+", x - 8, y + 8, A.GO)));
+        r.add(new Row(more ? "Fewer options" : "More options", () -> { more = !more; rowScroll = more ? 99 : 0; }, (g, x, y, h) -> A.b(g, more ? "-" : "+", x - 8, y + 8, A.GOLD)));
         if (!more) return r;
         if (m.isHud()) {
             r.add(slider("Background", () -> (float) m.back, 0, 100, 4, v -> m.back = Math.round(v), v -> Math.round(v) + "%"));
             r.add(new Row("Minecraft font", () -> { m.mono = !m.mono; Modules.save(); }, (g, x, y, h) -> A.sw(g, x - 24, y + 6, !m.mono, A.TRACK)));
         }
-        r.add(new Row("On and off key", () -> binding = binding == m ? null : m, (g, x, y, h) -> { String s = binding == m ? "Press a key" : keyName(m.key); A.b(g, s, x - A.wb(s), y + 8, binding == m ? A.GO : A.SOFT); }));
+        r.add(new Row("On and off key", () -> binding = binding == m ? null : m, (g, x, y, h) -> { String s = binding == m ? "Press a key" : keyName(m.key); A.b(g, s, x - A.wb(s), y + 8, binding == m ? A.GOLD : A.SOFT); }));
         if (m.isHud()) r.add(new Row("Use this look everywhere", () -> {
             for (Module o : Modules.ALL) if (o != m && o.hasColor()) { o.color = m.color; o.changed(); if (o.isHud()) { o.back = m.back; o.mono = m.mono; } }
             Modules.save(); say("Everything now has this color, background and font");
@@ -261,7 +260,7 @@ public class FlowerMenuScreen extends FlowerScreen {
             A.px(g, L + 6, ry, L + 264, ry + 23, on ? A.LIFT : o ? A.HOVER : A.DEEP);
             A.b(g, p, L + 14, ry + 7, A.WHITE);
             String s = on ? "Using this" : "Delete";
-            A.t(g, s, L + 256 - A.w(s), ry + 7, on ? A.GO : d ? A.WHITE : A.SOFT);
+            A.t(g, s, L + 256 - A.w(s), ry + 7, on ? A.GOLD : d ? A.WHITE : A.SOFT);
             if (!on) { hit(L + 6, ry, 190, 23, () -> { Modules.use(p); say("Switched to " + p); }); hit(L + 202, ry, 62, 23, () -> { Modules.delete(p); say("Deleted " + p); }); }
         }
         int nx = L + 280;
@@ -281,7 +280,7 @@ public class FlowerMenuScreen extends FlowerScreen {
             boolean on = binding == m;
             if (on) A.px(g, cx, ry, cx + w, ry + 21, A.GO); else if (over(mx, my, cx, ry, w, 21)) A.px(g, cx, ry, cx + w, ry + 21, A.HOVER);
             A.b(g, m.name, cx + 8, ry + 6, on ? A.OINK : A.WHITE);
-            A.tr(g, on ? "Press a key" : keyName(m.key), cx + w - 8, ry + 6, on ? A.OINK : m.key == 0 ? A.SOFT : A.GO);
+            A.tr(g, on ? "Press a key" : keyName(m.key), cx + w - 8, ry + 6, on ? A.OINK : m.key == 0 ? A.SOFT : A.GOLD);
             hit(cx, ry, w, 21, () -> binding = binding == m ? null : m);
         }
     }

@@ -460,7 +460,7 @@ public final class Modules {
         String key = dev.flowerclient.FlowerClient.menuKey.getTranslatedKeyMessage().getString(), a = "Press ", c = " to change what's on your screen";
         int w = A.w(a) + A.wb(key) + A.w(c) + 24, x = (mc.getWindow().getGuiScaledWidth() - w) / 2;
         A.px(g, x, 8, x + w, 28, A.GO);
-        A.t(g, a, x + 9, 14, A.OINK); A.px(g, x + 9 + A.w(a), 11, x + 15 + A.w(a) + A.wb(key), 25, A.OINK); A.b(g, key, x + 12 + A.w(a), 14, A.GO); A.t(g, c, x + 16 + A.w(a) + A.wb(key), 14, A.OINK);
+        A.t(g, a, x + 9, 14, A.OINK); A.px(g, x + 9 + A.w(a), 11, x + 15 + A.w(a) + A.wb(key), 25, A.WHITE); A.b(g, key, x + 12 + A.w(a), 14, A.GO); A.t(g, c, x + 16 + A.w(a) + A.wb(key), 14, A.OINK);
     }
 
     // ================================================================ saving

@@ -56,7 +56,7 @@ public class HudEditorScreen extends Screen {
         // what to do, in one line, and the two things you can press
         String s = "Drag things where you want them. Scroll over one to resize it.";
         int w = Math.max(A.w(s) + 24, 236), x = (width - w) / 2, y = barY();
-        A.px(g, x, y, x + w, y + 46, A.DEEP);
+        A.px(g, x, y, x + w, y + 46, A.SHEET);
         A.t(g, s, (width - A.w(s)) / 2, y + 7, A.WHITE);
         A.button(g, "Put it all back", width / 2 - 108, y + 22, 104, 18, in(mx, my, width / 2 - 108, y + 22), A.LIFT);
         A.go(g, "Done", width / 2 + 4, y + 22, 104, 18, in(mx, my, width / 2 + 4, y + 22));

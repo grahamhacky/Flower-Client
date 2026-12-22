@@ -17,7 +17,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.function.Supplier;
 
-/** The title screen: one big text-art rose that sways, the Flower logo and a keyboard-friendly menu. */
+/** The title screen: a snowy village at night, the Flower logo and a glass menu that also works from the keyboard. */
 public class FlowerTitleScreen extends FlowerScreen {
     /** Set to open the vanilla title screen once (the swap mixin respects it). */
     public static boolean bypassOnce;
@@ -47,18 +47,11 @@ public class FlowerTitleScreen extends FlowerScreen {
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
         if (!told) { told = true; LoggerFactory.getLogger("FlowerClient").info("[flower] title ready"); } // the launcher times the launch with this
-        float a = in(0, 900), rise = (1 - a) * 14;
-        for (int i = 0; i < 12; i++) { // drifting petals
-            double t = now / 1000.0 * (4 + i % 5) + i * 97;
-            int x = (int) (W * .45 + (i * 73.3 + Math.sin(now / 2600.0 + i) * 9) % (W * .55)), y = (int) (t % (H + 20)) - 10;
-            A.t(g, "*.'`,~".substring(i % 6, i % 6 + 1), x, y, 0x70FF7AA6);
-        }
-        float u = H / 520f; // the rose fills the right side and runs off the bottom
-        Art.flower(g, Art.Flower.ROSE, W - 255 * u, H * .46f + rise, u * 1.35f, 0, now, a);
-
-        Art.logo(g, 24, Math.max(18, H / 2f - 141) - rise, .44f, a);
-
-        int x = 30, y0 = Math.max(150, H / 2 - 21), rh = 23, w = 200;
+        float a = in(0, 900), rise = (1 - a) * 10;
+        Art.lights(g, W, now, a);
+        int x = 38, rh = 24, w = 200, ph = items.length * rh + 14, lw = 232, lh = Math.round(lw * Art.LOGO_RATIO), y0 = Math.max(40 + lh + 26, (H - ph) / 2 + 36);
+        Art.logo(g, 28, y0 - 26 - lh - rise, lw, a);
+        glass(g, x - 8, y0 - 8, x + w + 8, y0 - 10 + ph, true);
         boolean moved = mx != lastMx || my != lastMy;
         lastMx = mx; lastMy = my;
         for (int i = 0; i < items.length; i++) {
@@ -68,15 +61,15 @@ public class FlowerTitleScreen extends FlowerScreen {
         }
         float to = y0 + sel * rh;
         selY = selY < 0 ? to : selY + (to - selY) * 0.45f;
-        A.px(g, x, Math.round(selY), x + w, Math.round(selY) + 20, A.a(A.GO, a));
+        A.red(g, x, Math.round(selY), w, 20, false, a);
         for (int i = 0; i < items.length; i++) {
             boolean on = i == sel;
             float k = in(120 + i * 45L, 350);
             A.big(g, items[i].label, x + 8, y0 + i * rh + 5, 1.15f, A.a(on ? A.OINK : A.WHITE, k));
             A.tr(g, items[i].hint, x + w - 8, y0 + i * rh + 6, A.a(on ? A.OINK : A.SOFT, k));
         }
-        A.t(g, "Playing as " + minecraft.getUser().getName() + ". Press V for the vanilla menu.", x, H - 28, A.SOFT);
-        A.t(g, "Flower " + version() + ", Minecraft 1.21.11", x, H - 16, A.SOFT);
+        A.t(g, "Playing as " + minecraft.getUser().getName() + ". Press V for the vanilla menu.", x - 8, H - 26, A.WHITE);
+        A.t(g, "Flower " + version() + ", Minecraft 1.21.11", x - 8, H - 14, A.WHITE);
     }
 
     @Override

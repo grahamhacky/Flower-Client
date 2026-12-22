@@ -11,25 +11,28 @@
   <link rel="stylesheet" href="app.css" />
 </head>
 <body data-page="play">
-  <canvas id="petals" aria-hidden="true"></canvas>
-  <div id="flower" aria-hidden="true"></div>
-
+  <div id="scene" aria-hidden="true"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
   <div id="drag"></div>
-  <div class="win"><button data-win="minimize" aria-label="Minimize"><i></i></button><button data-win="maximize" aria-label="Maximize"><i></i></button><button data-win="close" aria-label="Close"><i></i></button></div>
-  <aside>
+  <header class="glass">
+    <img src="art/poinsettia.webp" alt="" />
     <nav id="nav" aria-label="Pages"><button data-page="play">Play</button><button data-page="discover">Mods</button><button data-page="profiles">My setup</button><button data-page="gallery">Photos</button><button data-page="server">Friends</button><button data-page="settings">Settings</button></nav>
+    <div class="gap"></div>
     <div id="account"></div>
-  </aside>
+    <div class="win"><button data-win="minimize" aria-label="Minimize"><i></i></button><button data-win="maximize" aria-label="Maximize"><i></i></button><button data-win="close" aria-label="Close"><i></i></button></div>
+  </header>
+  <canvas id="lights" aria-hidden="true"></canvas>
 
   <main>
     <section id="play" class="page">
       <img class="logo" src="art/logo.webp" alt="Flower" />
-      <p class="lead" id="ready"></p>
-      <button class="play" id="go"><span id="go-label">Play</span><small id="go-sub"></small></button>
-      <div id="jump" class="jump"></div>
+      <div class="dock glass" id="dock">
+        <button class="play" id="go"><span id="go-label">Play</span><small id="go-sub"></small></button>
+        <div class="dockr"><p class="lead" id="ready"></p><div id="jump" class="jump"></div></div>
+      </div>
     </section>
 
-    <section id="discover" class="page">
+    <section id="discover" class="page glass">
       <h1>Mods</h1>
       <div class="bar"><div class="seg" id="mr-types"><button data-v="mod" aria-pressed="true">Mods</button><button data-v="modpack">Modpacks</button><button data-v="resourcepack">Texture packs</button><button data-v="shader">Shaders</button></div>
         <label class="find"><input id="mr-q" placeholder="Search mods" spellcheck="false" autocomplete="off" /></label></div>
@@ -37,13 +40,13 @@
       <div id="mr-list" class="cards scroll"></div>
     </section>
 
-    <section id="profiles" class="page">
+    <section id="profiles" class="page glass">
       <h1>My setup</h1>
       <div class="bar"><div class="seg" id="tabs"><button data-v="screen" aria-pressed="true">On my screen</button><button data-v="speed">Speed</button><button data-v="mods">My mods</button><button data-v="setups">Setups</button></div></div>
       <div id="pf-body" class="scroll"></div>
     </section>
 
-    <section id="gallery" class="page">
+    <section id="gallery" class="page glass">
       <h1>Photos</h1>
       <div class="cols">
         <div class="stage"><div class="shot"><canvas id="gl-big"></canvas><div id="gl-empty" class="empty" hidden></div></div>
@@ -54,14 +57,14 @@
       </div>
     </section>
 
-    <section id="wardrobe" class="page">
+    <section id="wardrobe" class="page glass">
       <h1>You</h1>
       <div class="cols"><div class="left"><div class="panel" id="skin-panel"></div>
         <div class="panel"><b>Keys to know in game</b><dl class="kv"><dt>Flower menu</dt><dd><kbd>Right Shift</kbd></dd><dt>Capes and halos</dt><dd><kbd>K</kbd></dd><dt>Zoom</dt><dd><kbd>C</kbd></dd></dl></div></div>
         <canvas id="wp" width="420" height="600"></canvas></div>
     </section>
 
-    <section id="server" class="page">
+    <section id="server" class="page glass">
       <h1>Play with friends</h1>
       <div class="cols narrow"><div class="scroll">
         <div class="panel srv"><div><b class="big" id="srv-state">Stopped</b><span class="t2" id="srv-players"></span></div><button class="btn main xl" id="srv-toggle">Start server</button>
@@ -83,14 +86,14 @@
       </div></div>
     </section>
 
-    <section id="settings" class="page">
+    <section id="settings" class="page glass">
       <h1>Settings</h1>
       <div class="cols narrow"><div class="snav" id="snav"><button data-sec="game">Game</button><button data-sec="java">Memory</button><button data-sec="discord">Discord</button><button data-sec="about">Updates</button><button data-sec="log">Game log</button></div>
         <div class="panel grow"><h2 id="sec-title"></h2><div class="scroll">
           <div class="sec" data-sec="game"><div class="tr"><span>Window size<small>When the game isn't fullscreen</small></span><span><input id="width" type="number" min="640" /> by <input id="height" type="number" min="480" /></span></div>
             <div class="tr"><span>Start fullscreen</span><button class="tg" id="fullscreen"></button></div><div class="tr"><span>Close the launcher when the game starts<small>Frees some memory while you play</small></span><button class="tg" id="closeOnLaunch"></button></div>
             <div class="tr"><span>Join a server when you press Play</span><span><input id="server-addr" placeholder="play.example.net" spellcheck="false" /> <button class="tg" id="joinOnLaunch"></button></span></div>
-            <div class="tr"><span>Moving flower<small>Turn off to save a little power</small></span><button class="tg" id="animatedBackground"></button></div>
+            <div class="tr"><span>Falling snow<small>Turn off to save a little power</small></span><button class="tg" id="animatedBackground"></button></div>
             <div class="tr"><span>Launcher folder<small id="gameDir" class="path"></small></span><span><button class="btn" id="open-dir">Open</button> <button class="btn" id="browse-dir">Change</button></span></div></div>
           <div class="sec" data-sec="java"><div class="tr"><span>Pick memory and Java flags for me</span><button class="tg" id="autoJvm"></button></div><div class="tr"><span>Memory<small id="ram-out"></small></span><input type="range" id="ram" min="1024" max="16384" step="512" /></div>
             <div class="tr col"><span>Java flags<small>Used when the automatic option is off</small></span><textarea id="jvmArgs" rows="4" spellcheck="false"></textarea></div><div class="tr"><span>Java<small id="javaPath" class="path"></small></span><span><button class="btn" id="browse-java">Use my own</button> <button class="btn" id="clear-java">Automatic</button></span></div></div>
@@ -102,12 +105,12 @@
     </section>
   </main>
 
-  <div class="over" id="launch"><div class="sheet"><h3 id="launch-title">Starting</h3><span class="note" id="launch-pct"></span><p id="launch-text"></p><div class="pbar"><i id="launch-bar"></i></div><div id="steps"></div><div class="acts row"><button class="btn" id="launch-hide">Hide</button><button class="btn" id="launch-log">Show log</button></div></div></div>
-  <div class="over" id="crash"><div class="sheet"><h3>Minecraft closed unexpectedly</h3><p id="crash-cause"></p><p id="crash-hint" class="a"></p><pre id="crash-tail"></pre><div class="acts row"><button class="btn main" id="crash-close">OK</button><button class="btn" id="crash-file">Show saved report</button><button class="btn" id="crash-log">Full log</button></div></div></div>
-  <div class="over" id="ask"><form class="sheet small"><h3 id="ask-title"></h3><p id="ask-text"></p><input id="ask-in" spellcheck="false" autocomplete="off" /><p class="err" id="ask-err"></p><div class="acts row"><button class="btn main" id="ask-ok"></button><button class="btn" type="button" id="ask-no">Cancel</button></div></form></div>
-  <div class="over" id="find"><div class="sheet"><h3>Find anything</h3><label class="find"><span>&gt;</span><input id="find-q" placeholder="A page, profile, world, server or setting" spellcheck="false" autocomplete="off" /></label><div id="find-list" class="rows"></div></div></div>
-  <div class="over" id="hit"><div class="sheet wide"><button class="x" id="hit-x" aria-label="Close"><i></i></button><div id="mr-detail" class="scroll"></div></div></div>
-  <div class="over" id="welcome"><div class="sheet wide">
+  <div class="over" id="launch"><div class="glass sheet"><h3 id="launch-title">Starting</h3><span class="note" id="launch-pct"></span><p id="launch-text"></p><div class="pbar"><i id="launch-bar"></i></div><div id="steps"></div><div class="acts row"><button class="btn" id="launch-hide">Hide</button><button class="btn" id="launch-log">Show log</button></div></div></div>
+  <div class="over" id="crash"><div class="glass sheet"><h3>Minecraft closed unexpectedly</h3><p id="crash-cause"></p><p id="crash-hint" class="a"></p><pre id="crash-tail"></pre><div class="acts row"><button class="btn main" id="crash-close">OK</button><button class="btn" id="crash-file">Show saved report</button><button class="btn" id="crash-log">Full log</button></div></div></div>
+  <div class="over" id="ask"><form class="glass sheet small"><h3 id="ask-title"></h3><p id="ask-text"></p><input id="ask-in" spellcheck="false" autocomplete="off" /><p class="err" id="ask-err"></p><div class="acts row"><button class="btn main" id="ask-ok"></button><button class="btn" type="button" id="ask-no">Cancel</button></div></form></div>
+  <div class="over" id="find"><div class="glass sheet"><h3>Find anything</h3><label class="find"><span>&gt;</span><input id="find-q" placeholder="A page, profile, world, server or setting" spellcheck="false" autocomplete="off" /></label><div id="find-list" class="rows"></div></div></div>
+  <div class="over" id="hit"><div class="glass sheet wide"><button class="x" id="hit-x" aria-label="Close"><i></i></button><div id="mr-detail" class="scroll"></div></div></div>
+  <div class="over" id="welcome"><div class="glass sheet wide">
     <div class="step1"><p class="t2" id="mig"></p><h2 class="huge">What do you play most?</h2><p>This picks what shows on your screen in game. You can change it any time.</p><div class="tiles" id="w-styles"></div></div>
     <div class="step2" hidden><h2 class="huge">Let's make it run well</h2><p>Flower can look at your PC and pick the right video settings. It takes a few seconds.</p><div class="acts"><button class="btn main xl" id="w-auto">Check my PC</button><button class="btn xl" id="w-skip">Skip</button></div></div>
     <div class="step3" hidden><h2 class="huge">You're ready</h2><p id="w-result"></p><p>In game, press <kbd>Right Shift</kbd> to change what's on your screen.</p><div class="acts"><button class="btn main xl" id="welcome-go">Let's go</button></div></div>
