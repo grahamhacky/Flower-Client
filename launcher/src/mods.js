@@ -13,6 +13,9 @@ const PERFORMANCE = {
   immediatelyfast: { name: 'ImmediatelyFast', desc: 'Batches HUD, text and entity rendering' },
   badoptimizations: { name: 'BadOptimizations', desc: 'Trims per-frame CPU overhead' },
   entityculling: { name: 'Entity Culling', desc: "Skips rendering entities you can't see" },
+  'better-block-entities': { name: 'Better Block Entities', desc: 'Chests, signs and beds stop slowing you down' },
+  scalablelux: { name: 'ScalableLux', desc: 'Faster light updates, fewer stutters when blocks change' },
+  ixeris: { name: 'Ixeris', desc: 'Stops fast gaming mice from eating frames' },
   krypton: { name: 'Krypton', desc: 'Faster, lighter networking stack' },
 };
 const REQUIRED = ['fabric-api'];
@@ -129,7 +132,7 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
-const MOD_ID = { 'ferrite-core': 'ferritecore' };
+const MOD_ID = { 'ferrite-core': 'ferritecore', 'better-block-entities': 'betterblockentities' };
 /** Fabric ids of the jars in modsDir that Flower didn't put there. */
 async function modIds(modsDir, managed) {
   const { readModJson } = require('./compat');

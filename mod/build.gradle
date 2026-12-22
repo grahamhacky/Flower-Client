@@ -28,7 +28,8 @@ java {
 loom {
     runs {
         client {
-            programArgs "--width", "1280", "--height", "720"
+            programArgs "--width", System.getenv("FLOWER_W") ?: "1280", "--height", System.getenv("FLOWER_H") ?: "720"
+            (System.getenv("FLOWER_JVM") ?: "").split(" ").findAll { it }.each { vmArg it }
             vmArg "-Dflower.autotest=" + (System.getenv("FLOWER_AUTOTEST") ?: "")
         }
     }

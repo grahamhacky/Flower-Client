@@ -29,7 +29,7 @@ public final class AutoTest {
 
     public static void init() {
         mode = System.getProperty("flower.autotest", "");
-        if (!mode.isEmpty()) ClientTickEvents.END_CLIENT_TICK.register(mc -> { try { tick(mc); } catch (Throwable e) { check("no exception: " + e, false); e.printStackTrace(); mc.stop(); } });
+        if (mode.equals("title") || mode.equals("world")) ClientTickEvents.END_CLIENT_TICK.register(mc -> { try { tick(mc); } catch (Throwable e) { check("no exception: " + e, false); e.printStackTrace(); mc.stop(); } });
     }
 
     private static void check(String what, boolean ok) { if (!ok) fails++; System.out.println("[flower-autotest] " + (ok ? "PASS " : "FAIL ") + what); }
