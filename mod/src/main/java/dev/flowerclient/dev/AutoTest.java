@@ -55,7 +55,13 @@ public final class AutoTest {
 
     private static void title(Minecraft mc, int n) {
         switch (n) {
-            case 40 -> check("title screen is Flower's", mc.screen instanceof FlowerTitleScreen);
+            case 40 -> {
+                check("title screen is Flower's", mc.screen instanceof FlowerTitleScreen);
+                Module a = Modules.get("fps"), b = Modules.get("ping"); // ci/run-client.sh starts this run with settings saved by 3.1
+                check("untouched 3.1 settings get the new look", a.color == dev.flowerclient.ui.A.CANDLE && a.back == Module.BACK && !a.placed);
+                check("changed 3.1 settings are kept", b.color == 0xFF8FE09A && b.back == 40 && b.placed && b.ax == .5f && b.oy == -60 && !Modules.get("cps").enabled);
+                b.resetLook(); b.placed = false; Modules.get("cps").setEnabled(true); Modules.save();
+            }
             case 60 -> shot(mc, "01-title");
             case 64 -> key(mc, 344);
             case 80 -> { check("right shift opens the menu", mc.screen instanceof FlowerMenuScreen); shot(mc, "02-menu"); }

@@ -67,7 +67,7 @@ public abstract class Module {
     void freshen() {
         if (color == A.ROSE) color = plain;
         if (back == 72) back = BACK;
-        if (ax == 0 && ay == 0 && ox == 4) placed = false;
+        if (ax == 0 && ay == 0 && ox == 4 && (scale != 1f || (Math.round(oy) - 4) % 17 == 0)) placed = false; // still in the old top-left stack
         float[] o = was();
         if (o != null && ax == o[0] && ay == o[1] && ox == o[2] && oy == o[3]) placed = false;
     }

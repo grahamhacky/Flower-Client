@@ -5,6 +5,8 @@ set -u
 cd "$(dirname "$0")/../mod"
 OUT="$PWD/../shots"; mkdir -p "$OUT" run
 printf 'guiScale:2\npauseOnLostFocus:false\nonboardAccessibility:false\ntutorialStep:none\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\nfullscreen:false\nrenderDistance:6\nsoundCategory_master:0.0\n' > run/options.txt
+mkdir -p run/config/flowerclient
+echo '{"fps":{"enabled":true,"color":"#ff7aa8","scale":1.0,"back":72,"mono":true,"key":0,"ax":0.0,"ay":0.0,"ox":4.0,"oy":21.0},"ping":{"enabled":true,"color":"#8fe09a","scale":1.0,"back":40,"mono":true,"key":0,"ax":0.5,"ay":1.0,"ox":0.0,"oy":-60.0},"cps":{"enabled":false,"color":"#ff7aa8","scale":1.0,"back":72,"mono":true,"key":0}}' > run/config/flowerclient/modules.json
 export DISPLAY=:99
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
 sleep 2
