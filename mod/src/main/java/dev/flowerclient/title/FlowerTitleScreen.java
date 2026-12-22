@@ -142,7 +142,7 @@ public class FlowerTitleScreen extends FlowerScreen {
             y += h + (i == 0 ? 10 : 0);
         }
         float low = in(700, 500);
-        A.t(g, "Flower " + version() + " for Minecraft 1.21.11. Press V for the normal menu.", X + 6, H - 17, A.a(A.SOFT, low));
+        A.t(g, "Flower " + version() + ". Press V for the normal menu.", X + 6, H - 17, A.a(A.SOFT, low));
     }
 
     // ================================================================ input

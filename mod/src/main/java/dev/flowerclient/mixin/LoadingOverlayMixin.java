@@ -44,7 +44,6 @@ public abstract class LoadingOverlayMixin {
         if (v > 0 || flower$handedOver()) return;
         Bloom.grow(currentProgress);
         Bloom.front(g, true, (color >>> 24) / 255f);
-        dev.flowerclient.dev.AutoTest.loading(minecraft, currentProgress);
     }
 
     @Inject(method = "drawProgressBar", at = @At("HEAD"), cancellable = true, require = 0)

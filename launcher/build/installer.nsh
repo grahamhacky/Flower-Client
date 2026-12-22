@@ -1,14 +1,14 @@
-; Flower 3 installer look: a short dark flow (Welcome, Installing, Done) on the launcher's colours.
+; Flower 4 installer look: a short dark flow (Welcome, Installing, Done) on the launcher's colours.
 ; Included by electron-builder before its page definitions, so these defines reach MUI2.
 
-!define MUI_BGCOLOR "141D45"
+!define MUI_BGCOLOR "08080B"
 !define MUI_TEXTCOLOR "FFFFFF"
-!define MUI_INSTFILESPAGE_COLORS "FFFFFF 141D45"
+!define MUI_INSTFILESPAGE_COLORS "FFFFFF 08080B"
 !define MUI_INSTFILESPAGE_PROGRESSBAR "smooth"
 !ifndef BUILD_UNINSTALLER
   !define MUI_CUSTOMFUNCTION_GUIINIT flowerGuiInit
-  !define MUI_WELCOMEPAGE_TITLE "Flower 3"
-  !define MUI_WELCOMEPAGE_TEXT "The Minecraft client that's easy from the first click.$\r$\n$\r$\nPick a style and press Play. The mods that make your game faster are already inside.$\r$\n$\r$\nIt installs for your Windows account only, so no admin password is needed.$\r$\n$\r$\nClick Install to start."
+  !define MUI_WELCOMEPAGE_TITLE "Flower 4"
+  !define MUI_WELCOMEPAGE_TEXT "The Minecraft client that's easy from the first click.$\r$\n$\r$\nSign in and press Play. The mods that make your game faster are already inside.$\r$\n$\r$\nIt installs for your Windows account only, so no admin password is needed.$\r$\n$\r$\nClick Install to start."
   !define MUI_FINISHPAGE_TITLE "You're all set"
   !define MUI_FINISHPAGE_TEXT "Flower is installed.$\r$\n$\r$\nOpen it, sign in with Microsoft and press Play. It updates itself from now on."
   !define MUI_FINISHPAGE_RUN_TEXT "Open Flower now"
@@ -48,7 +48,7 @@
   !insertmacro MUI_PAGE_FINISH
   Function flowerFinishShow
     System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
-    SetCtlColors $mui.FinishPage.Run "FFFFFF" "141D45"
+    SetCtlColors $mui.FinishPage.Run "FFFFFF" "08080B"
   FunctionEnd
 !macroend
 
@@ -58,7 +58,7 @@
 !macroend
 
 !macro flowerColorWindow
-  SetCtlColors $HWNDPARENT "FFFFFF" "141D45"
+  SetCtlColors $HWNDPARENT "FFFFFF" "08080B"
   ; the "Flower Client 2.0.0" branding label (and its shadow copy) draws badly on a dark window
   GetDlgItem $1 $HWNDPARENT 1028
   ShowWindow $1 0
@@ -87,13 +87,13 @@ Function flowerInstShow
   GetDlgItem $1 $HWNDPARENT 1256
   ShowWindow $1 0
   FindWindow $0 "#32770" "" $HWNDPARENT
-  SetCtlColors $0 "FFFFFF" "141D45"
+  SetCtlColors $0 "FFFFFF" "08080B"
   GetDlgItem $1 $0 1006
-  SetCtlColors $1 "FFFFFF" "141D45"
+  SetCtlColors $1 "FFFFFF" "08080B"
   GetDlgItem $1 $0 1004
-  ; a flat rose bar on a dark track (needs the control's visual style off to take colours)
+  ; a flat pink bar on a dark track (needs the control's visual style off to take colours)
   System::Call 'uxtheme::SetWindowTheme(p r1, w " ", w " ")'
-  SendMessage $1 0x0409 0 0x003F28E0
-  SendMessage $1 0x2001 0 0x00552F20
+  SendMessage $1 0x0409 0 0x00A68FFF
+  SendMessage $1 0x2001 0 0x0028202A
 FunctionEnd
 !endif

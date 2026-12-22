@@ -97,8 +97,8 @@ public final class Modules {
             full.keySet().retainAll(here);
             return r;
         }
-        private int bar(Minecraft mc) { return (width(mc) - 8) / Math.max(1, tw(mc, "#")); }
-        @Override public int width(Minecraft mc) { int w = 92; for (Row r : rows(mc)) w = Math.max(w, tw(mc, r.name) + tw(mc, r.time) + 18); return w; }
+        private int bar(Minecraft mc) { return Math.round((width(mc) - 8) * 20f / Math.max(1, tw(mc, "#".repeat(20)))); }
+        @Override public int width(Minecraft mc) { int w = 92; for (Row r : rows(mc)) w = Math.max(w, tw(mc, r.name) + tw(mc, r.time) + 18); int c = Math.max(1, tw(mc, "#".repeat(20))); return 8 + (int) Math.ceil(Math.ceil((w - 8) * 20f / c) * c / 20); }
         @Override public int height(Minecraft mc) { return 4 + 22 * Math.max(1, rows(mc).size()); }
         @Override public boolean visible(Minecraft mc, long now) { return !mc.player.getActiveEffects().isEmpty(); }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {

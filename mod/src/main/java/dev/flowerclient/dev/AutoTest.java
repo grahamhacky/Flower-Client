@@ -33,7 +33,7 @@ public final class AutoTest {
     private static void done(Minecraft mc) { System.out.println("[flower-autotest] DONE " + mode + " fails=" + fails); mc.stop(); }
 
     private static void tick(Minecraft mc) {
-        if (mode.equals("title")) { if (t > 230 && mc.level != null && mc.player != null) { if (j < 0) { j = 0; check("Continue opened the world", true); done(mc); } return; } if (mc.getOverlay() == null) title(mc, ++t); return; }
+        if (mode.equals("title")) { if (t > 230 && mc.level != null && mc.player != null) { if (j < 0) { j = 0; check("Continue opened the world", true); done(mc); } return; } if (mc.getOverlay() == null) title(mc, ++t); else if (t == 0) loading(mc); return; }
         if (mc.player == null || mc.level == null) return;
         world(mc, ++j);
     }
@@ -47,11 +47,11 @@ public final class AutoTest {
         mc.screen.mouseClicked(e, false); mc.screen.mouseReleased(e);
     }
 
-    private static int frames;
-    /** Called for every frame of the loading screen. */
-    public static void loading(Minecraft mc, float progress) {
-        if (!"title".equals(mode) || t > 0) return;
-        if (++frames % 12 == 1 && frames < 200) { System.out.println("[flower-autotest] loading " + Math.round(progress * 100) + "%, flower " + Math.round(dev.flowerclient.ui.Bloom.openness() * 100) + "% open"); shot(mc, "00-loading-" + (char) ('a' + frames / 12)); }
+    private static int waited, taken;
+    /** The loading screen, between frames, so what's on screen is finished. Runs until the title screen is up. */
+    private static void loading(Minecraft mc) {
+        int open = Math.round(dev.flowerclient.ui.Bloom.openness() * 100);
+        if (waited++ % 3 == 0 && taken < 14 && open > taken * 7) { System.out.println("[flower-autotest] loading shot " + (char) ('a' + taken) + ", flower " + open + "% open"); shot(mc, "00-loading-" + (char) ('a' + taken++)); }
     }
 
     private static void title(Minecraft mc, int n) {
@@ -96,9 +96,9 @@ public final class AutoTest {
     private static void world(Minecraft mc, int n) {
         switch (n) {
             case 50 -> { mc.setScreen(null); Modules.forgetMenu(); }
-            case 58 -> shot(mc, "00-hint");
+            case 84 -> shot(mc, "00-hint");
+            case 86 -> Modules.sawMenu();
             case 60 -> {
-                Modules.sawMenu();
                 for (String c : new String[]{"time set noon", "weather clear", "gamemode survival @a", "gamerule spawn_mobs false", "gamerule doMobSpawning false", "kill @e[type=!player]", "fill ~-8 200 ~-8 ~8 200 ~24 grass_block", "tp @a ~ 201 ~ 0 8", "give @a diamond_sword", "effect give @a speed 90 1", "effect give @a strength 26 1", "effect give @a night_vision infinite"}) cmd(mc, "execute as @a at @s run " + c);
             }
             case 138, 141, 144, 147 -> net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(0));
