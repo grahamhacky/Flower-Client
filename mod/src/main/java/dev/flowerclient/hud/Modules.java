@@ -44,15 +44,15 @@ public final class Modules {
 
     // ================================================================ text readouts
 
-    /** "Label value". The value is worked out ten times a second, not every frame. */
+    /** Icon, value and what it's measured in. The value is worked out ten times a second, not every frame. */
     static class Text extends Module {
-        private final String label, example;
+        private final String unit, example;
         private final Function<Minecraft, String> value;
         private String cached = "";
         private long at;
-        Text(String id, String name, String desc, Group g, boolean on, String label, String example, Function<Minecraft, String> value) {
+        Text(String id, String name, String desc, Group g, boolean on, String unit, String example, Function<Minecraft, String> value) {
             super(id, name, desc, g, on);
-            this.label = label; this.example = example; this.value = value;
+            this.unit = unit; this.example = example; this.value = value;
         }
         @Override public boolean isHud() { return true; }
         private String v(Minecraft mc) {
@@ -61,12 +61,9 @@ public final class Modules {
             if (now - at > 100) { at = now; try { cached = value.apply(mc); } catch (RuntimeException e) { cached = "-"; } }
             return cached;
         }
-        @Override public int width(Minecraft mc) { return 10 + (label.isEmpty() ? 0 : tw(mc, label + " ")) + tw(mc, v(mc)); }
-        @Override public void render(GuiGraphics g, Minecraft mc, long now) {
-            int x = 5;
-            if (!label.isEmpty()) { text(g, mc, label, x, 4, color); x += tw(mc, label + " "); }
-            text(g, mc, v(mc), x, 4, A.INK);
-        }
+        private String u(String v) { return !v.isEmpty() && Character.isDigit(v.charAt(0)) ? unit : ""; } // "Singleplayer" isn't in ms
+        @Override public int width(Minecraft mc) { String v = v(mc); int w = lineW(mc, v, u(v)); return sample ? w : Math.round(A.to("wide-" + id, w, 22)); }
+        @Override public void render(GuiGraphics g, Minecraft mc, long now) { String v = v(mc); line(g, mc, id, v, u(v)); }
     }
 
     // ================================================================ PvP
@@ -76,86 +73,107 @@ public final class Modules {
             super("target", "Target HUD", "Shows the health and armor of who you're fighting. Some servers don't allow this, so check their rules.", Group.PVP, false);
             opt("hide", "Hide after", 5, 1, 15, 1, "s");
             opt("mobs", "Show mobs too", 0, 0, 1, 1, "");
+            plain(A.BERRY);
         }
         @Override public boolean isHud() { return true; }
-        @Override public float[] home() { return new float[]{0.5f, 0.5f, 92, 44}; }
-        @Override public int width(Minecraft mc) { return 132; }
-        @Override public int height(Minecraft mc) { return 38; }
+        @Override public float[] home() { return new float[]{0.5f, 0.5f, 100, 46}; }
+        @Override protected float[] was() { return new float[]{0.5f, 0.5f, 92, 44}; }
+        @Override public int width(Minecraft mc) { return 152; }
+        @Override public int height(Minecraft mc) { return 42; }
         @Override public boolean visible(Minecraft mc, long now) {
             LivingEntity t = Combat.target;
             return t != null && now - Combat.targetAt < opts.get(0).value * 1000 && (opts.get(1).on() || t instanceof net.minecraft.world.entity.player.Player);
         }
-        @Override protected void background(GuiGraphics g, Minecraft mc) { super.background(g, mc); A.px(g, 0, 0, 3, height(mc), color); }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {
             LivingEntity t = Combat.target;
             boolean ex = sample || t == null;
             String name = ex ? "Opponent" : t.getName().getString();
-            float hp = ex ? 14.5f : t.getHealth() + t.getAbsorptionAmount(), max = ex ? 20 : Math.max(1, t.getMaxHealth());
-            while (name.length() > 3 && tw(mc, name) > 88) name = name.substring(0, name.length() - 1);
-            text(g, mc, name, 8, 4, A.INK);
+            float hp = ex ? 14.5f : t.getHealth() + t.getAbsorptionAmount(), max = ex ? 20 : Math.max(1, t.getMaxHealth()), f = hp / max;
+            // their face, flashing when they're hurt. Mobs get a heart
+            float hurt = ex ? 0 : t.hurtTime / 10f;
+            A.px(g, 5, 5, 37, 37, A.mix(0x60050A22, color, hurt));
+            net.minecraft.world.entity.player.PlayerSkin skin = ex ? (mc.player != null ? mc.player.getSkin() : null) : t instanceof net.minecraft.client.player.AbstractClientPlayer pl ? pl.getSkin() : null;
+            if (skin != null) net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, skin, 9, 9, 24);
+            else { float beat = 20 + (float) Math.max(0, Math.sin(now / 260.0)) * 1.6f; A.icon(g, "heart", 21 - beat / 2, 21 - beat / 2, beat, hurt > .3f ? A.WHITE : color); }
             String h = String.format(Locale.ROOT, "%.1f", hp);
-            text(g, mc, h, 126 - tw(mc, h), 4, A.INK);
+            int hw = tw(mc, h);
+            while (name.length() > 3 && tw(mc, name) > 86 - hw) name = name.substring(0, name.length() - 1);
+            text(g, mc, name, 43, 6, A.WHITE);
+            text(g, mc, h, 146 - hw, 6, A.WHITE); A.icon(g, "heart", 136 - hw, 6, 8, color);
             // health glides down, with the part just lost left behind in white for a moment
             String who = ex ? "target-example" : "target-" + t.getId();
-            float f = hp / max, front = A.to(who, f, 18), trail = Math.max(front, A.to(who + "-lost", f, 3.2f));
-            A.bar(g, 8, 15, 118, 7, front, color);
-            int x0 = 8 + Math.round(118 * Math.min(1, front)), x1 = 8 + Math.round(118 * Math.min(1, trail));
-            if (x1 > x0) g.fill(x0, 15, x1, 22, 0xE0FFFFFF);
+            float front = A.to(who, f, 18), trail = Math.max(front, A.to(who + "-lost", f, 3.2f));
+            if (trail > front + .003f) { A.meter(g, 43, 18, 103, 7, trail, 0xF0FFFFFF, 0x70050A22); A.meter(g, 43, 18, 103, 7, front, color, 0); }
+            else A.meter(g, 43, 18, 103, 7, front, color, 0x70050A22);
             String left;
-            if (ex) left = "Armor 81%";
+            if (ex) left = "81%";
             else {
                 float sum = 0; int n = 0;
                 for (EquipmentSlot s : ARMOR) { ItemStack st = t.getItemBySlot(s); if (!st.isEmpty() && st.isDamageableItem()) { sum += 1f - st.getDamageValue() / (float) st.getMaxDamage(); n++; } }
-                left = n == 0 ? "No armor" : "Armor " + Math.round(sum / n * 100) + "%";
+                left = n == 0 ? "No armor" : Math.round(sum / n * 100) + "%";
             }
-            text(g, mc, left, 8, 26, A.T2);
+            A.icon(g, "armor", 42, 28, 10, A.SOFT); text(g, mc, left, 54, 29, A.SOFT);
             int pops = ex ? 1 : Combat.pops(t);
-            if (pops > 0) { String p = pops + (pops == 1 ? " pop" : " pops"); text(g, mc, p, 126 - tw(mc, p), 26, A.SUN); }
+            if (pops > 0) { String p = String.valueOf(pops); int px = 146 - tw(mc, p); text(g, mc, p, px, 29, A.GOLD); small(g, TOTEM, px - 13, 27, .7f); }
         }
     }
+
+    private static final ItemStack TOTEM = new ItemStack(Items.TOTEM_OF_UNDYING);
+    /** An item drawn at part of its usual size. */
+    static void small(GuiGraphics g, ItemStack st, float x, float y, float k) { g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(k, k); g.renderItem(st, 0, 0); g.pose().popMatrix(); }
 
     static class Reach extends Module {
         Reach() { super("reach", "Reach display", "How far away your last hit landed.", Group.PVP, true); opt("hide", "Hide after", 3, 1, 15, 1, "s"); }
         @Override public boolean isHud() { return true; }
-        @Override public float[] home() { return new float[]{0.5f, 0.5f, -72, 22}; }
-        private String s() { return String.format(Locale.ROOT, "%.2f blocks", sample ? 2.84 : Combat.reach); }
-        @Override public int width(Minecraft mc) { return 10 + tw(mc, s()); }
+        @Override public float[] home() { return new float[]{0.5f, 0.5f, -78, 26}; }
+        @Override protected float[] was() { return new float[]{0.5f, 0.5f, -72, 22}; }
+        private String s() { return String.format(Locale.ROOT, "%.2f", sample ? 2.84 : Combat.reach); }
+        @Override public int width(Minecraft mc) { return lineW(mc, s(), "blocks"); }
         @Override public boolean visible(Minecraft mc, long now) { return now - Combat.hitAt < opts.get(0).value * 1000; }
-        @Override public void render(GuiGraphics g, Minecraft mc, long now) { text(g, mc, s(), 5, 4, A.INK); }
+        @Override public void render(GuiGraphics g, Minecraft mc, long now) { line(g, mc, id, s(), "blocks"); }
     }
 
     static class Combo extends Module {
         Combo() { super("combo", "Combo counter", "Hits you've landed in a row without being hit back.", Group.PVP, true); opt("hide", "Hide after", 3, 1, 15, 1, "s"); opt("from", "Show from", 2, 1, 5, 1, ""); }
         @Override public boolean isHud() { return true; }
-        @Override public float[] home() { return new float[]{0.5f, 0.5f, -72, 0}; }
-        private String s() { int n = sample ? 7 : Combat.combo; return n + (n == 1 ? " hit" : " hits"); }
-        @Override public int width(Minecraft mc) { return 12 + Math.round(tw(mc, s()) * 1.5f); }
-        @Override public int height(Minecraft mc) { return 20; }
+        @Override public float[] home() { return new float[]{0.5f, 0.5f, -78, 0}; }
+        @Override protected float[] was() { return new float[]{0.5f, 0.5f, -72, 0}; }
+        private int n() { return sample ? 7 : Combat.combo; }
+        private String unit() { return n() == 1 ? "hit" : "hits"; }
+        @Override public int width(Minecraft mc) { return 30 + Math.round(tw(mc, "" + n()) * 1.7f) + tw(mc, unit()); }
+        @Override public int height(Minecraft mc) { return 26; }
         @Override public boolean visible(Minecraft mc, long now) { return Combat.combo >= opts.get(1).value && now - Combat.comboAt < opts.get(0).value * 1000; }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {
-            // each hit punches the number up, brighter, and it settles
-            float kick = sample ? 0 : Math.max(0, 1 - (now - Combat.comboAt) / 260f), k = 1.5f * (1 + kick * kick * .42f), w = tw(mc, s());
-            g.pose().pushMatrix();
-            g.pose().translate(6 + w * .75f, 10);
-            g.pose().scale(k, k);
-            g.pose().translate(-w / 2f, -4);
-            text(g, mc, s(), 0, 0, A.mix(color, 0xFFFFFFFF, kick * .7f));
+            // each hit punches the number up, brighter, and it settles. The line underneath is the time left to land the next one
+            float kick = sample ? 0 : Math.max(0, 1 - (now - Combat.comboAt) / 260f), k = 1.7f * (1 + kick * kick * .4f), w = tw(mc, "" + n()), fire = 15 + kick * 4;
+            A.icon(g, "combo", 13 - fire / 2, 11 - fire / 2, fire, A.mix(color, A.WHITE, kick * .6f));
+            g.pose().pushMatrix(); g.pose().translate(22 + w * .85f, 11.5f); g.pose().scale(k, k); g.pose().translate(-w / 2f, -4);
+            text(g, mc, "" + n(), 0, 0, A.mix(A.WHITE, color, kick));
             g.pose().popMatrix();
+            text(g, mc, unit(), 25 + Math.round(w * 1.7f), 10, A.SOFT);
+            A.meter(g, 6, 21, width(mc) - 12, 2, sample ? .7f : 1 - (now - Combat.comboAt) / (opts.get(0).value * 1000), color, 0x40FFFFFF);
         }
     }
 
     static class Pops extends Module {
         Pops() { super("pops", "Totem pops", "Totems used by you and by who you're fighting.", Group.PVP, true); }
         @Override public boolean isHud() { return true; }
-        @Override public float[] home() { return new float[]{0.5f, 0.5f, -72, 40}; }
-        private String s(Minecraft mc) { return sample ? "Pops you 0, them 1" : "Pops you " + Combat.pops(mc.player) + ", them " + Combat.pops(Combat.target); }
-        @Override public int width(Minecraft mc) { return 10 + tw(mc, s(mc)); }
+        @Override public float[] home() { return new float[]{0.5f, 0.5f, -78, 46}; }
+        @Override protected float[] was() { return new float[]{0.5f, 0.5f, -72, 40}; }
+        private String you(Minecraft mc) { return sample ? "0" : "" + Combat.pops(mc.player); }
+        private String them() { return sample ? "1" : "" + Combat.pops(Combat.target); }
+        @Override public int width(Minecraft mc) { return 38 + tw(mc, "You") + tw(mc, "Them") + tw(mc, you(mc)) + tw(mc, them()); }
         @Override public boolean visible(Minecraft mc, long now) { return Combat.pops(mc.player) > 0 || Combat.pops(Combat.target) > 0; }
-        @Override public void render(GuiGraphics g, Minecraft mc, long now) { text(g, mc, s(mc), 5, 4, A.INK); }
+        @Override public void render(GuiGraphics g, Minecraft mc, long now) {
+            small(g, TOTEM, 3, 2, .8f);
+            int x = 18;
+            text(g, mc, "You", x, 5, A.SOFT); x += tw(mc, "You") + 3; text(g, mc, you(mc), x, 5, A.WHITE); x += tw(mc, you(mc)) + 8;
+            text(g, mc, "Them", x, 5, A.SOFT); x += tw(mc, "Them") + 3; text(g, mc, them(), x, 5, color);
+        }
     }
 
     static class HitColor extends Module {
-        HitColor() { super("hitcolor", "Hit color", "The color players and mobs flash when they're hurt.", Group.PVP, false); opt("strength", "Strength", 70, 10, 100, 5, "%"); }
+        HitColor() { super("hitcolor", "Hit color", "The color players and mobs flash when they're hurt.", Group.PVP, false); opt("strength", "Strength", 70, 10, 100, 5, "%"); plain(A.BERRY); }
         @Override public boolean hasColor() { return true; }
         @Override public void changed() { HitTint.dirty = true; }
     }
@@ -165,6 +183,7 @@ public final class Modules {
             super("crosshair", "Crosshair", "Your own crosshair, with an attack cooldown bar under it.", Group.PVP, false);
             opt("len", "Length", 4, 1, 12, 1, "px"); opt("gap", "Gap", 2, 0, 8, 1, "px"); opt("thick", "Thickness", 1, 1, 4, 1, "px");
             opt("dot", "Center dot", 0, 0, 1, 1, ""); opt("outline", "Outline", 1, 0, 1, 1, "");
+            plain(A.WHITE);
         }
         @Override public boolean hasColor() { return true; }
         void draw(GuiGraphics g, int cx, int cy) {
@@ -186,7 +205,7 @@ public final class Modules {
         int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
         crosshair.draw(g, cx, cy);
         float s = mc.player.getAttackStrengthScale(0f);
-        if (s < 1f) { g.fill(cx - 8, cy + 12, cx + 9, cy + 14, 0x90000000); g.fill(cx - 8, cy + 12, cx - 8 + Math.round(17 * s), cy + 14, crosshair.color); }
+        if (s < 1f) A.meter(g, cx - 9, cy + 12, 19, 3, s, crosshair.color, 0x90050A22);
         return true;
     }
 
@@ -202,12 +221,12 @@ public final class Modules {
             return left.size() + " | " + right.size();
         }
         @Override public boolean isHud() { return true; }
-        @Override public int width(Minecraft mc) { return 10 + tw(mc, "CPS " + s()); }
-        @Override public void render(GuiGraphics g, Minecraft mc, long now) { text(g, mc, "CPS", 5, 4, color); text(g, mc, s(), 5 + tw(mc, "CPS "), 4, A.INK); }
+        @Override public int width(Minecraft mc) { return lineW(mc, s(), "CPS"); }
+        @Override public void render(GuiGraphics g, Minecraft mc, long now) { line(g, mc, id, s(), "CPS"); }
     }
 
     static class Keystrokes extends Module {
-        Keystrokes() { super("keystrokes", "Keystrokes", "WASD, jump and mouse buttons as you press them.", Group.PVP, true); }
+        Keystrokes() { super("keystrokes", "Keystrokes", "WASD, jump and mouse buttons as you press them.", Group.PVP, true); plain(A.GO); }
         @Override public boolean isHud() { return true; }
         @Override public float[] home() { return new float[]{0, 0.5f, 4, 10}; }
         @Override public int width(Minecraft mc) { return 61; }
@@ -221,10 +240,13 @@ public final class Modules {
         private void key(GuiGraphics g, Minecraft mc, int x, int y, int w, int h, String s, KeyMapping k) {
             boolean down = sample ? s.equals("W") || s.equals("LMB") : k.isDown();
             float p = A.to((sample ? "sample-" : "press-") + s, down ? 1 : 0, down ? 45 : 14); // down at once, up softly
-            A.px(g, x, y, x + w, y + h, A.mix(panel(), color, p));
-            int ink = A.mix(A.INK, A.DARK, p);
-            if (s.isEmpty()) g.fill(x + 18, y + 4, x + w - 18, y + 5, ink);
+            g.pose().pushMatrix(); g.pose().translate(0, p); // it sinks a little, like a real key
+            pane(g, x, y, w, h);
+            if (p > .02f) { A.shade(g, x, y, x + w, y + h, 6, A.a(color, p * .5f)); A.px(g, x, y, x + w, y + h, A.a(color, p)); A.edge(g, x, y, x + w, y + h, A.a(0x90FFFFFF, p)); }
+            int ink = A.mix(A.WHITE, A.on(color), p);
+            if (s.isEmpty()) A.px(g, x + 18, y + 4, x + w - 18, y + 6, ink);
             else text(g, mc, s, x + (w - tw(mc, s)) / 2 + (mono ? 0 : 1), y + h / 2 - 4, ink);
+            g.pose().popMatrix();
         }
     }
 
@@ -235,8 +257,8 @@ public final class Modules {
         Counter() { super("counter", "Item counter", "Totems, pearls, golden apples and crystals you're carrying.", Group.PVP, false); }
         @Override public boolean isHud() { return true; }
         @Override public float[] home() { return new float[]{1, 1, -4, -4}; }
-        @Override public int width(Minecraft mc) { return 4 + ITEMS.length * 31; }
-        @Override public int height(Minecraft mc) { return 20; }
+        @Override public int width(Minecraft mc) { return 4 + ITEMS.length * 24; }
+        @Override public int height(Minecraft mc) { return 33; }
         @Override public void tick(Minecraft mc) {
             if (mc.player == null) return;
             var inv = mc.player.getInventory();
@@ -246,14 +268,18 @@ public final class Modules {
             if (icons == null) { icons = new ItemStack[ITEMS.length]; for (int i = 0; i < icons.length; i++) icons[i] = new ItemStack(ITEMS[i]); }
             for (int i = 0; i < ITEMS.length; i++) {
                 int c = sample ? new int[]{3, 11, 6, 24}[i] : n[i];
-                g.renderItem(icons[i], 2 + i * 31, 2);
-                text(g, mc, String.valueOf(c), 19 + i * 31, 7, c == 0 ? A.T3 : A.INK);
+                int x = 4 + i * 24; String n = String.valueOf(c);
+                A.px(g, x, 4, x + 20, 21, 0x24FFFFFF);
+                g.renderItem(icons[i], x + 2, 4);
+                if (c == 0) A.px(g, x, 4, x + 20, 21, 0xB00E173C); // none left
+                float pop = sample ? 0 : Math.abs(A.to("count-" + i, c, 9) - c), k = 1 + Math.min(.35f, pop * .5f);
+                g.pose().pushMatrix(); g.pose().translate(x + 10, 26.5f); g.pose().scale(k, k); text(g, mc, n, -tw(mc, n) / 2, -4, c == 0 ? 0xFF8391BE : pop > .05f ? color : A.WHITE); g.pose().popMatrix();
             }
         }
     }
 
     static class Armor extends Module {
-        Armor() { super("armor", "Armor status", "Your armor and held item with what's left of them.", Group.PVP, true); }
+        Armor() { super("armor", "Armor status", "Your armor and held item with what's left of them.", Group.PVP, true); plain(A.ICE); }
         @Override public boolean isHud() { return true; }
         @Override public float[] home() { return new float[]{1, 0.5f, -4, 30}; }
         private List<ItemStack> items(Minecraft mc) {
@@ -264,44 +290,57 @@ public final class Modules {
             if (hand.isDamageableItem()) l.add(hand);
             return l;
         }
-        @Override public int width(Minecraft mc) { return 62; }
-        @Override public int height(Minecraft mc) { return 2 + 17 * Math.max(1, items(mc).size()); }
+        @Override public int width(Minecraft mc) { return 58; }
+        @Override public int height(Minecraft mc) { return 4 + 19 * Math.max(1, items(mc).size()); }
         @Override public boolean visible(Minecraft mc, long now) { return !items(mc).isEmpty(); }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {
-            int y = 1, i = 0;
+            int y = 3, i = 0;
             for (ItemStack st : items(mc)) {
-                g.renderItem(st, 2, y);
-                float f = sample ? new float[]{.9f, .7f, .82f, .35f}[Math.min(3, i)] : st.isDamageableItem() ? 1f - st.getDamageValue() / (float) st.getMaxDamage() : 1f;
-                A.bar(g, 21, y + 5, 36, 6, sample ? f : A.to("armor-" + i, f, 10), f < 0.15f ? A.RED : f < 0.4f ? A.SUN : color);
-                y += 17; i++;
+                g.renderItem(st, 4, y);
+                boolean wears = st.isDamageableItem();
+                float f = sample ? new float[]{.9f, .7f, .82f, .35f}[Math.min(3, i)] : wears ? 1f - st.getDamageValue() / (float) st.getMaxDamage() : 1f;
+                boolean low = f < .15f;
+                int c = low ? A.mix(A.BERRY, A.WHITE, .4f + .4f * (float) Math.sin(now / 140.0)) : f < .4f ? 0xFFFF9A5C : color;
+                text(g, mc, Math.round(f * 100) + "%", 24, y + 2, low ? c : A.WHITE);
+                A.meter(g, 24, y + 12, 29, 3, sample ? f : A.to("armor-" + i, f, 10), c, 0x40FFFFFF);
+                y += 19; i++;
             }
         }
     }
 
     static class Effects extends Module {
-        Effects() { super("effects", "Potion effects", "Active effects with time left.", Group.HUD, true); }
+        Effects() { super("effects", "Potion effects", "Active effects with time left. Takes the place of Minecraft's own icons.", Group.HUD, true); }
+        private record Row(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, String name, String time, boolean ending) {}
         @Override public boolean isHud() { return true; }
-        @Override public float[] home() { return new float[]{1, 0, -4, 28}; }
-        private List<String[]> rows(Minecraft mc) {
-            List<String[]> r = new ArrayList<>();
-            if (sample || mc.player == null) { r.add(new String[]{"Strength II", "1:12"}); r.add(new String[]{"Speed II", "0:48"}); return r; }
+        @Override public float[] home() { return new float[]{1, 0, -4, 4}; }
+        @Override protected float[] was() { return new float[]{1, 0, -4, 28}; }
+        private List<Row> rows(Minecraft mc) {
+            List<Row> r = new ArrayList<>();
+            if (sample || mc.player == null) { r.add(new Row(net.minecraft.world.effect.MobEffects.STRENGTH, "Strength II", "1:12", false)); r.add(new Row(net.minecraft.world.effect.MobEffects.SPEED, "Speed II", "0:48", false)); return r; }
             for (MobEffectInstance e : mc.player.getActiveEffects()) {
                 String n = e.getEffect().value().getDisplayName().getString();
                 int a = e.getAmplifier();
                 if (a > 0) n += " " + (a < 5 ? new String[]{"", "II", "III", "IV", "V"}[a] : String.valueOf(a + 1));
                 int s = e.getDuration() / 20;
-                r.add(new String[]{n, e.isInfiniteDuration() ? "on" : s / 60 + ":" + String.format("%02d", s % 60)});
+                r.add(new Row(e.getEffect(), n, e.isInfiniteDuration() ? "on" : s / 60 + ":" + String.format("%02d", s % 60), !e.isInfiniteDuration() && s < 10));
             }
             return r;
         }
-        @Override public int width(Minecraft mc) { int w = 40; for (String[] r : rows(mc)) w = Math.max(w, tw(mc, r[0]) + tw(mc, r[1]) + 20); return w; }
-        @Override public int height(Minecraft mc) { return 4 + 11 * Math.max(1, rows(mc).size()); }
+        @Override public int width(Minecraft mc) { int w = 40; for (Row r : rows(mc)) w = Math.max(w, tw(mc, r.name) + tw(mc, r.time) + 38); return w; }
+        @Override public int height(Minecraft mc) { return 3 + 17 * Math.max(1, rows(mc).size()); }
         @Override public boolean visible(Minecraft mc, long now) { return !mc.player.getActiveEffects().isEmpty(); }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {
-            int y = 4, w = width(mc);
-            for (String[] r : rows(mc)) { text(g, mc, r[0], 5, y, A.INK); text(g, mc, r[1], w - 5 - tw(mc, r[1]), y, color); y += 11; }
+            int y = 3, w = width(mc);
+            for (Row r : rows(mc)) {
+                g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.client.gui.Gui.getMobEffectSprite(r.effect), 4, y, 14, 14);
+                text(g, mc, r.name, 22, y + 3, A.WHITE);
+                text(g, mc, r.time, w - 7 - tw(mc, r.time), y + 3, r.ending ? A.mix(A.BERRY, A.WHITE, .4f + .4f * (float) Math.sin(now / 140.0)) : color);
+                y += 17;
+            }
         }
     }
+    /** True while our own effect list is on, so Minecraft's icons don't show it twice. */
+    public static boolean ownEffects() { Module m = get("effects"); return m != null && m.enabled; }
 
     static class Sprint extends Module {
         Sprint() { super("togglesprint", "Toggle sprint", "Always sprint when you walk forward.", Group.UTILITY, true); }
@@ -352,17 +391,17 @@ public final class Modules {
         ALL.add(new Counter());
         ALL.add(new Armor());
         ALL.add(new Text("fps", "FPS", "How smooth the game is running. Higher is better.", Module.Group.HUD, true, "FPS", "240", mc -> String.valueOf(mc.getFps())));
-        ALL.add(new Text("ping", "Ping", "Your delay to the server. Lower is better.", Module.Group.HUD, true, "Ping", "41", Modules::ping));
-        ALL.add(new Text("coords", "Coordinates", "Where you are, in blocks.", Module.Group.HUD, true, "XYZ", "12 64 -208", mc -> mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ()));
-        ALL.add(new Text("direction", "Direction", "The way you're facing.", Module.Group.HUD, false, "Facing", "North", Modules::facing));
-        ALL.add(new Text("speed", "Speed", "How fast you're moving, in blocks per second.", Module.Group.HUD, false, "Speed", "5.6",
+        ALL.add(new Text("ping", "Ping", "Your delay to the server. Lower is better.", Module.Group.HUD, true, "ms", "41", Modules::ping));
+        ALL.add(new Text("coords", "Coordinates", "Where you are, in blocks.", Module.Group.HUD, true, "", "12  64  -208", mc -> mc.player.getBlockX() + "  " + mc.player.getBlockY() + "  " + mc.player.getBlockZ()));
+        ALL.add(new Text("direction", "Direction", "The way you're facing.", Module.Group.HUD, false, "", "North", Modules::facing));
+        ALL.add(new Text("speed", "Speed", "How fast you're moving, in blocks per second.", Module.Group.HUD, false, "blocks/s", "5.6",
             mc -> String.format(Locale.ROOT, "%.1f", Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 20)));
         ALL.add(new Effects());
-        ALL.add(new Text("biome", "Biome", "The biome you're standing in.", Module.Group.WORLD, false, "Biome", "Cherry grove", Modules::biome));
+        ALL.add(new Text("biome", "Biome", "The biome you're standing in.", Module.Group.WORLD, false, "", "Cherry grove", Modules::biome));
         ALL.add(new Text("server", "Server", "The server you're on.", Module.Group.WORLD, false, "", "play.example.net", mc -> mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "Singleplayer"));
-        ALL.add(new Text("day", "Day counter", "Minecraft days in this world.", Module.Group.WORLD, false, "Day", "128", mc -> String.valueOf(mc.level.getDayTime() / 24000L)));
+        ALL.add(new Text("day", "Day counter", "Minecraft days in this world.", Module.Group.WORLD, false, "", "Day 128", mc -> "Day " + (mc.level.getDayTime() / 24000L)));
         ALL.add(new Text("clock", "Clock", "Real-world time.", Module.Group.UTILITY, false, "", "3:12 PM", mc -> LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))));
-        ALL.add(new Text("memory", "Memory", "Memory the game is using.", Module.Group.UTILITY, false, "RAM", "1420 / 4096", mc -> { Runtime r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1048576L + " / " + r.maxMemory() / 1048576L; }));
+        ALL.add(new Text("memory", "Memory", "Memory the game is using.", Module.Group.UTILITY, false, "GB", "1.4 / 4.0", mc -> { Runtime r = Runtime.getRuntime(); return String.format(Locale.ROOT, "%.1f / %.1f", (r.totalMemory() - r.freeMemory()) / 1073741824.0, r.maxMemory() / 1073741824.0); }));
         ALL.add(new Sprint());
         ALL.add(new Discord());
         ALL.add(zoom = new ZoomModule());
@@ -408,7 +447,7 @@ public final class Modules {
     public static void pressed(Minecraft mc, int key) {
         for (Module m : ALL) if (m.key == key) {
             m.setEnabled(!m.enabled);
-            if (mc.player != null) mc.player.displayClientMessage(A.mono(m.name + (m.enabled ? " on" : " off")), true);
+            if (mc.player != null) mc.player.displayClientMessage(A.bold(m.name + (m.enabled ? " on" : " off")), true);
         }
         save();
     }
@@ -467,9 +506,13 @@ public final class Modules {
     private static void hint(GuiGraphics g, Minecraft mc) {
         if (menuSeen() || mc.screen != null) return;
         String key = dev.flowerclient.FlowerClient.menuKey.getTranslatedKeyMessage().getString(), a = "Press ", c = " to change what's on your screen";
-        int w = A.w(a) + A.wb(key) + A.w(c) + 24, x = (mc.getWindow().getGuiScaledWidth() - w) / 2;
-        A.px(g, x, 8, x + w, 28, A.GO);
-        A.t(g, a, x + 9, 14, A.OINK); A.px(g, x + 9 + A.w(a), 11, x + 15 + A.w(a) + A.wb(key), 25, A.WHITE); A.b(g, key, x + 12 + A.w(a), 14, A.GO); A.t(g, c, x + 16 + A.w(a) + A.wb(key), 14, A.OINK);
+        int w = A.w(a) + A.wb(key) + A.w(c) + 40, x = (mc.getWindow().getGuiScaledWidth() - w) / 2, kx = x + 27 + A.w(a);
+        float bob = (float) Math.sin(System.currentTimeMillis() / 420.0) * 1.2f;
+        g.pose().pushMatrix(); g.pose().translate(0, bob - (1 - A.to("hint", 1, 6, 0)) * 40);
+        A.shade(g, x, 9, x + w, 32, 8, 0x60020518); A.red(g, x, 8, w, 22, false, 1);
+        dev.flowerclient.ui.Art.poinsettia(g, x + 13, 19, 19);
+        A.t(g, a, x + 24, 15, A.WHITE); A.px(g, kx - 1, 12, kx + 7 + A.wb(key), 26, A.WHITE); A.b(g, key, kx + 3, 15, A.GO); A.t(g, c, kx + 8 + A.wb(key), 15, A.WHITE);
+        g.pose().popMatrix();
     }
 
     // ================================================================ saving
@@ -495,6 +538,7 @@ public final class Modules {
                 if (o.has("key")) m.key = o.get("key").getAsInt();
                 m.placed = o.has("ax") && o.has("oy");
                 if (m.placed) { m.ax = o.get("ax").getAsFloat(); m.ay = o.get("ay").getAsFloat(); m.ox = o.get("ox").getAsFloat(); m.oy = o.get("oy").getAsFloat(); }
+                if (!root.has("look")) m.freshen();
                 if (o.has("opts")) for (Opt p : m.opts) if (o.getAsJsonObject("opts").has(p.id)) p.set(o.getAsJsonObject("opts").get(p.id).getAsFloat());
             } catch (RuntimeException e) { /* a damaged entry keeps its defaults */ }
         }
@@ -503,6 +547,7 @@ public final class Modules {
 
     private static JsonObject toJson() {
         JsonObject root = new JsonObject();
+        root.addProperty("look", 32); // the 3.2 look, see Module.freshen
         for (Module m : ALL) {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.enabled);

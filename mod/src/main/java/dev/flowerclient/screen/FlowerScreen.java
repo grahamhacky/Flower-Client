@@ -34,6 +34,43 @@ public abstract class FlowerScreen extends Screen {
         if (snow) Art.cap(g, x0 + 5, x1 - 5, y0);
     }
 
+    // ---------------------------------------------------------------- the bar along the top, shared by the menu and the wardrobe
+    protected static final String[] TABS = {"Features", "Move things", "Wardrobe", "Setups", "Keys"};
+    private static final String[] TAB_ICONS = {"features", "move", "wardrobe", "setups", "keystrokes"};
+    public static final int WIDE = 616;
+    private static long barSeen;
+    /** Coming from another Flower screen, the bar is already there and stays put. */
+    private final boolean barStays = System.currentTimeMillis() - barSeen < 400;
+    protected int left() { return (W - WIDE) / 2; }
+    protected int top() { return Math.max(9, (H - 342) / 2); }
+    protected void tab(int k) {}
+
+    protected void topbar(GuiGraphics g, int mx, int my, int active) {
+        int S = left(), T = top(), x = S + 34;
+        barSeen = System.currentTimeMillis();
+        slide(g, 0, barStays ? 0 : -T - 40, 0);
+        glass(g, S, T, S + WIDE, T + 28, false);
+        Art.poinsettia(g, S + 18, T + 14, 24);
+        int[] xs = new int[TABS.length], ws = new int[TABS.length];
+        for (int i = 0; i < TABS.length; i++) { xs[i] = x; ws[i] = A.wb(TABS[i]) + 31; x += ws[i] + 4; }
+        float px = A.to("bar-x", xs[active], 20), pw = A.to("bar-w", ws[active], 20);
+        g.pose().pushMatrix(); g.pose().translate(px, 0); A.px(g, 0, T + 4, Math.round(pw), T + 24, A.LIFT); A.edge(g, 0, T + 4, Math.round(pw), T + 24, 0x70FFFFFF); g.pose().popMatrix();
+        for (int i = 0; i < TABS.length; i++) {
+            final int k = i;
+            float h = A.to("bar-" + i, i == active || over(mx, my, xs[i], T + 4, ws[i], 20) ? 1 : 0, 16);
+            int c = A.mix(A.SOFT, A.WHITE, h);
+            A.icon(g, TAB_ICONS[i], xs[i] + 8, T + 8 - h * .8f, 12, i == active ? A.GOLD : c);
+            A.b(g, TABS[i], xs[i] + 23, T + 10, c);
+            hit(xs[i], T + 4, ws[i], 20, () -> { if (k != active) tab(k); });
+        }
+        int dx = S + WIDE - 64;
+        A.go(g, "Done", dx, T + 4, 60, 20, over(mx, my, dx, T + 4, 60, 20));
+        hit(dx, T + 4, 60, 20, this::leave);
+        still(g);
+    }
+    /** Done: all the way out, wherever this screen was opened from. */
+    protected void leave() { onClose(); }
+
     protected abstract void draw(GuiGraphics g, int mx, int my, long now);
 
     @Override

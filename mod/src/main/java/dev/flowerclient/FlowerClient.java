@@ -48,6 +48,7 @@ public final class FlowerClient implements ClientModInitializer {
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
             if (!Modules.drawCrosshair(graphics, net.minecraft.client.Minecraft.getInstance())) vanilla.render(graphics, delta);
         });
+        HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS, vanilla -> (graphics, delta) -> { if (!Modules.ownEffects()) vanilla.render(graphics, delta); });
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (level.isClientSide() && player == mc.player) Combat.onAttack(mc, entity);

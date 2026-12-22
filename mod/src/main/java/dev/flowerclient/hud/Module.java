@@ -20,16 +20,18 @@ public abstract class Module {
         Group(String label) { this.label = label; }
     }
 
+    public static final int BACK = 64;
     public final String id, name, description;
     public final Group group;
     public final boolean onByDefault;
     public boolean enabled;
 
     // look
-    public int color = A.ROSE;
+    protected int plain = A.CANDLE; // its colour until someone picks another
+    public int color = plain;
     public float scale = 1f;
-    public int back = 72;          // background opacity, percent
-    public boolean mono = true;    // Flower mono, or Minecraft's own font
+    public int back = BACK;          // background opacity, percent
+    public boolean mono = true;    // Flower's font, or Minecraft's own
     public int key = 0;            // GLFW key that toggles the module, 0 = none
     public final List<Opt> opts = new ArrayList<>();
 
@@ -60,6 +62,18 @@ public abstract class Module {
         this.onByDefault = on; this.enabled = on;
     }
 
+    protected void plain(int c) { plain = c; color = c; }
+    /** Settings from before 3.2 stored the old pink look on everything. Whatever was never changed moves to the new one. */
+    void freshen() {
+        if (color == A.ROSE) color = plain;
+        if (back == 72) back = BACK;
+        if (ax == 0 && ay == 0 && ox == 4) placed = false;
+        float[] o = was();
+        if (o != null && ax == o[0] && ay == o[1] && ox == o[2] && oy == o[3]) placed = false;
+    }
+    /** The default place it had before 3.2. */
+    protected float[] was() { return null; }
+
     protected Opt opt(String id, String label, float def, float min, float max, float step, String unit) {
         Opt o = new Opt(id, label, def, min, max, step, unit);
         opts.add(o);
@@ -75,14 +89,14 @@ public abstract class Module {
     public void setEnabled(boolean on) { if (on != enabled) { enabled = on; changed(); } }
 
     public void resetLook() {
-        color = A.ROSE; scale = 1f; back = 72; mono = true;
+        color = plain; scale = 1f; back = BACK; mono = true;
         for (Opt o : opts) o.value = o.def;
         changed();
     }
 
     // ---------------------------------------------------------------- HUD
     public int width(Minecraft mc) { return 0; }
-    public int height(Minecraft mc) { return 15; }
+    public int height(Minecraft mc) { return 17; }
     public void render(GuiGraphics g, Minecraft mc, long now) {}
     /** False hides the box for now, e.g. the combo counter when there's no combo. */
     public boolean visible(Minecraft mc, long now) { return true; }
@@ -114,13 +128,24 @@ public abstract class Module {
         g.pose().popMatrix();
     }
 
-    protected void background(GuiGraphics g, Minecraft mc) {
-        if (back > 0) A.px(g, 0, 0, width(mc), height(mc), panel());
+    protected void background(GuiGraphics g, Minecraft mc) { pane(g, 0, 0, width(mc), height(mc)); }
+    /** A small pane of night-blue glass. */
+    protected void pane(GuiGraphics g, int x, int y, int w, int h) {
+        if (back <= 0) return;
+        A.px(g, x, y, x + w, y + h, panel()); A.edge(g, x, y, x + w, y + h, A.a(0x70FFFFFF, back / 64f));
     }
-    protected int panel() { return ((back * 255 / 100) << 24) | 0x0C070D; }
+    protected int panel() { return ((back * 255 / 100) << 24) | 0x0E173C; }
 
     // ---------------------------------------------------------------- text in this module's font
-    protected Component c(String s) { return mono ? A.mono(s) : Component.literal(s); }
+    protected Component c(String s) { return mono ? A.hud(s) : Component.literal(s); }
     protected int tw(Minecraft mc, String s) { return mc.font.width(c(s)); }
     protected void text(GuiGraphics g, Minecraft mc, String s, int x, int y, int col) { g.drawString(mc.font, c(s), x, y, col, back < 40); }
+
+    // ---------------------------------------------------------------- the usual readout: icon, value, unit
+    protected int lineW(Minecraft mc, String value, String unit) { return 24 + tw(mc, value) + (unit.isEmpty() ? 0 : 3 + tw(mc, unit)); }
+    protected void line(GuiGraphics g, Minecraft mc, String icon, String value, String unit) {
+        A.icon(g, icon, 4, 3, 11, color);
+        text(g, mc, value, 18, 5, A.WHITE);
+        if (!unit.isEmpty()) text(g, mc, unit, 21 + tw(mc, value), 5, A.SOFT);
+    }
 }

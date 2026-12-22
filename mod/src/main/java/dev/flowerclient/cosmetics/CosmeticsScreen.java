@@ -24,6 +24,12 @@ public class CosmeticsScreen extends FlowerScreen {
 
     public CosmeticsScreen(Screen parent) { super("Wardrobe", parent); pick(0); }
 
+    @Override protected void tab(int k) {
+        if (k == 1) { minecraft.setScreen(new dev.flowerclient.screen.HudEditorScreen(this)); return; }
+        dev.flowerclient.screen.FlowerMenuScreen m = parent instanceof dev.flowerclient.screen.FlowerMenuScreen p ? p : new dev.flowerclient.screen.FlowerMenuScreen(parent);
+        minecraft.setScreen(m); m.open(k);
+    }
+
     private List<Cosmetics.Item> items() { return Cosmetics.CATEGORIES.get(cat).items(); }
     private String catId() { return Cosmetics.CATEGORIES.get(cat).id(); }
 
@@ -39,11 +45,10 @@ public class CosmeticsScreen extends FlowerScreen {
 
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
-        int L = (W - 580) / 2, T = Math.max(18, (H - 326) / 2), y = T + 32, bottom = y + 280;
+        int L = (W - 580) / 2, T = top(), y = T + 64, bottom = T + 322;
+        topbar(g, mx, my, 2);
         slide(g, 0, H, 0);
-        glass(g, L - 14, T - 10, L + 594, bottom + 22, true);
-        A.big(g, "Wardrobe", L, T - 3, 1.8f, A.WHITE);
-        boolean od = over(mx, my, L + 510, T - 3, 70, 18); A.go(g, "Done", L + 510, T - 3, 70, 18, od); hit(L + 510, T - 3, 70, 18, this::onClose);
+        glass(g, left(), T + 37, left() + WIDE, T + 342, true);
 
         A.box(g, L, y, L + 130, y + 90, "What", A.DEEP);
         g.pose().pushMatrix(); g.pose().translate(0, A.to("ward-y", y + 9 + cat * 18, 18)); A.px(g, L + 5, 0, L + 125, 17, A.LIFT); g.pose().popMatrix();
@@ -58,7 +63,7 @@ public class CosmeticsScreen extends FlowerScreen {
             final int k = i;
             hit(L + 5, ry, 120, 17, () -> pick(k));
         }
-        if (minecraft.level == null) Art.poinsettia(g, L + 64, y + 178, 84);
+        if (minecraft.level == null) Art.poinsettia(g, L + 64, y + 176, 84);
 
         // the player
         int x0 = L + 143, x1 = L + 353, cx = (x0 + x1) / 2;
@@ -75,7 +80,7 @@ public class CosmeticsScreen extends FlowerScreen {
             spinYaw = yaw; spinActive = true;
             int up = Math.round(H * (1 - in(0, 420)) * f);
             try { // the entity renderer takes window coordinates, so undo the canvas scale here
-                InventoryScreen.renderEntityInInventoryFollowsMouse(g, Math.round((x0 + 4) * f), Math.round((y + 28) * f) + up, Math.round((x1 - 4) * f), Math.round((bottom - 26) * f) + up, Math.round(88 * f), 0.0625f, mx * f, my * f, minecraft.player);
+                InventoryScreen.renderEntityInInventoryFollowsMouse(g, Math.round((x0 + 4) * f), Math.round((y + 28) * f) + up, Math.round((x1 - 4) * f), Math.round((bottom - 26) * f) + up, Math.round(82 * f), 0.0625f, mx * f, my * f, minecraft.player);
             } finally { spinActive = false; }
             A.t(g, "Drag to turn", cx - A.w("Drag to turn") / 2, bottom - 16, A.SOFT);
         } else {

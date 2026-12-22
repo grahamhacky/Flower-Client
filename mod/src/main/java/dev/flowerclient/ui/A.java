@@ -16,7 +16,8 @@ public final class A {
 
     public static final int BG = 0xFF0C070D, INK = 0xFFF6EAF0, T2 = 0xFFB9A6B2, T3 = 0xFF8F7B88, LINE = 0xFF3B2A37, DARK = 0xFF14060D;
     public static final int ROSE = 0xFFFF7AA8, SUN = 0xFFFFC04A, CORN = 0xFF83A6FF, LEAF = 0xFF8FE09A, POPPY = 0xFFFF7356, RED = 0xFFFF6470;
-    public static final int[] SWATCHES = {ROSE, SUN, CORN, LEAF, 0xFFB98AFF, POPPY, 0xFF5FD6CF, INK};
+    public static final int BERRY = 0xFFFF4D5E, ICE = 0xFFA9C8FF, CANDLE = 0xFFFFD27A;
+    public static final int[] SWATCHES = {CANDLE, BERRY, ICE, 0xFFFFFFFF, LEAF, 0xFFFF9A5C, 0xFFC09BFF, ROSE};
 
     // the menus: clear panels on frosted glass. Red is the main button and "this is on", gold is only light. Same as the launcher
     public static final int PAGE = 0xFF141D45, DEEP = 0x1EFFFFFF, HOVER = 0x30FFFFFF, LIFT = 0x3CFFFFFF, DEEPER = 0x78050A22, TRACK = 0x40FFFFFF, SHEET = 0xD8172350,
@@ -46,13 +47,16 @@ public final class A {
 
     private static final Style UI = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "ui")));
     private static final Style UIBOLD = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "uibold")));
+    private static final Style HUD = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "hud")));
     private static final Style MONO = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("flowerclient", "mono")));
 
     public static Component mono(String s) { return Component.literal(s).withStyle(MONO); }
+    /** The bold face with every digit equally wide, so a changing number doesn't wobble. */
+    public static Component hud(String s) { return Component.literal(s).withStyle(HUD); }
     public static Component bold(String s) { return Component.literal(s).withStyle(UIBOLD); }
     public static Component ui(String s) { return Component.literal(s).withStyle(UI); }
 
-    private static final int[] SMALL = {2, 1}, LARGE = {5, 3, 2, 1, 1};
+    private static final int[] LARGE = {4, 3, 2, 1, 1};
 
     /** A block with round corners. Rows never overlap, so see-through colours stay even. */
     private static void round(GuiGraphics g, int x0, int y0, int x1, int y1, int[] in, int c) {
@@ -60,23 +64,67 @@ public final class A {
         for (int i = 0; i < n; i++) { g.fill(x0 + in[i], y0 + i, x1 - in[i], y0 + i + 1, c); g.fill(x0 + in[i], y1 - i - 1, x1 - in[i], y1 - i, c); }
         g.fill(x0, y0 + n, x1, y1 - n, c);
     }
-    public static void px(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { round(g, x0, y0, x1, y1, SMALL, c); }
-    /** The same shape as an outline, just outside the block. */
-    public static void ring(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
-        g.fill(x0 + 1, y0 - 1, x1 - 1, y0, c); g.fill(x0 + 1, y1, x1 - 1, y1 + 1, c); g.fill(x0 - 1, y0 + 1, x0, y1 - 1, c); g.fill(x1, y0 + 1, x1 + 1, y1 - 1, c);
+
+    // Every smooth shape comes from one picture, kit.png (128x128 units, made by the art scripts), cut into nine so corners never stretch.
+    private static final Identifier KIT = Identifier.fromNamespaceAndPath("flowerclient", "textures/gui/kit.png"), ICONS = Identifier.fromNamespaceAndPath("flowerclient", "textures/gui/icons.png");
+    private static void nine(GuiGraphics g, int u, int v, int size, int b, int x, int y, int w, int h, int c) {
+        if (w <= 0 || h <= 0 || c >>> 24 == 0) return;
+        int bx = Math.min(b, w / 2), by = Math.min(b, h / 2), in = size - 2 * b;
+        int[] dx = {x, x + bx, x + w - bx, x + w}, dy = {y, y + by, y + h - by, y + h}, su = {u, u + b, u + size - b}, sw = {b, in, b};
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+            int pw = dx[i + 1] - dx[i], ph = dy[j + 1] - dy[j];
+            if (pw > 0 && ph > 0) g.blit(RenderPipelines.GUI_TEXTURED, KIT, dx[i], dy[j], (float) su[i], (float) (v + su[j] - u), pw, ph, sw[i], sw[j], 128, 128, c);
+        }
     }
+    /** A block with smooth round corners. */
+    public static void px(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
+        if (Math.min(x1 - x0, y1 - y0) < 9) nine(g, 40, 0, 8, 3, x0, y0, x1 - x0, y1 - y0, c); else nine(g, 0, 0, 16, 5, x0, y0, x1 - x0, y1 - y0, c);
+    }
+    /** A light line around the inside of that block, brightest along the top. */
+    public static void edge(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { nine(g, 20, 0, 16, 5, x0, y0, x1 - x0, y1 - y0, c); }
+    /** The same shape as an outline, just outside the block. */
+    public static void ring(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { nine(g, 0, 48, 20, 7, x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4, c); }
+    public static void shade(GuiGraphics g, int x0, int y0, int x1, int y1, int grow, int c) { nine(g, 60, 20, 48, 22, x0 - grow, y0 - grow, x1 - x0 + 2 * grow, y1 - y0 + 2 * grow, c); }
+    public static void dot(GuiGraphics g, float cx, float cy, float r, int c) {
+        g.pose().pushMatrix(); g.pose().translate(cx - r, cy - r); g.pose().scale(r / 5, r / 5);
+        g.blit(RenderPipelines.GUI_TEXTURED, KIT, 0, 0, 52f, 0f, 10, 10, 10, 10, 128, 128, c);
+        g.pose().popMatrix();
+    }
+
+    private static final java.util.List<String> ICON = java.util.List.of("target", "reach", "combo", "pops", "hitcolor", "crosshair", "cps", "keystrokes", "counter", "armor", "fps", "ping", "coords", "direction", "speed", "effects", "biome", "server", "day", "clock", "memory", "togglesprint", "discord", "zoom", "features", "move", "wardrobe", "setups", "edit", "close", "back", "heart", "key", "reset", "check");
+    /** A line icon in a square of this size. Every module has one named after its id. */
+    public static void icon(GuiGraphics g, String name, float x, float y, float size, int c) {
+        int i = ICON.indexOf(name), rows = (ICON.size() + 7) / 8;
+        if (i < 0 || c >>> 24 == 0) return;
+        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(size / 24, size / 24);
+        g.blit(RenderPipelines.GUI_TEXTURED, ICONS, 0, 0, i % 8 * 24f, i / 8 * 24f, 24, 24, 24, 24, 192, rows * 24, c);
+        g.pose().popMatrix();
+    }
+
+    /** A smooth round-ended bar, filled up to f. */
+    public static void meter(GuiGraphics g, int x, int y, int w, int h, float f, int c, int track) {
+        px(g, x, y, x + w, y + h, track);
+        float fw = w * Math.max(0, Math.min(1, f));
+        if (fw < .5f) return;
+        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(fw / Math.max(h, Math.round(fw)), 1);
+        px(g, 0, 0, Math.max(h, Math.round(fw)), h, c);
+        if (h > 4) g.fill(2, 1, Math.max(h, Math.round(fw)) - 2, 2, a(0x58FFFFFF, (c >>> 24) / 255f));
+        g.pose().popMatrix();
+    }
+    /** Black or white, whichever reads better on a colour. */
+    public static int on(int c) { return (c >> 16 & 255) * .3f + (c >> 8 & 255) * .59f + (c & 255) * .11f > 160 ? 0xFF141D45 : WHITE; }
 
     /** A pane of frosted glass on a canvas W x H. Over a world the game itself is already blurred, elsewhere the frosted scene shows through. */
     public static void glass(GuiGraphics g, int x0, int y0, int x1, int y1, int W, int H, boolean world) {
-        for (int i = 1; i <= 5; i++) round(g, x0 - i, y0 - i + 3, x1 + i, y1 + i + 3, LARGE, 0x0C020518);
-        if (!world) {
+        shade(g, x0, y0 + 3, x1, y1 + 3, 10, 0x78020518);
+        if (world) nine(g, 0, 20, 24, 8, x0, y0, x1 - x0, y1 - y0, 0x96101A44);
+        else {
             int n = LARGE.length;
             for (int i = 0; i < n; i++) { Art.frost(g, x0 + LARGE[i], y0 + i, x1 - LARGE[i], y0 + i + 1, W, H); Art.frost(g, x0 + LARGE[i], y1 - i - 1, x1 - LARGE[i], y1 - i, W, H); }
             Art.frost(g, x0, y0 + n, x1, y1 - n, W, H);
+            round(g, x0, y0, x1, y1, LARGE, 0x94101A44);
         }
-        round(g, x0, y0, x1, y1, LARGE, world ? 0x88101A44 : 0x94101A44);
-        g.fill(x0 + 5, y0, x1 - 5, y0 + 1, 0x70FFFFFF); g.fill(x0 + 5, y1 - 1, x1 - 5, y1, 0x1CFFFFFF);
-        g.fill(x0, y0 + 5, x0 + 1, y1 - 5, 0x28FFFFFF); g.fill(x1 - 1, y0 + 5, x1, y1 - 5, 0x28FFFFFF);
+        nine(g, 28, 20, 24, 8, x0, y0, x1 - x0, y1 - y0, 0x80FFFFFF);
     }
 
     /** The red button. Only ever used for the main thing to do. */
@@ -86,10 +134,10 @@ public final class A {
     }
     public static void red(GuiGraphics g, int x, int y, int w, int h, boolean over, float alpha) {
         px(g, x, y, x + w, y + h, a(over ? 0xFFF0465A : GO, alpha));
-        g.fill(x + 1, y + 1, x + w - 1, y + h / 2, a(0x24FFFFFF, alpha)); g.fill(x + 2, y, x + w - 2, y + 1, a(0x70FFFFFF, alpha));
+        px(g, x + 1, y + 1, x + w - 1, y + h / 2 + 1, a(0x20FFFFFF, alpha)); edge(g, x, y, x + w, y + h, a(0x78FFFFFF, alpha));
     }
     public static void button(GuiGraphics g, String s, int x, int y, int w, int h, boolean over, int c) {
-        px(g, x, y, x + w, y + h, over ? 0x58FFFFFF : c); b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 4, WHITE);
+        px(g, x, y, x + w, y + h, over ? 0x58FFFFFF : c); edge(g, x, y, x + w, y + h, over ? 0x70FFFFFF : 0x30FFFFFF); b(g, s, x + (w - wb(s)) / 2, y + h / 2 - 4, WHITE);
     }
     /** A real switch, 24x13: red and to the right is on. */
     public static void sw(GuiGraphics g, int x, int y, boolean on, int track) {
@@ -100,7 +148,7 @@ public final class A {
         px(g, x, y, x + 24, y + 13, mix(track, GO, k));
         float mid = 1 - Math.abs(k * 2 - 1);
         g.pose().pushMatrix(); g.pose().translate(x + 2 + k * 11 - mid, y + 2); g.pose().scale(1 + mid * .22f, 1);
-        px(g, 0, 0, 9, 9, WHITE);
+        dot(g, 4.5f, 4.5f, 4.5f, WHITE);
         g.pose().popMatrix();
     }
 
@@ -118,6 +166,11 @@ public final class A {
         g.pose().popMatrix();
     }
 
+    public static void big(GuiGraphics g, String s, float x, float y, float scale, int c, boolean bold) {
+        if (bold) { big(g, s, x, y, scale, c); return; }
+        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(scale, scale); t(g, s, 0, 0, c); g.pose().popMatrix();
+    }
+
     public static int a(int argb, float mul) {
         int al = (int) (((argb >>> 24) & 255) * Math.max(0f, Math.min(1f, mul)));
         return (al << 24) | (argb & 0xFFFFFF);
@@ -129,15 +182,6 @@ public final class A {
     public static void box(GuiGraphics g, int x0, int y0, int x1, int y1, String title, int c) {
         px(g, x0, y0, x1, y1, c);
         if (title != null) b(g, title, x0 + 1, y0 - 12, WHITE);
-    }
-
-    /** A bar made of cells, like a row of block characters. */
-    public static void bar(GuiGraphics g, int x, int y, int w, int h, float f, int c) {
-        f = Math.max(0, Math.min(1, f));
-        g.fill(x, y, x + w, y + h, 0x2EFFEBF4);
-        int fw = Math.round(w * f);
-        g.fill(x, y, x + fw, y + h, c);
-        for (int i = 5; i < fw; i += 5) g.fill(x + i, y, x + i + 1, y + h, 0x24000000);
     }
 
     public static void img(GuiGraphics g, Identifier id, float x, float y, float scale, int w, int h, int color) {
