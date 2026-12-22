@@ -1,7 +1,8 @@
-net.minecraft.client.Options
-net.minecraft.client.GraphicsPreset
-net.minecraft.client.CloudStatus
-net.minecraft.server.level.ParticleStatus
-net.minecraft.client.renderer.LevelRenderer
-com.mojang.blaze3d.systems.TimerQuery
-net.minecraft.client.FramerateLimitTracker
+net.minecraft.client.gui.GuiGraphics
+net.minecraft.client.gui.render.state.GuiElementRenderState
+net.minecraft.client.gui.render.state.BlitRenderState
+net.minecraft.client.gui.render.state.ScreenArea
+net.minecraft.client.gui.render.state.GuiRenderState
+net.minecraft.client.gui.render.TextureSetup
+net.minecraft.client.gui.render.state.GuiItemRenderState
+net.minecraft.client.renderer.texture.AbstractTexture

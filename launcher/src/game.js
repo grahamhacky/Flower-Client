@@ -8,6 +8,7 @@ const { ensureFabric } = require('./fabric');
 const { syncMods } = require('./mods');
 const versions = require('./versions');
 const jvm = require('./jvm');
+const boost = require('./boost');
 const path = require('path');
 const instances = require('./instances');
 
@@ -59,6 +60,7 @@ async function launch(emit, opts = {}) {
   const instanceDir = instances.ensure(s);
   const javaMajor = versions.javaFor(mcVersion);
   const javaPath = await ensureJava(s.javaPath, progress, javaMajor);
+  emit('log', `[flower] graphics card: ${await boost.gpu(javaPath, s.boost !== false)}`);
   const custom = await ensureFabric(s.gameDir, mcVersion, progress);
   const tMods = Date.now();
   const warnings = await syncMods(instanceDir, mcVersion, s.performanceMods, progress);
@@ -115,7 +117,7 @@ async function launch(emit, opts = {}) {
     root: s.gameDir,
     // Shared downloads stay in gameDir; mods, worlds and settings live in the instance.
     version: { number: mcVersion, type: 'release', custom },
-    memory: { max: `${mem.ramMb}M`, min: `${Math.min(1024, mem.ramMb)}M` },
+    memory: { max: `${mem.ramMb}M`, min: `${mem.minMb}M` },
     javaPath,
     customArgs: String(mem.jvmArgs || '').split(/\s+/).filter(Boolean),
     customLaunchArgs: server.args,
@@ -123,6 +125,7 @@ async function launch(emit, opts = {}) {
     overrides: { maxSockets: 8, detached: false, gameDirectory: instanceDir },
   });
   if (!proc) { running = null; throw new Error('Minecraft failed to start. Check the log for details.'); }
+  if (s.boost !== false) boost.priority(proc.pid);
   time.at = Date.now();
   time.files = (time.at - tFiles) / 1000;
   store.save({ profiles: store.load().profiles.map((p) => (p.id === s.profile ? { ...p, lastPlayed: Date.now() } : p)) });

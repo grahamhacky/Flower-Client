@@ -602,7 +602,7 @@ function renderSettings() {
   showSec(state.sec || 'game');
   $('#width').value = s.width; $('#height').value = s.height; $('#server-addr').value = s.server || ''; $('#gameDir').textContent = s.gameDir;
   for (const k of ['fullscreen', 'closeOnLaunch', 'joinOnLaunch', 'autoJvm']) $('#' + k).classList.toggle('on', !!s[k]);
-  $('#animatedBackground').classList.toggle('on', s.animatedBackground !== false);
+  $('#animatedBackground').classList.toggle('on', s.animatedBackground !== false); $('#boost').classList.toggle('on', s.boost !== false);
   ram.max = Math.max(4096, Math.floor((((state.system && state.system.totalMb) || 16384) * 0.75) / 512) * 512);
   ram.value = s.autoJvm ? rec.ramMb : s.ramMb; ram.disabled = !!s.autoJvm; range(ram);
   $('#ram-out').textContent = gb(+ram.value) + (s.autoJvm ? ', picked for your PC' : '');
@@ -611,7 +611,7 @@ function renderSettings() {
   $('#about-ver').firstChild.textContent = `Flower ${state.info.version}`;
   api.updater.state().then((u) => { if (u && u.status) $('#update-status').textContent = UPD[u.status] || ''; }).catch(() => {});
 }
-for (const k of ['fullscreen', 'closeOnLaunch', 'autoJvm', 'animatedBackground', 'joinOnLaunch']) on(k, 'click', async (e) => {
+for (const k of ['fullscreen', 'closeOnLaunch', 'autoJvm', 'animatedBackground', 'joinOnLaunch', 'boost']) on(k, 'click', async (e) => {
   const v = !e.currentTarget.classList.contains('on');
   if (k === 'joinOnLaunch' && v && !state.settings.server) { toast('Type a server address first', '', 'error'); return; }
   await save({ [k]: v }); Art.pause(state.settings.animatedBackground === false); renderSettings();

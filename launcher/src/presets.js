@@ -51,9 +51,22 @@ const PRESETS = {
     },
   },
 };
-/** What earlier versions wrote in a way 1.21.11 ignores. Put right once for people already using a preset; the rest of their settings stay. */
+/** What earlier versions wrote in a way 1.21.11 ignores. */
 const REPAIR = ['graphicsPreset', 'cutoutLeaves', 'improvedTransparency', 'renderClouds', 'cloudRange', 'weatherRadius', 'chunkSectionFadeInTime', 'textureFiltering', 'vignette'];
-function repair(gameDir, key) { const p = PRESETS[key]; if (p) writeOptions(gameDir, Object.fromEntries(REPAIR.map((k) => [k, p.options[k]]))); return !!p; }
+/**
+ * For people already using a preset when 3.2 arrives. If the game still has one of its own graphics presets, ours never
+ * took effect at all (the game put its own back over it), so all of it is written. Otherwise they've changed things by
+ * hand since, and only the settings that never worked are put right.
+ */
+function repair(gameDir, key) {
+  const p = PRESETS[key];
+  if (!p) return 'no preset';
+  let now = '';
+  try { now = fs.readFileSync(path.join(gameDir, 'options.txt'), 'utf8'); } catch { return 'not played yet'; }
+  const whole = !/^graphicsPreset:"custom"/m.test(now);
+  writeOptions(gameDir, whole ? p.options : Object.fromEntries(REPAIR.map((k) => [k, p.options[k]])));
+  return whole ? 'whole preset' : 'broken settings only';
+}
 
 function list() {
   return Object.entries(PRESETS).map(([key, p]) => ({ key, name: p.name, desc: p.desc }));

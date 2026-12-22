@@ -16,52 +16,31 @@ function recommendRam(total) {
   return round512(Math.min(rec, Math.floor(total * 0.5)));
 }
 
-// Aikar's well-tested G1 base flags.
-const AIKAR = [
-  '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=200',
-  '-XX:+UnlockExperimentalVMOptions', '-XX:+DisableExplicitGC', '-XX:+AlwaysPreTouch',
-  '-XX:G1HeapWastePercent=5', '-XX:G1MixedGCCountTarget=4', '-XX:G1MixedGCLiveThresholdPercent=90',
-  '-XX:G1RSetUpdatingPauseTimePercent=5', '-XX:SurvivorRatio=32', '-XX:+PerfDisableSharedMem',
-  '-XX:MaxTenuringThreshold=1',
-];
-
+/**
+ * G1, tuned for a game rather than a server: short pauses, room for the many small objects each frame makes, and
+ * memory claimed up front. Measured four times each in the real game (ci/bench) against the server flags used
+ * before 3.2 and against ZGC: average FPS is the same within the noise, the slowest 1% of frames are a little better.
+ */
 function g1Flags(ramMb) {
-  const big = ramMb >= 12288;
   return [
-    ...AIKAR,
-    `-XX:G1NewSizePercent=${big ? 40 : 30}`,
-    `-XX:G1MaxNewSizePercent=${big ? 50 : 40}`,
-    `-XX:G1HeapRegionSize=${big ? 16 : 8}M`,
-    `-XX:G1ReservePercent=${big ? 15 : 20}`,
-    `-XX:InitiatingHeapOccupancyPercent=${big ? 20 : 15}`,
+    '-XX:+UseG1GC', '-XX:MaxGCPauseMillis=37', '-XX:+UnlockExperimentalVMOptions', '-XX:+DisableExplicitGC', '-XX:+AlwaysPreTouch', '-XX:+PerfDisableSharedMem',
+    '-XX:G1NewSizePercent=23', '-XX:G1ReservePercent=20', '-XX:SurvivorRatio=32', '-XX:G1MixedGCCountTarget=3', `-XX:G1HeapRegionSize=${ramMb >= 8192 ? 16 : 8}M`,
   ];
 }
 
-// Generational ZGC: lowest pause times, best on large heaps. Java 21-22 need -XX:+ZGenerational to
-// turn it on; from Java 23 it is the only mode and the flag is obsolete (warned about, then rejected),
-// so it is only passed where it still means something.
-function zgcFlags(javaMajor = 21) {
-  return [
-    '-XX:+UseZGC', ...(javaMajor < 23 ? ['-XX:+ZGenerational'] : []), '-XX:+AlwaysPreTouch',
-    '-XX:+ParallelRefProcEnabled', '-XX:+DisableExplicitGC', '-XX:+PerfDisableSharedMem',
-  ];
-}
-
-/** Picks heap size and the GC + flags that suit it. */
-function recommend(total, javaMajor = 21) {
+/** Picks heap size and the flags that suit it. minMb: claim it all at the start when there's memory to spare. */
+function recommend(total) {
   total = total || totalMb();
   const ramMb = recommendRam(total);
-  const gc = ramMb >= 8192 ? 'ZGC' : 'G1'; // only the top tier (big RAM) gets ZGC
-  const jvmArgs = (gc === 'ZGC' ? zgcFlags(javaMajor) : g1Flags(ramMb)).join(' ');
-  return { ramMb, jvmArgs, gc };
+  return { ramMb, minMb: total >= 12000 ? ramMb : 1024, jvmArgs: g1Flags(ramMb).join(' '), gc: 'G1' };
 }
 
 /** What the game should actually launch with, honouring the auto toggle. */
 function effective(settings, total, javaMajor = 21) {
-  if (settings.autoJvm) { const r = recommend(total, javaMajor); return { ramMb: r.ramMb, jvmArgs: r.jvmArgs }; }
+  if (settings.autoJvm) { const r = recommend(total); return { ramMb: r.ramMb, minMb: r.minMb, jvmArgs: r.jvmArgs }; }
   // Hand-written flags from older setups may still carry -XX:+ZGenerational, which newer Java rejects.
   const args = javaMajor >= 23 ? String(settings.jvmArgs || '').replace(/\s*-XX:[+-]ZGenerational\b/g, '') : settings.jvmArgs;
-  return { ramMb: settings.ramMb, jvmArgs: args };
+  return { ramMb: settings.ramMb, minMb: Math.min(1024, settings.ramMb), jvmArgs: args };
 }
 
 module.exports = { totalMb, recommend, recommendRam, effective };

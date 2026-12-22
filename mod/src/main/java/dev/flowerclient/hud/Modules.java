@@ -451,6 +451,7 @@ public final class Modules {
         Combat.tick(mc);
         for (Module m : ALL) if (m.enabled) m.tick(mc);
         if (mc.player == null) return;
+        if (mc.player.tickCount % 200 == 0) Module.forgetWords();
         for (Module m : ALL) {
             if (m.key <= 0) continue;
             boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), m.key);
