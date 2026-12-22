@@ -392,6 +392,7 @@ public class FlowerMenuScreen extends FlowerScreen {
 
     /** For the CI game test. */
     public void openForTest(String id, boolean all) { tab = 0; open(Modules.get(id)); more = all; }
+    public static void featuresForTest() { tab = 0; group = 0; }
 
     public void tabForTest(int k) { go(k); }
 

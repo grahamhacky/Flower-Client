@@ -1,23 +1,23 @@
-## Flower 3.1: Christmas
+## Flower 3.2: the village comes alive
 
-**Download:** run `Flower-Client-Setup-3.1.0.exe` below. Windows SmartScreen warns because the installer isn't signed: choose More info, then Run anyway. If you already have Flower, it updates itself.
+**Download:** run `Flower-Client-Setup-3.2.0.exe` below. Windows SmartScreen warns because the installer isn't signed: choose More info, then Run anyway. If you already have Flower, it updates itself.
 
-### Easier for everyone
-- The first time you open Flower it asks what you play, checks your PC and sets everything up.
-- Three one-click styles, **PvP**, **Survival** and **Clean**, decide what's on your screen. They're in the launcher and in game.
-- Every feature is now a tile that shows what it looks like. Click it to turn it on.
-- Six plainly named pages in the launcher: Play, Mods, My setup, Photos, Friends and Settings.
-- Add a mod with one click from its card, without opening a page first.
-- Hosting for friends is three numbered steps, with a Copy button for the address.
-- A hint in game tells new players which key opens the menu. It goes away once they've opened it.
+### The village
+- Rebuilt with far more in it: paths, fences, candy canes, lamp posts, a sled, a wood pile, deer and a blocky moon.
+- Windows, tree lights and the star each glow and flicker on their own, and light up one after another when Flower opens.
+- Chimneys smoke, stars fall, and a sleigh crosses the sky now and then.
+- The view shifts gently with your mouse, and the snow moves out of its way.
 
-### Christmas glass
-- Frosted glass over a snowy village at night, with a lit tree, cabins, falling snow and a string of lights. The scene was made for Flower.
-- Menus in a world blur the actual game behind the glass.
-- The logo and icon have a poinsettia, the Christmas flower.
-- Falling snow in the launcher can be turned off in Settings.
+### Smoother launcher
+- Pages, cards, windows and messages glide in and out instead of snapping.
+- Lists update in place, so nothing flashes when you add a mod.
+- A candy cane progress bar and ticked-off steps while the game starts, with heavier snow.
+- Icons in the top bar, signal bars on servers and a countdown to Christmas.
 
-### Changed
-- **More Culling is removed.** If Flower installed it for you, it's deleted the next time you press Play.
-- Profiles are now called setups, under My setup. Yours are still there.
-- Potato and Quality are now called Most FPS and Best looks.
+### Smoother in game
+- The same living village is behind the title screen and Minecraft's own menus, such as Options and Multiplayer.
+- Minecraft's buttons, sliders and text boxes are glass too.
+- The Flower menu slides in, and its tabs, switches, sliders and scrolling all glide.
+- On your screen: health drains smoothly with a trail showing the last hit, the combo counter punches on each hit, and keys fade when you let go.
+
+Prefer it still? Turn off **Snow, lights and other motion** in the launcher's Settings. That switch covers the launcher only.
