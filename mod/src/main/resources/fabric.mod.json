@@ -3,7 +3,7 @@
   "id": "flowerclient",
   "version": "${version}",
   "name": "Flower Client",
-  "description": "Flower for Minecraft 1.21.11: HUD modules, zoom, toggle sprint, cosmetics and an End-themed menu.",
+  "description": "Flower for Minecraft 1.21.11: a glass HUD, one-click styles, zoom, toggle sprint and cosmetics.",
   "authors": ["Vizezx"],
   "license": "MIT",
   "icon": "assets/flowerclient/icon.png",
@@ -15,5 +15,6 @@
     "fabric-api": "*",
     "java": ">=21"
   },
+  "accessWidener": "flowerclient.accesswidener",
   "mixins": ["flowerclient.mixins.json"]
 }

@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.flowerclient.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["AbstractClientPlayerMixin", "PlayerMixin", "AvatarRendererMixin", "InventoryScreenMixin", "MinecraftMixin", "GameRendererMixin", "OverlayTextureAccessor", "ClientPacketListenerMixin", "MouseHandlerMixin"],
+  "client": ["AbstractClientPlayerMixin", "PlayerMixin", "AvatarRendererMixin", "InventoryScreenMixin", "MinecraftMixin", "GameRendererMixin", "OverlayTextureAccessor", "ClientPacketListenerMixin", "MouseHandlerMixin", "ScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }

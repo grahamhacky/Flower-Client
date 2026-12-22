@@ -13,6 +13,7 @@ const PERFORMANCE = {
   immediatelyfast: { name: 'ImmediatelyFast', desc: 'Batches HUD, text and entity rendering' },
   badoptimizations: { name: 'BadOptimizations', desc: 'Trims per-frame CPU overhead' },
   entityculling: { name: 'Entity Culling', desc: "Skips rendering entities you can't see" },
+  ixeris: { name: 'Ixeris', desc: 'Try it if your FPS drops when you move a fast gaming mouse' },
   krypton: { name: 'Krypton', desc: 'Faster, lighter networking stack' },
 };
 const REQUIRED = ['fabric-api'];

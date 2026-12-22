@@ -16,6 +16,36 @@ function ago(ms) {
   const d = Math.round(s / 86400);
   return d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : new Date(ms).toLocaleDateString();
 }
+/** Updates what's on the page to match new HTML without rebuilding it, so switches slide and nothing flickers. */
+function morph(box, html) {
+  const t = document.createElement('div'); t.innerHTML = html;
+  const kids = (a, b) => {
+    while (a.childNodes.length > b.childNodes.length) a.lastChild.remove();
+    [...b.childNodes].forEach((n, i) => { const o = a.childNodes[i]; if (!o) a.appendChild(n); else same(o, n); });
+  };
+  const same = (a, b) => {
+    if (a.nodeName !== b.nodeName || (a.nodeName === 'IMG' && a.getAttribute('src') !== b.getAttribute('src'))) { a.replaceWith(b); return; }
+    if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+    for (const { name } of [...a.attributes]) if (name !== 'style' && !b.hasAttribute(name)) a.removeAttribute(name);
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    kids(a, b);
+  };
+  kids(box, t);
+}
+/** Lets the items in a list come in one after another, once. */
+function fresh(box) { box.classList.remove('fresh'); void box.offsetWidth; box.classList.add('fresh'); clearTimeout(box.freshT); box.freshT = setTimeout(() => box.classList.remove('fresh'), 900); }
+/** Slides the lit pill behind the chosen button of a nav or a row of tabs. */
+function slide(box) {
+  const b = $('[aria-current],[aria-pressed=true]', box); let i = $(':scope>.ind', box);
+  if (!i) { i = document.createElement('i'); i.className = 'ind now'; box.prepend(i); }
+  if (!b || !b.offsetWidth) { i.style.width = '0'; i.classList.add('now'); return; }
+  i.style.top = b.offsetTop + 'px'; i.style.height = b.offsetHeight + 'px'; i.style.width = b.offsetWidth + 'px'; i.style.transform = `translateX(${b.offsetLeft}px)`;
+  if (i.classList.contains('now')) requestAnimationFrame(() => requestAnimationFrame(() => i.classList.remove('now')));
+}
+const slides = () => [$('#nav'), ...$$('.page.on .seg')].forEach(slide);
+addEventListener('resize', slides); document.fonts.ready.then(slides);
+document.addEventListener('pointermove', (e) => { const c = e.target.closest && e.target.closest('.card,.tile,.job'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }, { passive: true });
+
 const state = { settings: null, account: null, info: null, profiles: [], modules: [], perf: null, perfMeta: {}, presets: [], system: null, page: 'play', busy: false, playing: false, server: { state: 'stopped' }, worlds: [], installed: {}, tab: 'screen' };
 const on = (id, ev, fn) => $('#' + id).addEventListener(ev, fn);
 const busyBtn = async (b, text, fn) => { const t = b.textContent; b.disabled = true; b.textContent = text; try { return await fn(); } catch (e) { fail(e); } finally { b.disabled = false; b.textContent = t; } };
@@ -26,7 +56,7 @@ function toast(title, sub = '', kind = 'ok', ms = 5000) {
   t.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`;
   $('#toasts').appendChild(t);
   while ($('#toasts').childElementCount > 2) $('#toasts').firstChild.remove();
-  setTimeout(() => t.remove(), ms);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 240); }, ms);
 }
 const fail = (e) => toast(e.message || String(e), '', 'error', 8000);
 $$('[data-win]').forEach((b) => b.addEventListener('click', () => api.window[b.dataset.win]()));
@@ -35,18 +65,26 @@ $$('[data-win]').forEach((b) => b.addEventListener('click', () => api.window[b.d
 const PAGES = ['play', 'discover', 'profiles', 'gallery', 'wardrobe', 'server', 'settings'];
 const NAMES = { play: 'Play', discover: 'Mods', profiles: 'My setup', gallery: 'Photos', wardrobe: 'You', server: 'Friends', settings: 'Settings' };
 function go(page) {
+  const from = PAGES.indexOf(state.page), to = PAGES.indexOf(page), moved = page !== state.page;
+  document.body.style.setProperty('--dir', to >= from ? 1 : -1);
   state.page = page;
   document.body.dataset.page = page;
   $$('.page').forEach((p) => p.classList.toggle('on', p.id === page));
   const mark = (b, on) => b && (on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $$('#nav button').forEach((b) => mark(b, b.dataset.page === page));
   mark($('#who'), page === 'wardrobe');
-  Art.page(page);
+  Art.page(page); slides();
+  if (moved && page === 'profiles') fresh($('#pf-body')); if (moved && page === 'discover' && mr.loaded) fresh($('#mr-list'));
   ({ play: renderPlayPage, profiles: renderProfiles, discover: renderDiscover, gallery: loadGallery, wardrobe: startWardrobe, server: renderSrv, settings: renderSettings })[page]();
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { go(b.dataset.page); b.blur(); } });
-const sheet = (id, show = true) => $('#' + id).classList.toggle('on', show);
-const openSheet = () => $('.over.on');
+function sheet(id, show = true) {
+  const o = $('#' + id); clearTimeout(o.closeT);
+  if (show) { o.classList.remove('out'); o.classList.add('on'); return; }
+  if (!o.classList.contains('on')) return;
+  o.classList.add('out'); o.closeT = setTimeout(() => o.classList.remove('on', 'out'), 160);
+}
+const openSheet = () => $('.over.on:not(.out)');
 
 /** A small dialog that asks for one line of text, or just for a yes. Resolves to the text, true, or null. */
 let asking = null;
@@ -131,6 +169,8 @@ function renderPlay() {
   let t = 'Getting your game ready.', warn = false;
   if (st === false || (act.length && act.every((m) => m.offline))) { warn = true; t = "You're offline, so Flower will use the mods you already have."; }
   else if (st) t = act.some((m) => m.latest && !m.installed) ? 'The first start takes a few minutes while Flower downloads what it needs.' : act.some((m) => m.installed && m.latest && !m.upToDate) ? 'A few updates will install when you press Play.' : "Everything is up to date. You're ready to play.";
+  const now = new Date(), left = Math.ceil((new Date(now.getFullYear(), 11, 25) - now) / 864e5);
+  $('#xmas').textContent = now.getMonth() !== 11 ? (now.getMonth() === 0 && now.getDate() < 3 ? 'Happy New Year' : '') : left > 1 ? `${left} days until Christmas` : left === 1 ? 'Christmas is tomorrow' : now.getDate() === 25 ? 'Merry Christmas' : '';
   $('#ready').textContent = t; $('#ready').classList.toggle('warn', warn);
 }
 async function refreshPerf() {
@@ -143,16 +183,18 @@ async function renderPlayPage() {
   try { state.worlds = await api.worlds.list(); } catch { state.worlds = []; }
   renderPlay(); renderServers();
 }
-on('go', 'click', () => play());
+on('go', 'click', (e) => { Art.puff(e.currentTarget, 44); play(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('.btn.main'); if (b && !b.disabled) Art.puff(b, 12); });
 
 const pings = new Map();
 function renderServers() {
   const list = state.settings.servers, w = state.worlds[0];
   const rm = (i, n) => `<button class="rm" data-del="${i}" aria-label="Remove ${esc(n)}"><i></i></button>`;
-  $('#jump').innerHTML = (w ? `<div class="job" role="button" tabindex="0" data-world="${esc(w.name)}"><span><b>${esc(w.name)}</b><span class="t2">Your world, ${ago(w.lastPlayed)}</span></span></div>` : '') + list.map((s, i) => {
+  const bars = (p) => { const n = p && !p.err ? (p.ms < 60 ? 4 : p.ms < 120 ? 3 : p.ms < 220 ? 2 : 1) : 0; return `<span class="bars" aria-hidden="true">${[6, 10, 14, 18].map((h, i) => `<i class="${i < n ? 'on' : ''}" style="height:${h}px"></i>`).join('')}</span>`; };
+  morph($('#jump'), (w ? `<div class="job" role="button" tabindex="0" data-world="${esc(w.name)}"><span><b>${esc(w.name)}</b><span class="t2">Your world, ${ago(w.lastPlayed)}</span></span></div>` : '') + list.map((s, i) => {
     const p = pings.get(s.address), n = s.name || s.address;
-    return `<div class="job" role="button" tabindex="0" data-join="${i}"><span><b>${esc(n)}</b><span class="t2">${!p ? 'Checking' : p.err ? 'Offline right now' : `${num(p.online)} playing, ${p.ms} ms`}</span></span>${rm(i, n)}</div>`;
-  }).join('') + '<button class="job add" data-add><span><b>Add a server</b><span class="t2">Join it in one click</span></span></button>';
+    return `<div class="job" role="button" tabindex="0" data-join="${i}"><span><b>${esc(n)}</b><span class="t2">${!p ? 'Checking' : p.err ? 'Offline right now' : `${num(p.online)} playing, ${p.ms} ms`}</span></span>${bars(p)}${rm(i, n)}</div>`;
+  }).join('') + '<button class="job add" data-add><span><b>Add a server</b><span class="t2">Join it in one click</span></span></button>');
   for (const s of list) {
     const p = pings.get(s.address);
     if (p && Date.now() - p.at < 30000) continue;
@@ -180,7 +222,7 @@ async function addServer() {
 const STEPS = ['Signing you in', 'Getting Java', 'Setting up mods', 'Checking your mods', 'Opening Minecraft'];
 function renderSteps(pct, text) {
   const k = pct < 0.04 ? 0 : pct < 0.2 ? 1 : pct < 0.24 ? 2 : pct < 0.36 ? 3 : 4;
-  $('#steps').innerHTML = STEPS.map((t, n) => `<div class="step ${n < k ? 'done' : n === k ? 'now' : ''}">${t}${n < k ? ', done' : ''}</div>`).join('');
+  morph($('#steps'), STEPS.map((t, n) => `<div class="step ${n < k ? 'done' : n === k ? 'now' : ''}">${t}</div>`).join(''));
   $('#launch-bar').style.width = pct * 100 + '%'; $('#launch-pct').textContent = Math.round(pct * 100) + '%';
   if (text) $('#launch-text').textContent = text;
 }
@@ -188,13 +230,13 @@ async function play(opts = {}) {
   if (state.playing) { toast('Minecraft is already running'); return; }
   if (state.busy) { sheet('launch'); return; }
   if (!state.account) return login();
-  state.busy = true; renderPlay();
+  state.busy = true; renderPlay(); Art.storm(true);
   $('#launch-title').textContent = opts.world ? `Opening ${opts.world}` : opts.server ? `Joining ${opts.server}` : `Starting ${cur().name}`;
   renderSteps(0.01, 'Getting ready'); sheet('launch');
   appendLog(`-- Launch ${new Date().toLocaleTimeString()} (${cur().name}) --`);
   try { await api.game.launch(opts); }
   catch (e) {
-    state.busy = false; renderPlay(); sheet('launch', false); fail(e); appendLog('[error] ' + e.message);
+    state.busy = false; Art.storm(false); renderPlay(); sheet('launch', false); fail(e); appendLog('[error] ' + e.message);
     if (/sign in/i.test(e.message)) { state.account = await api.account.get().catch(() => null); renderAccount(); }
   }
 }
@@ -203,8 +245,8 @@ on('launch-log', 'click', () => { sheet('launch', false); go('settings'); showSe
 api.game.onProgress(({ pct, text }) => renderSteps(pct, text));
 api.game.onState((s) => {
   if (s === 'starting') renderSteps(0.97, 'Minecraft is opening');
-  if (s === 'running') { state.playing = true; renderSteps(1, 'Have fun'); Art.pause(true); setTimeout(() => sheet('launch', false), 1200); renderPlay(); }
-  if (s === 'closed') { state.busy = state.playing = false; Art.pause(state.settings.animatedBackground === false); sheet('launch', false); api.profiles.list().then((r) => { takeProfiles(r); return api.modules.get(); }).then((m) => { state.modules = m; go(state.page); refreshPerf(); }).catch(fail); }
+  if (s === 'running') { state.playing = true; renderSteps(1, 'Have fun'); setTimeout(() => { sheet('launch', false); Art.storm(false); Art.pause(true); }, 1200); renderPlay(); }
+  if (s === 'closed') { state.busy = state.playing = false; Art.storm(false); Art.pause(state.settings.animatedBackground === false); sheet('launch', false); api.profiles.list().then((r) => { takeProfiles(r); return api.modules.get(); }).then((m) => { state.modules = m; go(state.page); refreshPerf(); }).catch(fail); }
 });
 api.game.onError((m) => fail(new Error(m)));
 api.game.onTimed((t) => { state.settings.lastLaunch = t; });
@@ -220,19 +262,19 @@ on('crash-log', 'click', () => { sheet('crash', false); go('settings'); showSec(
 const STYLE = { pvp: ['PvP', 'Combos, reach, totems and keys'], survival: ['Survival', 'Coordinates, biome and days'], clean: ['Clean', 'Just FPS and zoom'] };
 const styleOn = (k) => { const on = state.styles && state.styles[k]; return on && state.modules.every((m) => ['discord', 'crosshair', 'hitcolor'].includes(m.id) || m.enabled === on.includes(m.id)); };
 /** What each one looks like in game, so nobody has to guess from the name. */
-const LOOK = { target: 'Steve 14.5\n<u>#######</u>---', reach: '2.84 blocks', combo: '<u>7 hits</u>', pops: 'Pops you 0, them 1', hitcolor: '<u>ouch!</u>', crosshair: ' <u>|\n- -\n |</u>', cps: '<u>CPS</u> 9 | 2', keystrokes: '  <u>W</u>\nA S D', counter: 'totem 3  pearl 11', armor: 'helmet <u>#####</u>-', fps: '<u>FPS</u> 240', ping: '<u>Ping</u> 41', coords: '<u>XYZ</u> 12 64 -208', direction: '<u>Facing</u> North', speed: '<u>Speed</u> 5.6', effects: 'Speed II <u>0:48</u>', biome: '<u>Biome</u> Cherry grove', server: 'play.example.net', day: '<u>Day</u> 128', clock: '3:12 PM', memory: '<u>RAM</u> 1420 / 4096', togglesprint: '<u>&gt;&gt;</u> always sprinting', discord: 'Playing <u>Flower</u>', zoom: 'hold <u>C</u>' };
-$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.tab = b.dataset.v; renderDetail(); $('#pf-body').scrollTop = 0; });
+const ICON = {"armor": "<path d=\"M12 3l7.5 2.5v6c0 4.7-3.2 7.8-7.5 9.5-4.3-1.7-7.5-4.8-7.5-9.5v-6z\"/>", "biome": "<path d=\"M12 3l5 6.5h-2.5L19 16H5l4.5-6.5H7zM12 16v5\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3.3 2\"/>", "combo": "<path d=\"M12.5 3c.8 3.6 5.5 5.6 5.5 11a6 6 0 0 1-12 0c0-2.4 1.2-3.8 2.2-5 .5 1.4 1.2 2 2 2.2C10 8 10.6 5 12.5 3z\"/>", "coords": "<path d=\"M12 21s7-6.2 7-11.3a7 7 0 0 0-14 0C5 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.8\" r=\"2.4\"/>", "counter": "<path d=\"M5 8.5h14l1 11.5H4z\"/><path d=\"M8.5 8.5a3.5 3.5 0 0 1 7 0\"/>", "cps": "<rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"6\"/><path d=\"M12 3v7M6 10h12\"/>", "crosshair": "<path d=\"M12 3v6M12 15v6M3 12h6M15 12h6\"/>", "day": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M18.4 5.6l-1 1M6.6 17.4l-1 1\"/>", "direction": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.5l-2 5-5 2 2-5z\"/>", "discord": "<path d=\"M4 5h16v11.5h-8.5L7 20.5v-4H4z\"/><path d=\"M8.5 10.7h.01M12 10.7h.01M15.5 10.7h.01\"/>", "effects": "<path d=\"M9.5 3h5M10.5 3v6L5.3 17.5A2.3 2.3 0 0 0 7.3 21h9.4a2.3 2.3 0 0 0 2-3.5L13.5 9V3M7.5 15h9\"/>", "fps": "<path d=\"M4.2 17.5a9 9 0 1 1 15.6 0\"/><path d=\"M12 13.5l4-4.5\"/>", "heart": "<path class=\"f\"  d=\"M12 20.5s-9-5.2-9-11.4A5 5 0 0 1 12 6.3a5 5 0 0 1 9 2.8c0 6.2-9 11.4-9 11.4z\"/>", "hitcolor": "<path d=\"M12 3.5s6.5 6.6 6.5 11a6.5 6.5 0 0 1-13 0c0-4.4 6.5-11 6.5-11z\"/>", "memory": "<rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"2\"/><path d=\"M10 3v3.5M14 3v3.5M10 17.5V21M14 17.5V21M3 10h3.5M3 14h3.5M17.5 10H21M17.5 14H21\"/>", "ping": "<path d=\"M4.5 19v-3M9.5 19v-6.5M14.5 19V9M19.5 19V5\"/>", "pops": "<path d=\"M12 20s-8-4.7-8-10.2A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 8 2.3C20 15.3 12 20 12 20z\"/><path d=\"M12.5 8.5L10.5 12h3l-2 3.5\"/>", "reach": "<path d=\"M3 12h18M6.5 8L3 12l3.5 4M17.5 8l3.5 4-3.5 4\"/>", "server": "<rect x=\"3.5\" y=\"4\" width=\"17\" height=\"6.5\" rx=\"2\"/><rect x=\"3.5\" y=\"13.5\" width=\"17\" height=\"6.5\" rx=\"2\"/><path d=\"M7.5 7.3h.01M7.5 16.8h.01\"/>", "speed": "<path d=\"M13 3L5 13.5h6L10 21l8-10.5h-6z\"/>", "togglesprint": "<path d=\"M5 6l6 6-6 6M13 6l6 6-6 6\"/>", "zoom": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5L21 21M10.5 8v5M8 10.5h5\"/>"};
+const LOOK = Object.fromEntries(Object.entries({"target": "<div class=\"hud tgt\"><i>@heart@</i><div><b>Opponent</b><em></em></div></div>", "reach": "<div class=\"hud\">@reach@<b>2.84</b><s>blocks</s></div>", "combo": "<div class=\"hud\">@combo@<b>7</b><s>hits</s></div>", "pops": "<div class=\"hud\">@pops@<s>You</s><b>0</b><s>Them</s><b>1</b></div>", "cps": "<div class=\"hud\">@cps@<b>9 | 2</b><s>CPS</s></div>", "counter": "<div class=\"hud\">@counter@<b>3</b><s>totems</s></div>", "armor": "<div class=\"hud\">@armor@<b>81%</b></div>", "fps": "<div class=\"hud\">@fps@<b>240</b><s>FPS</s></div>", "ping": "<div class=\"hud\">@ping@<b>41</b><s>ms</s></div>", "coords": "<div class=\"hud\">@coords@<b>12  64  -208</b></div>", "direction": "<div class=\"hud\">@direction@<b>North</b></div>", "speed": "<div class=\"hud\">@speed@<b>5.6</b><s>blocks/s</s></div>", "effects": "<div class=\"hud\">@effects@<b>Speed II</b><s>0:48</s></div>", "biome": "<div class=\"hud\">@biome@<b>Cherry grove</b></div>", "server": "<div class=\"hud\">@server@<b>play.example.net</b></div>", "day": "<div class=\"hud\">@day@<b>Day 128</b></div>", "clock": "<div class=\"hud\">@clock@<b>3:12 PM</b></div>", "memory": "<div class=\"hud\">@memory@<b>1.4 / 4.0</b><s>GB</s></div>", "togglesprint": "<div class=\"hud\">@togglesprint@<b>Always sprinting</b></div>", "discord": "<div class=\"hud\">@discord@<b>Playing Flower</b></div>", "zoom": "<div class=\"hud\">@zoom@<b>Hold C</b></div>", "hitcolor": "<div class=\"hud\">@hitcolor@<b>Ouch</b></div>", "crosshair": "<div class=\"hud bare\">@crosshair@</div>", "keystrokes": "<div class=\"hk\"><b class=\"d\">W</b><span><b>A</b><b>S</b><b>D</b></span></div>"}).map(([k, v]) => [k, v.replace(/@(\w+)@/g, (_, n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`)]));
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const box = $('#pf-body'); box.style.setProperty('scroll-behavior', 'auto'); state.tab = b.dataset.v; box.innerHTML = ''; renderDetail(); box.scrollTop = 0; box.style.removeProperty('scroll-behavior'); fresh(box); });
 function renderProfiles() { renderDetail(); }
 function renderDetail() {
   $$('#tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === state.tab));
-  const box = $('#pf-body'), top = box.scrollTop, open = !!$('details[open]', box);
-  box.innerHTML = ({ screen: tabScreen, speed: tabSpeed, mods: tabMods, setups: tabSetups })[state.tab](open);
-  box.scrollTop = top;
+  slide($('#tabs'));
+  const box = $('#pf-body'); morph(box, ({ screen: tabScreen, speed: tabSpeed, mods: tabMods, setups: tabSetups })[state.tab](!!$('details[open]', box)));
 }
 const tiles = (list) => `<div class="tiles">${list.map(([a, v, n, d, on]) => `<button class="tile ${on ? 'on' : ''}" data-${a}="${v}"><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join('')}</div>`;
 const tabScreen = () => `<p>Pick a style, or click anything below to turn it on or off. </p>
   ${tiles(Object.entries(STYLE).map(([k, [n, d]]) => ['style', k, n, d, styleOn(k)]))}
-  ${[['PvP', 'For fighting'], ['HUD', 'Handy info'], ['World', 'About the world'], ['Utility', 'Extras']].map(([c, n]) => `<h2>${n}</h2><div class="mods">${state.modules.filter((m) => m.category === c).map((m) => `<button class="tile mod ${m.enabled ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${m.enabled}"><div class="pv"><span>${LOOK[m.id] || ''}</span></div><div class="ft"><span><b>${esc(m.name)}</b>${esc(m.desc)}</span><i class="tg ${m.enabled ? 'on' : ''}"></i></div></button>`).join('')}</div>`).join('')}
+  ${[['PvP', 'For fighting'], ['HUD', 'Handy info'], ['World', 'About the world'], ['Utility', 'Extras']].map(([c, n]) => `<h2>${n}</h2><div class="mods">${state.modules.filter((m) => m.category === c).map((m) => `<button class="tile mod ${m.enabled ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${m.enabled}"><div class="pv">${LOOK[m.id] || ''}</div><div class="ft"><span><b>${esc(m.name)}</b>${esc(m.desc)}</span><i class="tg ${m.enabled ? 'on' : ''}"></i></div></button>`).join('')}</div>`).join('')}
   <p>To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>`;
 function tabSpeed(open) {
   const s = state.settings, l = s.lastLaunch, sum = l ? l.mods + l.files + l.load : 1;
@@ -295,21 +337,21 @@ const mr = { type: 'mod', sort: 'downloads', q: '', cat: '', hits: [], total: 0,
 const HINT = { mod: ['Search mods', 'Mods add new things to your game. Every one here works with 1.21.11.'], modpack: ['Search modpacks', 'A modpack is a whole set of mods in one click. It gets its own setup, so yours is safe.'], resourcepack: ['Search texture packs', 'Texture packs change how blocks and items look. Turn them on in game, in Options.'], shader: ['Search shaders', 'Shaders add realistic light and water. They need a good graphics card.'] };
 function hint() { const h = HINT[mr.type]; $('#mr-q').placeholder = h[0]; $('#mr-hint').textContent = h[1]; }
 function renderDiscover() { hint(); if (!mr.loaded) { loadCats(); search(true); } else renderHits(); }
-const press = (box, b) => $$('button', box).forEach((x) => x.setAttribute('aria-pressed', x === b));
+const press = (box, b) => { $$('button', box).forEach((x) => x.setAttribute('aria-pressed', x === b)); slide(box); };
 $('#mr-types').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; press($('#mr-types'), b); mr.type = b.dataset.v; mr.cat = ''; hint(); loadCats(); search(true); });
 on('mr-sort', 'change', (e) => { mr.sort = e.target.value; search(true); });
 on('mr-cat', 'change', (e) => { mr.cat = e.target.value; search(true); });
 let mrTimer; on('mr-q', 'input', (e) => { clearTimeout(mrTimer); mrTimer = setTimeout(() => { mr.q = e.target.value.trim(); mr.sort = mr.q ? 'relevance' : 'downloads'; $('#mr-sort').value = mr.sort; search(true); }, 300); });
 async function loadCats() { const t = mr.type; let c = []; try { c = await api.modrinth.categories(t); } catch { /* offline */ } if (t === mr.type) $('#mr-cat').innerHTML = '<option value="">Everything</option>' + c.map((x) => `<option value="${esc(x)}">${esc(x[0].toUpperCase() + x.slice(1).replace(/-/g, ' '))}</option>`).join(''); }
-async function search(fresh) {
+async function search(fresh0) {
   const id = ++mr.id;
-  if (fresh) { mr.hits = []; mr.loaded = false; mr.error = null; mr.sel = mr.data = null; renderHits(); }
+  if (fresh0) { mr.hits = []; mr.loaded = false; mr.error = null; mr.sel = mr.data = null; renderHits(); }
   try {
     const r = await api.modrinth.search({ type: mr.type, query: mr.q, sort: mr.sort, category: mr.cat, offset: mr.hits.length, limit: 30 });
     if (id !== mr.id) return;
     mr.total = r.total; mr.hits = mr.hits.concat(r.hits);
   } catch (e) { if (id !== mr.id) return; mr.error = e.message; }
-  mr.loaded = !mr.error; await loadInstalled(); renderHits();
+  mr.loaded = !mr.error; await loadInstalled(); renderHits(); if (fresh0) fresh($('#mr-list'));
 }
 const pic = (src) => (src ? `<img alt="" loading="lazy" src="${esc(src)}" />` : '<span class="ph"></span>');
 const canRemove = (h) => state.installed[h.id] && mr.type !== 'modpack';
@@ -318,10 +360,9 @@ function hitBtn(h) {
   return h.managed ? '<span class="t2">Built in</span>' : canRemove(h) ? '<button class="btn" data-rm>Remove</button>' : `<button class="btn main" data-add>${mr.type === 'modpack' ? 'Install' : 'Add'}</button>`;
 }
 function renderHits() {
-  const box = $('#mr-list'), top = box.scrollTop;
+  const box = $('#mr-list');
   if (mr.error) { box.innerHTML = `<div class="empty full">Couldn't reach Modrinth, the site mods come from. Check your internet and try again.<div class="acts"><button class="btn main" data-again>Try again</button></div></div>`; return; }
-  box.innerHTML = !mr.loaded && !mr.hits.length ? '<div class="empty full">Loading...</div>' : mr.hits.map((h) => `<div class="card ${canRemove(h) || h.managed ? 'added' : ''}" role="button" tabindex="0" data-id="${esc(h.id)}">${pic(h.icon)}<div class="tx"><b>${esc(h.title)}</b><p>${esc(h.description)}</p></div>${hitBtn(h)}</div>`).join('') + (mr.hits.length < mr.total ? '<button class="btn full" data-more>Show more</button>' : '') || '<div class="empty full">Nothing found. Try another word.</div>';
-  box.scrollTop = top;
+  morph(box, !mr.loaded && !mr.hits.length ? Array.from({ length: 9 }, (_, i) => `<div class="card skel"><span style="width:60px;height:60px"></span><div class="tx"><span style="width:${50 + (i * 17) % 35}%;height:18px;margin-bottom:9px"></span><span style="height:12px;margin-bottom:6px"></span><span style="width:72%;height:12px"></span></div></div>`).join('') : mr.hits.map((h) => `<div class="card ${canRemove(h) || h.managed ? 'added' : ''}" role="button" tabindex="0" data-id="${esc(h.id)}">${pic(h.icon)}<div class="tx"><b>${esc(h.title)}</b><p>${esc(h.description)}</p></div>${hitBtn(h)}</div>`).join('') + (mr.hits.length < mr.total ? '<button class="btn full" data-more>Show more</button>' : '') || '<div class="empty full">Nothing found. Try another word.</div>');
 }
 $('#mr-list').addEventListener('click', (e) => {
   const b = e.target.closest('button'), c = e.target.closest('.card');
@@ -338,7 +379,7 @@ async function openHit(id) {
   try { const d = await api.modrinth.project(id); if (mr.sel === id) { mr.data = d; renderHit(); } } catch (e) { if (mr.sel === id) $('#mr-detail').innerHTML = `<div class="empty">Couldn't load this one. ${esc(e.message)}</div>`; }
 }
 function renderHit() {
-  const box = $('#mr-detail'), h = mr.hits.find((x) => x.id === mr.sel), p = mr.data; if (!h) return;
+  const box = { set innerHTML(v) { morph($('#mr-detail'), v); } }, h = mr.hits.find((x) => x.id === mr.sel), p = mr.data; if (!h) return;
   box.innerHTML = `<div class="top">${pic(h.icon)}<div><h2 class="huge" style="margin:0">${esc(h.title)}</h2><span class="t2">by ${esc(h.author)}, ${num(h.downloads)} downloads</span></div></div><p style="font-size:18px;color:var(--ink)">${esc(h.description)}</p>
     <div class="acts" style="padding:4px 0 0">${hitBtn(h).replace('class="btn', 'class="btn xl')}<button class="btn xl" data-web>See it on Modrinth</button></div>
     ${mr.type === 'shader' ? '<p style="margin-top:12px">The first shader also adds Iris, the mod that runs them.</p>' : ''}
@@ -417,7 +458,7 @@ async function showShot() {
 function paintShot() {
   const cv = $('#gl-big'), i = gl.img; if (!i) return;
   cv.width = i.naturalWidth; cv.height = i.naturalHeight;
-  const g = cv.getContext('2d'); g.drawImage(i, 0, 0);
+  const g = cv.getContext('2d'); g.drawImage(i, 0, 0); cv.animate([{ opacity: 0.25, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
   $('#gl-text').textContent = gl.art ? 'Back to the photo' : 'Turn into text art'; $('#gl-save').hidden = !gl.art;
   if (!gl.art) return;
   // each cell becomes one character, tinted with the picture's own colour
@@ -478,7 +519,7 @@ async function renderSkinPanel() {
   $('#sk-out').addEventListener('click', logout);
   
   const status = $('#sk-status');
-  const setVar = (v) => { ward.slim = v === 'slim'; $$('#sk-variant button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));  };
+  const setVar = (v) => { ward.slim = v === 'slim'; $$('#sk-variant button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); slide($('#sk-variant')); };
   try {
     const c = await api.skins.current();
     setVar(c.variant === 'slim' ? 'slim' : 'classic');
@@ -561,7 +602,7 @@ function renderSettings() {
   showSec(state.sec || 'game');
   $('#width').value = s.width; $('#height').value = s.height; $('#server-addr').value = s.server || ''; $('#gameDir').textContent = s.gameDir;
   for (const k of ['fullscreen', 'closeOnLaunch', 'joinOnLaunch', 'autoJvm']) $('#' + k).classList.toggle('on', !!s[k]);
-  $('#animatedBackground').classList.toggle('on', s.animatedBackground !== false);
+  $('#animatedBackground').classList.toggle('on', s.animatedBackground !== false); $('#boost').classList.toggle('on', s.boost !== false);
   ram.max = Math.max(4096, Math.floor((((state.system && state.system.totalMb) || 16384) * 0.75) / 512) * 512);
   ram.value = s.autoJvm ? rec.ramMb : s.ramMb; ram.disabled = !!s.autoJvm; range(ram);
   $('#ram-out').textContent = gb(+ram.value) + (s.autoJvm ? ', picked for your PC' : '');
@@ -570,7 +611,7 @@ function renderSettings() {
   $('#about-ver').firstChild.textContent = `Flower ${state.info.version}`;
   api.updater.state().then((u) => { if (u && u.status) $('#update-status').textContent = UPD[u.status] || ''; }).catch(() => {});
 }
-for (const k of ['fullscreen', 'closeOnLaunch', 'autoJvm', 'animatedBackground', 'joinOnLaunch']) on(k, 'click', async (e) => {
+for (const k of ['fullscreen', 'closeOnLaunch', 'autoJvm', 'animatedBackground', 'joinOnLaunch', 'boost']) on(k, 'click', async (e) => {
   const v = !e.currentTarget.classList.contains('on');
   if (k === 'joinOnLaunch' && v && !state.settings.server) { toast('Type a server address first', '', 'error'); return; }
   await save({ [k]: v }); Art.pause(state.settings.animatedBackground === false); renderSettings();
@@ -606,6 +647,7 @@ on('copy-log', 'click', async () => { try { await navigator.clipboard.writeText(
 })();
 
 /* ------------------------------------------------------------- boot */
+setTimeout(() => document.body.classList.remove('boot'), 3200);
 const wStep = (n) => [1, 2, 3].forEach((k) => { $('.step' + k).hidden = k !== n; });
 $('#w-styles').innerHTML = Object.entries(STYLE).map(([k, [n, d]]) => `<button class="tile" data-style="${k}"><b>${n}</b><span>${d}</span></button>`).join('');
 $('#w-styles').addEventListener('click', async (e) => { const b = e.target.closest('[data-style]'); if (b && await useStyle(b.dataset.style)) wStep(2); });

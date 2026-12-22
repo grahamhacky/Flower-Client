@@ -22,7 +22,7 @@ const DEFAULTS = {
   closeOnLaunch: false,
   performanceMods: {
     sodium: true, lithium: true, 'ferrite-core': true, immediatelyfast: true,
-    badoptimizations: true, entityculling: false, krypton: false,
+    badoptimizations: true, entityculling: true, ixeris: false, krypton: false,
   },
   fpsPreset: 'custom',
   // Flower 2.0
@@ -35,6 +35,8 @@ const DEFAULTS = {
   migrated3: false,
   seen3: false,
   seen31: false,
+  fps32: false,             // the presets were put right for 1.21.11
+  boost: true,              // fast graphics card and processor priority on Windows
   // Flower 3
   profile: 'main',
   profiles: [{ id: 'main', name: 'Main' }], // { id, name, perf, lastPlayed, from }

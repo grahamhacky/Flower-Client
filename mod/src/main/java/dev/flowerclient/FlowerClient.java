@@ -44,10 +44,11 @@ public final class FlowerClient implements ClientModInitializer {
         Zoom.key = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.flowerclient.zoom", 67, cat));       // C
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
-            Identifier.fromNamespaceAndPath(MOD_ID, "hud"), (graphics, delta) -> Modules.renderHud(graphics));
+            Identifier.fromNamespaceAndPath(MOD_ID, "hud"), (graphics, delta) -> { if (dev.flowerclient.dev.Bench.ON) dev.flowerclient.dev.Bench.hud(graphics); else Modules.renderHud(graphics); });
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
             if (!Modules.drawCrosshair(graphics, net.minecraft.client.Minecraft.getInstance())) vanilla.render(graphics, delta);
         });
+        HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS, vanilla -> (graphics, delta) -> { if (!Modules.ownEffects()) vanilla.render(graphics, delta); });
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (level.isClientSide() && player == mc.player) Combat.onAttack(mc, entity);
@@ -72,6 +73,7 @@ public final class FlowerClient implements ClientModInitializer {
         });
 
         dev.flowerclient.dev.AutoTest.init();
+        dev.flowerclient.dev.Bench.init();
         LOG.info("Flower Client loaded for Minecraft 1.21.11");
     }
 }

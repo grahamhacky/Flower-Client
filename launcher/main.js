@@ -150,6 +150,21 @@ handle('modrinth:uninstall', (id) => modrinth.uninstall(inst(), id));
 handle('discord:getAppId', () => mods.getDiscordAppId(inst()));
 handle('discord:setAppId', (id) => mods.setDiscordAppId(inst(), id));
 
+/**
+ * Presets before 3.2 wrote settings that 1.21.11 ignores, so most of them never took effect. Puts those right in every
+ * setup that uses a preset, and turns Entity Culling on where the mods are still the ones Flower picked.
+ */
+function fixSpeed() {
+  const s = store.load(), was = { sodium: true, lithium: true, 'ferrite-core': true, immediatelyfast: true, badoptimizations: true, entityculling: false, krypton: false };
+  const picked = (perf, key) => !perf || presets.PRESETS[key] || Object.entries(was).every(([k, v]) => !!perf[k] === v);
+  const next = (perf, key) => (presets.PRESETS[key] ? { ...presets.PRESETS[key].perf } : picked(perf, key) ? { ...perf, entityculling: true } : perf);
+  for (const p of s.profiles) {
+    const key = p.id === s.profile ? s.fpsPreset : p.preset;
+    if (presets.PRESETS[key]) try { presets.repair(instances.dir(s, p.id), key); } catch (e) { console.error('preset repair', e.message); }
+  }
+  store.save({ fps32: true, performanceMods: next(s.performanceMods, s.fpsPreset), profiles: s.profiles.map((p) => (p.perf ? { ...p, perf: next(p.perf, p.preset) } : p)) });
+}
+
 /* -------------------------------- profiles ------------------------------ */
 const profileList = () => { const s = store.load(); return { list: instances.list(s), selected: s.profile, settings: s }; };
 /** The performance toggles belong to the profile: put the current ones away and bring the next one's out. */
@@ -290,6 +305,7 @@ else {
       const s = store.load();
       if (!s.migrated2) { migrationReport = instances.migrate(s); store.save({ migrated2: true }); }
       if (!store.load().migrated3) { const r = instances.migrate3(store.load()); if (r) migrationReport = { ...(migrationReport || {}), ...r }; store.save({ migrated3: true }); }
+      if (!store.load().fps32) fixSpeed();
     } catch (e) { console.error('[flower] migration', e); migrationReport = { error: friendly(e) }; }
     createWindow();
   });

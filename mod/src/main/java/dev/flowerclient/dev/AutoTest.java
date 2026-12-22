@@ -29,7 +29,7 @@ public final class AutoTest {
 
     public static void init() {
         mode = System.getProperty("flower.autotest", "");
-        if (!mode.isEmpty()) ClientTickEvents.END_CLIENT_TICK.register(mc -> { try { tick(mc); } catch (Throwable e) { check("no exception: " + e, false); e.printStackTrace(); mc.stop(); } });
+        if (mode.equals("title") || mode.equals("world")) ClientTickEvents.END_CLIENT_TICK.register(mc -> { try { tick(mc); } catch (Throwable e) { check("no exception: " + e, false); e.printStackTrace(); mc.stop(); } });
     }
 
     private static void check(String what, boolean ok) { if (!ok) fails++; System.out.println("[flower-autotest] " + (ok ? "PASS " : "FAIL ") + what); }
@@ -39,14 +39,14 @@ public final class AutoTest {
     private static void done(Minecraft mc) { System.out.println("[flower-autotest] DONE " + mode + " fails=" + fails); mc.stop(); }
 
     private static void tick(Minecraft mc) {
-        if (mode.equals("title")) { if (mc.getOverlay() == null) title(mc, ++t); return; }
+        if (mode.equals("title")) { if (t > 226 && mc.level != null && mc.player != null) { if (j < 0) { j = 0; check("Continue opened the world", true); done(mc); } return; } if (mc.getOverlay() == null) title(mc, ++t); return; }
         if (mc.player == null || mc.level == null) return;
         world(mc, ++j);
     }
 
     private static float f(Minecraft mc) { return Math.min(mc.screen.width / 640f, mc.screen.height / 360f); }
-    private static int L(Minecraft mc) { return (Math.round(mc.screen.width / f(mc)) - 616) / 2 + 126; }
-    private static int T(Minecraft mc) { return Math.max(18, (Math.round(mc.screen.height / f(mc)) - 326) / 2); }
+    private static int L(Minecraft mc) { return (Math.round(mc.screen.width / f(mc)) - 616) / 2 + 12; }
+    private static int T(Minecraft mc) { return Math.max(9, (Math.round(mc.screen.height / f(mc)) - 342) / 2) + 48; }
     /** A real click at a place on the menu's canvas. */
     private static void click(Minecraft mc, int x, int y) {
         var e = new net.minecraft.client.input.MouseButtonEvent(x * f(mc), y * f(mc), new net.minecraft.client.input.MouseButtonInfo(0, 0));
@@ -54,26 +54,53 @@ public final class AutoTest {
     }
 
     private static void title(Minecraft mc, int n) {
-        switch (n) {
-            case 40 -> check("title screen is Flower's", mc.screen instanceof FlowerTitleScreen);
-            case 60 -> shot(mc, "01-title");
-            case 64 -> key(mc, 344);
+        if (n <= 82) switch (n) {
+            case 40 -> {
+                check("title screen is Flower's", mc.screen instanceof FlowerTitleScreen);
+                Module a = Modules.get("fps"), b = Modules.get("ping"); // ci/run-client.sh starts this run with settings saved by 3.1
+                check("untouched 3.1 settings get the new look", a.color == dev.flowerclient.ui.A.CANDLE && a.back == Module.BACK && !a.placed);
+                check("changed 3.1 settings are kept", b.color == 0xFF8FE09A && b.back == 40 && b.placed && b.ax == .5f && b.oy == -60 && !Modules.get("cps").enabled);
+                b.resetLook(); b.placed = false; Modules.get("cps").setEnabled(true); Modules.save();
+            }
+            case 46 -> shot(mc, "01a-title-landing");
+            case 76 -> { shot(mc, "01-title"); check("Continue offers the last world: " + ((FlowerTitleScreen) mc.screen).lastForTest(), ((FlowerTitleScreen) mc.screen).lastForTest().startsWith("World:")); }
+            case 77 -> ((FlowerTitleScreen) mc.screen).nothingPlayedForTest();
+            case 80 -> shot(mc, "01b-title-new-player");
+            case 82 -> key(mc, 344);
+            default -> {}
+        }
+        else switch (n - 18) { // the title screen got longer, the rest keeps its numbers
             case 80 -> { check("right shift opens the menu", mc.screen instanceof FlowerMenuScreen); shot(mc, "02-menu"); }
             case 84 -> { Module m = Modules.get("combo"); boolean was = m.enabled; mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent('c', 0)); for (char c : "ombo".toCharArray()) mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); key(mc, 257); check("search + Enter toggles the combo counter", m.enabled != was); key(mc, 257); }
             case 90 -> { key(mc, 256); String[] was = {""}; for (Module m : Modules.ALL) if (m.enabled) was[0] += m.id + ","; Modules.style("Survival"); check("Survival style", Modules.isStyle("Survival") && Modules.get("biome").enabled && !Modules.get("combo").enabled); for (Module m : Modules.ALL) m.setEnabled(was[0].contains(m.id + ",")); Modules.save(); check("first-time hint is off after opening the menu", Modules.menuSeen()); ((FlowerMenuScreen) mc.screen).openForTest("combo", false); }
-            case 93 -> { Module m = Modules.get("combo"); float s = m.scale; int c = m.color; click(mc, L(mc) + 468 - 136 + 70, T(mc) + 28 + 7 + 25 + 12); check("clicking the slider changes the size: " + m.scale, m.scale != s); click(mc, L(mc) + 468 - 20 * 3 + 12, T(mc) + 28 + 7 + 12); check("clicking a swatch changes the color", m.color != c); }
-            case 96 -> shot(mc, "03-menu-settings");
-            case 98 -> ((FlowerMenuScreen) mc.screen).tabForTest(3);
-            case 99 -> { shot(mc, "03b-setups"); }
-            case 100 -> { key(mc, 256); mc.screen.onClose(); check("Esc closes settings first", true); mc.setScreen(new CosmeticsScreen(new FlowerTitleScreen())); }
-            case 116 -> shot(mc, "04-wardrobe-title");
-            case 118 -> { FlowerMenuScreen m = new FlowerMenuScreen(new FlowerTitleScreen()); mc.setScreen(m); m.tabForTest(4); }
-            case 120 -> shot(mc, "04b-keys");
-            case 124 -> { Modules.get("combo").resetLook(); Modules.save(); done(mc); }
+            case 93 -> { Module m = Modules.get("combo"); float s = m.scale; int c = m.color; click(mc, L(mc) + 580 - 170 + 90, T(mc) + 26 + 7 + 25 + 12); check("clicking the slider changes the size: " + m.scale, m.scale != s); click(mc, L(mc) + 580 - 20 * 3 + 12, T(mc) + 26 + 7 + 12); check("clicking a swatch changes the color", m.color != c); }
+            case 97 -> shot(mc, "03-menu-settings");
+            case 98 -> ((FlowerMenuScreen) mc.screen).open(3);
+            case 110 -> shot(mc, "03b-setups");
+            case 111 -> { key(mc, 256); mc.screen.onClose(); check("Esc closes settings first", true); mc.setScreen(new CosmeticsScreen(new FlowerTitleScreen())); }
+            case 122 -> shot(mc, "04-wardrobe-title");
+            case 124 -> { FlowerMenuScreen m = new FlowerMenuScreen(new FlowerTitleScreen()); mc.setScreen(m); m.open(4); }
+            case 138 -> shot(mc, "04b-keys");
+            case 139 -> mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(new FlowerTitleScreen(), mc.options));
+            case 147 -> { shot(mc, "04c-options"); mc.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(mc.screen, mc, mc.options)); }
+            case 156 -> { shot(mc, "04d-video"); FlowerMenuScreen.featuresForTest(); mc.setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new FlowerTitleScreen())); }
+            case 166 -> { shot(mc, "04e-servers"); mc.setScreen(new FlowerMenuScreen(new FlowerTitleScreen())); }
+            case 168 -> { shot(mc, "04f-menu-opening"); mc.screen.mouseScrolled(0, 0, 0, -1); mc.screen.mouseScrolled(0, 0, 0, -1); }
+            case 184 -> shot(mc, "04g-menu-scrolled");
+            case 185 -> mc.setScreen(new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.empty()) {
+                @Override public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float d) { super.render(g, mx, my, d); g.setTooltipForNextFrame(font, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING), 120, 120); }
+            });
+            case 189 -> { shot(mc, "04h-tooltip"); mc.setScreen(new HudEditorScreen(new FlowerTitleScreen())); }
+            case 196 -> shot(mc, "04i-editor-title");
+            case 199 -> { joined("{\"t\":" + System.currentTimeMillis() + ",\"place\":\"play.example.net\",\"kind\":\"server\"}\n"); mc.setScreen(new FlowerTitleScreen()); }
+            case 203 -> { String l = ((FlowerTitleScreen) mc.screen).lastForTest(); check("Continue offers a server joined since: " + l, l.equals("Server:play.example.net")); joined(""); mc.setScreen(new FlowerTitleScreen()); }
+            case 214 -> { Modules.get("combo").resetLook(); Modules.save(); key(mc, 257); }
+            case 1200 -> { check("Continue opened the world", false); done(mc); }
             default -> {}
         }
     }
 
+    private static void joined(String line) { try { java.nio.file.Files.writeString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("flowerclient/places.jsonl"), line); } catch (java.io.IOException e) { check("wrote places", false); } }
     private static Entity zombie(Minecraft mc) { for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == net.minecraft.world.entity.EntityType.ZOMBIE && ((LivingEntity) e).isAlive()) return e; return null; }
     private static float fov0;
     private static int hits;
@@ -101,9 +128,9 @@ public final class AutoTest {
             case 300 -> { check("zoom factor " + Zoom.factor() + " from " + fov0, Zoom.factor() < 0.3f && fov0 > 0.9f); check("zoom hook ran in the renderer", FlowerClient.zoomHook); shot(mc, "08-zoom"); Zoom.key.setDown(false); }
             case 320 -> { Module m = Modules.get("fps"); m.key = 298; boolean was = m.enabled; Modules.pressed(mc, 298); check("toggle key flips the module", m.enabled != was); Modules.pressed(mc, 298); m.key = 0; mc.setScreen(new FlowerMenuScreen(null)); }
             case 340 -> shot(mc, "09-menu-ingame");
-            case 341 -> ((FlowerMenuScreen) mc.screen).openForTest("target", true);
-            case 343 -> shot(mc, "09b-settings-ingame");
-            case 344 -> mc.setScreen(new HudEditorScreen(null));
+            case 342 -> ((FlowerMenuScreen) mc.screen).openForTest("target", true);
+            case 350 -> shot(mc, "09b-settings-ingame");
+            case 351 -> mc.setScreen(new HudEditorScreen(null));
             case 360 -> shot(mc, "10-editor");
             case 364 -> {
                 Module m = Modules.get("armor"); String a = Modules.active;
