@@ -56,6 +56,8 @@ public final class Art {
             A.img(g, FLAKE, x - r, y - r, r / 16, 32, 32, A.a(0xFFFFFFFF, .35f + z * .6f));
         }
     }
+    /** A soft round cloud: chimney smoke, breath in the cold. */
+    public static void cloud(GuiGraphics g, float x, float y, float r, float alpha) { A.img(g, PUFF, x - r, y - r, r / 32, 64, 64, A.a(0xFFFFFFFF, alpha)); }
     public static void flake(GuiGraphics g, float x, float y, float r, float alpha) { A.img(g, FLAKE, x - r, y - r, r / 16, 32, 32, A.a(0xFFFFFFFF, alpha)); }
 
     public static final float LOGO_RATIO = 0.2831f;

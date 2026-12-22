@@ -91,7 +91,7 @@ public final class A {
         g.pose().popMatrix();
     }
 
-    private static final java.util.List<String> ICON = java.util.List.of("target", "reach", "combo", "pops", "hitcolor", "crosshair", "cps", "keystrokes", "counter", "armor", "fps", "ping", "coords", "direction", "speed", "effects", "biome", "server", "day", "clock", "memory", "togglesprint", "discord", "zoom", "features", "move", "wardrobe", "setups", "edit", "close", "back", "heart", "key", "reset", "check");
+    private static final java.util.List<String> ICON = java.util.List.of("target", "reach", "combo", "pops", "hitcolor", "crosshair", "cps", "keystrokes", "counter", "armor", "fps", "ping", "coords", "direction", "speed", "effects", "biome", "server", "day", "clock", "memory", "togglesprint", "discord", "zoom", "features", "move", "wardrobe", "setups", "edit", "close", "back", "heart", "key", "reset", "check", "play", "world", "people", "options", "quit");
     /** A line icon in a square of this size. Every module has one named after its id. */
     public static void icon(GuiGraphics g, String name, float x, float y, float size, int c) {
         int i = ICON.indexOf(name), rows = (ICON.size() + 7) / 8;

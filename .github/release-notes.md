@@ -14,6 +14,11 @@
 - A candy cane progress bar and ticked-off steps while the game starts, with heavier snow.
 - Icons in the top bar, signal bars on servers and a countdown to Christmas.
 
+### A new title screen
+- You stand in the village in your own skin. You watch the mouse, wave hello, and hop when clicked.
+- **Continue** goes straight back to the last world or server you played.
+- Singleplayer, Multiplayer, the Flower menu and the Wardrobe are one tile each, on a glass dock along the bottom.
+
 ### A new look in game
 - Everything on your screen is redrawn as small panes of glass, each with its own icon. The old pink boxes and code-style font are gone. If you changed a color or moved something yourself, it stays how you set it.
 - **Target HUD** shows your opponent's face, a smooth health bar, their armor and their totems.

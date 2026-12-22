@@ -39,7 +39,7 @@ public final class AutoTest {
     private static void done(Minecraft mc) { System.out.println("[flower-autotest] DONE " + mode + " fails=" + fails); mc.stop(); }
 
     private static void tick(Minecraft mc) {
-        if (mode.equals("title")) { if (mc.getOverlay() == null) title(mc, ++t); return; }
+        if (mode.equals("title")) { if (t > 224 && mc.level != null && mc.player != null) { check("Continue opened the world", true); done(mc); return; } if (mc.getOverlay() == null) title(mc, ++t); return; }
         if (mc.player == null || mc.level == null) return;
         world(mc, ++j);
     }
@@ -54,6 +54,7 @@ public final class AutoTest {
     }
 
     private static void title(Minecraft mc, int n) {
+        if (n > 82) n -= 18; // the title screen got longer, the rest keeps its numbers
         switch (n) {
             case 40 -> {
                 check("title screen is Flower's", mc.screen instanceof FlowerTitleScreen);
@@ -62,8 +63,11 @@ public final class AutoTest {
                 check("changed 3.1 settings are kept", b.color == 0xFF8FE09A && b.back == 40 && b.placed && b.ax == .5f && b.oy == -60 && !Modules.get("cps").enabled);
                 b.resetLook(); b.placed = false; Modules.get("cps").setEnabled(true); Modules.save();
             }
-            case 60 -> shot(mc, "01-title");
-            case 64 -> key(mc, 344);
+            case 46 -> shot(mc, "01a-title-landing");
+            case 76 -> { shot(mc, "01-title"); check("Continue offers the last world: " + ((FlowerTitleScreen) mc.screen).lastForTest(), ((FlowerTitleScreen) mc.screen).lastForTest().startsWith("World:")); }
+            case 77 -> ((FlowerTitleScreen) mc.screen).nothingPlayedForTest();
+            case 80 -> shot(mc, "01b-title-new-player");
+            case 82 -> key(mc, 344);
             case 80 -> { check("right shift opens the menu", mc.screen instanceof FlowerMenuScreen); shot(mc, "02-menu"); }
             case 84 -> { Module m = Modules.get("combo"); boolean was = m.enabled; mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent('c', 0)); for (char c : "ombo".toCharArray()) mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); key(mc, 257); check("search + Enter toggles the combo counter", m.enabled != was); key(mc, 257); }
             case 90 -> { key(mc, 256); String[] was = {""}; for (Module m : Modules.ALL) if (m.enabled) was[0] += m.id + ","; Modules.style("Survival"); check("Survival style", Modules.isStyle("Survival") && Modules.get("biome").enabled && !Modules.get("combo").enabled); for (Module m : Modules.ALL) m.setEnabled(was[0].contains(m.id + ",")); Modules.save(); check("first-time hint is off after opening the menu", Modules.menuSeen()); ((FlowerMenuScreen) mc.screen).openForTest("combo", false); }
@@ -86,7 +90,9 @@ public final class AutoTest {
             });
             case 189 -> { shot(mc, "04h-tooltip"); mc.setScreen(new HudEditorScreen(new FlowerTitleScreen())); }
             case 196 -> shot(mc, "04i-editor-title");
-            case 200 -> { Modules.get("combo").resetLook(); Modules.save(); done(mc); }
+            case 199 -> mc.setScreen(new FlowerTitleScreen());
+            case 205 -> { Modules.get("combo").resetLook(); Modules.save(); key(mc, 257); }
+            case 1200 -> { check("Continue opened the world", false); done(mc); }
             default -> {}
         }
     }
