@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * turn it on or off, or press Edit to change its color and size. Three styles set everything in one click.
  */
 public class FlowerMenuScreen extends FlowerScreen {
-    private static final String[] STYLES = {"PvP", "Survival", "Clean"}, ABOUT = {"Combos, reach, totems", "Coordinates and biome", "Just FPS and zoom"}, STYLE_ICONS = {"target", "biome", "check"};
+    private static final String[] STYLES = {"PvP", "Survival", "Clean"}, ABOUT = {"Combos, reach, totems", "Coordinates and biome", "Just FPS and zoom"}, STYLE_ICONS = {"target", "biome", "fps"};
     private static final String[] GROUPS = {"Everything", "Fighting", "Handy info", "World", "Extras"};
     private static final int CW = 592, COLS = 4, ROWS = 3, TW = 142, TH = 66, GAP = 8;
     private static int tab, group;
@@ -188,7 +188,7 @@ public class FlowerMenuScreen extends FlowerScreen {
         int vx = L + 6, vw = mid - 6, vy = top + 6, vb = top + 146;
         g.fillGradient(vx, vy, vw, vb - 34, 0xFF6FA6EE, 0xFFBCD6F6);
         for (int i = 0; i < 4; i++) { float cx = (now / 90f + i * 83) % (vw - vx + 60) - 60; int ca = Math.max(vx, vx + Math.round(cx)), cb = Math.min(vw, vx + Math.round(cx) + 44 - i * 6); if (cb > ca) g.fill(ca, vy + 12 + i * 17 % 40, cb, vy + 18 + i * 17 % 40, 0x70FFFFFF); }
-        for (int i = 0; vx + i * 17 < vw; i++) { int bx = vx + i * 17, be = Math.min(vw, bx + 17), up = new int[]{0, 0, 6, 6, 0, 0, 0, 6, 0, 0, 12, 12, 6, 0}[i % 14]; g.fill(bx, vb - 34 - up, be, vb, i % 2 == 0 ? 0xFF7A5638 : 0xFF82603F); g.fill(bx, vb - 34 - up, be, vb - 28 - up, 0xFFF2F7FF); g.fill(bx, vb - 28 - up, be, vb - 26 - up, 0xFFC4D5EF); }
+        for (int i = 0; vx + i * 17 < vw; i++) { int bx = vx + i * 17, be = Math.min(vw, bx + 17), up = new int[]{0, 0, 6, 6, 0, 0, 0, 6, 0, 0, 12, 12, 6, 0}[i % 14]; g.fill(bx, vb - 34 - up, be, vb, i % 2 == 0 ? 0xFF7A5638 : 0xFF82603F); g.fill(bx, vb - 34 - up, be, vb - 28 - up, 0xFFF2F7FF); g.fill(bx, vb - 28 - up, be, vb - 26 - up, 0xFFC4D5EF); g.fill(bx, vb - 17 - up, be, vb - 16 - up, 0x30000000); g.fill(be - 1, vb - 26 - up, be, vb, 0x26000000); for (int j = 0; j < 5; j++) { int px = bx + (i * 7 + j * 11) % 14, py = vb - 24 - up + (i * 5 + j * 9) % (20 + up); if (px + 3 <= be) g.fill(px, py, px + 3, py + 2, j % 2 == 0 ? 0x22FFFFFF : 0x28000000); } }
         A.edge(g, vx - 1, vy - 1, vw + 1, vb + 1, 0x90FFFFFF);
         preview(g, m, (L + mid) / 2, top + 70, 112, 216, now);
         int ty = top + 154;

@@ -14,10 +14,19 @@
 - A candy cane progress bar and ticked-off steps while the game starts, with heavier snow.
 - Icons in the top bar, signal bars on servers and a countdown to Christmas.
 
+### A new look in game
+- Everything on your screen is redrawn as small panes of glass, each with its own icon. The old pink boxes and code-style font are gone. If you changed a color or moved something yourself, it stays how you set it.
+- **Target HUD** shows your opponent's face, a smooth health bar, their armor and their totems.
+- **Combo counter** has a line showing how long you have to land the next hit.
+- **Armor** shows a percentage for each piece, and turns orange, then flashes red, as it wears out.
+- **Potion effects** show their icons and take the place of Minecraft's own.
+- Minecraft's hotbar, XP bar, boss bars, pop-ups and item tooltips match too, with a little snow on them. Your own texture packs still win over these.
+- The Flower menu has one bar along the top like the launcher, room for more tiles, and icons everywhere. Settings show your change against daylight, so you know it's readable.
+
 ### Smoother in game
 - The same living village is behind the title screen and Minecraft's own menus, such as Options and Multiplayer.
 - Minecraft's buttons, sliders and text boxes are glass too.
-- The Flower menu slides in, and its tabs, switches, sliders and scrolling all glide.
-- On your screen: health drains smoothly with a trail showing the last hit, the combo counter punches on each hit, and keys fade when you let go.
+- The Flower menu's tabs, switches, sliders and scrolling all glide.
+- Health drains smoothly with a trail showing the last hit, the combo counter punches on each hit, and keys fade when you let go.
 
 Prefer it still? Turn off **Snow, lights and other motion** in the launcher's Settings. That switch covers the launcher only.

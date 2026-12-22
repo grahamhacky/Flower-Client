@@ -214,11 +214,11 @@ public final class Modules {
         Cps() { super("cps", "CPS", "Clicks per second, left and right.", Group.PVP, true); }
         void click(int button) { (button == 0 ? left : right).add(System.currentTimeMillis()); }
         private String s() {
-            if (sample) return "9 | 2";
+            if (sample) return "9  |  2";
             long now = System.currentTimeMillis();
             while (!left.isEmpty() && now - left.peekFirst() > 1000) left.pollFirst();
             while (!right.isEmpty() && now - right.peekFirst() > 1000) right.pollFirst();
-            return left.size() + " | " + right.size();
+            return left.size() + "  |  " + right.size();
         }
         @Override public boolean isHud() { return true; }
         @Override public int width(Minecraft mc) { return lineW(mc, s(), "CPS"); }
@@ -290,7 +290,7 @@ public final class Modules {
             if (hand.isDamageableItem()) l.add(hand);
             return l;
         }
-        @Override public int width(Minecraft mc) { return 58; }
+        @Override public int width(Minecraft mc) { return 64; }
         @Override public int height(Minecraft mc) { return 4 + 19 * Math.max(1, items(mc).size()); }
         @Override public boolean visible(Minecraft mc, long now) { return !items(mc).isEmpty(); }
         @Override public void render(GuiGraphics g, Minecraft mc, long now) {
@@ -302,7 +302,7 @@ public final class Modules {
                 boolean low = f < .15f;
                 int c = low ? A.mix(A.BERRY, A.WHITE, .4f + .4f * (float) Math.sin(now / 140.0)) : f < .4f ? 0xFFFF9A5C : color;
                 text(g, mc, Math.round(f * 100) + "%", 24, y + 2, low ? c : A.WHITE);
-                A.meter(g, 24, y + 12, 29, 3, sample ? f : A.to("armor-" + i, f, 10), c, 0x40FFFFFF);
+                A.meter(g, 24, y + 12, 34, 3, sample ? f : A.to("armor-" + i, f, 10), c, 0x40FFFFFF);
                 y += 19; i++;
             }
         }
