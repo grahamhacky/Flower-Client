@@ -2,6 +2,14 @@
 
 **Download:** run `Flower-Client-Setup-3.2.0.exe` below. Windows SmartScreen warns because the installer isn't signed: choose More info, then Run anyway. If you already have Flower, it updates itself.
 
+### More FPS
+- **The speed presets work properly on 1.21.11 now.** If you'd never changed Minecraft's own graphics settings, the game threw the whole preset away and kept playing at 16 chunks with fancy graphics. If you had, some settings still didn't apply. If you already use a preset, Flower fixes it the first time you open this version. Anything you changed by hand in the game stays.
+- **Most FPS** also turns down rain and snow range, chunk fade-in, texture filtering and the dark screen edges.
+- Flower's own display takes less than half the work per frame it did before.
+- **Put the game first** (Settings): on Windows, uses the fast graphics card on laptops that have two, and gives Minecraft priority over apps in the background. It's on by default. If you've already picked a graphics card for it in Windows, that choice stays.
+- Entity Culling is on by default, so mobs behind walls aren't drawn.
+- Java's memory settings are tuned for playing instead of running a server.
+
 ### The village
 - Rebuilt with far more in it: paths, fences, candy canes, lamp posts, a sled, a wood pile, deer and a blocky moon.
 - Windows, tree lights and the star each glow and flicker on their own, and light up one after another when Flower opens.
