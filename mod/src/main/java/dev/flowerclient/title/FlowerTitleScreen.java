@@ -185,7 +185,7 @@ public class FlowerTitleScreen extends FlowerScreen {
 
         // you, on the snow along the top of the dock
         if (hero == null) hero = new Hero(minecraft);
-        float cx = W * .565f, foot = D - 3.5f, tall = Math.min(124, H * .345f);
+        float cx = W * .572f, foot = D - 3.5f, tall = Math.min(116, H * .322f);
         if (hero.draw(g, cx, foot, tall, f, mx, my, now, since)) puff(cx - 16, foot, 32, 34);
         boolean me = over(mx, my, Math.round(cx - tall * .24f), Math.round(foot - tall), Math.round(tall * .48f), Math.round(tall - 4));
         hit(Math.round(cx - tall * .24f), Math.round(foot - tall), Math.round(tall * .48f), Math.round(tall - 6), () -> { hero.hop(System.currentTimeMillis()); puff(cx - 14, foot, 28, 12); });
@@ -204,7 +204,7 @@ public class FlowerTitleScreen extends FlowerScreen {
     private void card(GuiGraphics g, int[] b, float on, long now) {
         int x = b[0], y = b[1], w = b[2], h = b[3];
         A.shade(g, x, y + 3, x + w, y + h + 3, 10, A.a(0x90E0283F, .35f + on * .5f));
-        A.px(g, x, y, x + w, y + h, A.mix(A.GO, 0xFFF0465A, on)); A.px(g, x + 1, y + 1, x + w - 1, y + h / 2, 0x18FFFFFF); A.edge(g, x, y, x + w, y + h, A.mix(0x90FFFFFF, 0xFFFFFFFF, on));
+        A.px(g, x, y, x + w, y + h, A.mix(A.GO, 0xFFF0465A, on)); g.fillGradient(x + 3, y + 1, x + w - 3, y + h - 8, 0x2CFFFFFF, 0x00FFFFFF); A.edge(g, x, y, x + w, y + h, A.mix(0x90FFFFFF, 0xFFFFFFFF, on));
         int s = 46, px = x + 8, py = y + 8;
         A.px(g, px - 1, py - 1, px + s + 1, py + s + 1, 0x60300008);
         if (picture != null) g.blit(RenderPipelines.GUI_TEXTURED, picture.textureLocation(), px + 1, py + 1, 0f, 0f, s - 2, s - 2, 64, 64, 64, 64, 0xFFFFFFFF);

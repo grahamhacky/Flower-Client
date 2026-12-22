@@ -39,7 +39,7 @@ public final class AutoTest {
     private static void done(Minecraft mc) { System.out.println("[flower-autotest] DONE " + mode + " fails=" + fails); mc.stop(); }
 
     private static void tick(Minecraft mc) {
-        if (mode.equals("title")) { if (t > 224 && mc.level != null && mc.player != null) { check("Continue opened the world", true); done(mc); return; } if (mc.getOverlay() == null) title(mc, ++t); return; }
+        if (mode.equals("title")) { if (t > 226 && mc.level != null && mc.player != null) { if (j < 0) { j = 0; check("Continue opened the world", true); done(mc); } return; } if (mc.getOverlay() == null) title(mc, ++t); return; }
         if (mc.player == null || mc.level == null) return;
         world(mc, ++j);
     }
@@ -92,13 +92,15 @@ public final class AutoTest {
             });
             case 189 -> { shot(mc, "04h-tooltip"); mc.setScreen(new HudEditorScreen(new FlowerTitleScreen())); }
             case 196 -> shot(mc, "04i-editor-title");
-            case 199 -> mc.setScreen(new FlowerTitleScreen());
-            case 205 -> { Modules.get("combo").resetLook(); Modules.save(); key(mc, 257); }
+            case 199 -> { joined("{\"t\":" + System.currentTimeMillis() + ",\"place\":\"play.example.net\",\"kind\":\"server\"}\n"); mc.setScreen(new FlowerTitleScreen()); }
+            case 203 -> { String l = ((FlowerTitleScreen) mc.screen).lastForTest(); check("Continue offers a server joined since: " + l, l.equals("Server:play.example.net")); joined(""); mc.setScreen(new FlowerTitleScreen()); }
+            case 214 -> { Modules.get("combo").resetLook(); Modules.save(); key(mc, 257); }
             case 1200 -> { check("Continue opened the world", false); done(mc); }
             default -> {}
         }
     }
 
+    private static void joined(String line) { try { java.nio.file.Files.writeString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("flowerclient/places.jsonl"), line); } catch (java.io.IOException e) { check("wrote places", false); } }
     private static Entity zombie(Minecraft mc) { for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == net.minecraft.world.entity.EntityType.ZOMBIE && ((LivingEntity) e).isAlive()) return e; return null; }
     private static float fov0;
     private static int hits;
