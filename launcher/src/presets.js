@@ -9,14 +9,14 @@ const path = require('path');
  * distance — so these make a real difference.
  */
 /** Every toggle the launcher owns, so applying a preset always sets the full picture. */
-const PERF_KEYS = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling', 'badoptimizations', 'entityculling', 'krypton'];
+const PERF_KEYS = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'badoptimizations', 'entityculling', 'krypton'];
 const perf = (...on) => Object.fromEntries(PERF_KEYS.map((k) => [k, on.includes(k)]));
 
 const PRESETS = {
   potato: {
-    name: 'Potato',
-    desc: 'Every last frame on weak PCs',
-    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling', 'badoptimizations', 'entityculling'),
+    name: 'Most FPS',
+    desc: 'For older PCs and laptops',
+    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'badoptimizations', 'entityculling'),
     options: {
       renderDistance: 5, simulationDistance: 5, maxFps: 260, graphicsMode: 0,
       particles: 2, entityShadows: false, mipmapLevels: 0, biomeBlendRadius: 0,
@@ -25,8 +25,8 @@ const PRESETS = {
   },
   balanced: {
     name: 'Balanced',
-    desc: 'Smooth frames, still looks good',
-    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling', 'badoptimizations'),
+    desc: 'Smooth, and still looks good',
+    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'badoptimizations'),
     options: {
       renderDistance: 10, simulationDistance: 10, maxFps: 260, graphicsMode: 1,
       particles: 1, entityShadows: true, mipmapLevels: 4, biomeBlendRadius: 2,
@@ -34,9 +34,9 @@ const PRESETS = {
     },
   },
   quality: {
-    name: 'Quality',
-    desc: 'Best visuals, strong rig',
-    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'moreculling'),
+    name: 'Best looks',
+    desc: 'For strong gaming PCs',
+    perf: perf('sodium', 'lithium', 'ferrite-core', 'immediatelyfast'),
     options: {
       renderDistance: 16, simulationDistance: 12, maxFps: 260, graphicsMode: 2,
       particles: 0, entityShadows: true, mipmapLevels: 4, biomeBlendRadius: 5,

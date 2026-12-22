@@ -15,7 +15,7 @@ const on = (channel, cb) => {
 contextBridge.exposeInMainWorld('flower', {
   settings: { get: () => call('settings:get'), set: (p) => call('settings:set', p), pickFolder: () => call('settings:pickFolder'), pickJava: () => call('settings:pickJava'), openGameDir: () => call('settings:openGameDir') },
   account: { get: () => call('account:get'), login: () => call('account:login'), logout: () => call('account:logout') },
-  modules: { get: () => call('modules:get'), set: (n, e) => call('modules:set', n, e), performance: () => call('mods:performance'), status: () => call('mods:status') },
+  modules: { get: () => call('modules:get'), set: (n, e) => call('modules:set', n, e), style: (k) => call('modules:style', k), performance: () => call('mods:performance'), status: () => call('mods:status') },
   presets: { get: () => call('presets:get'), apply: (k) => call('presets:apply', k) },
   system: { get: () => call('system:get') },
   bench: { run: () => call('bench:run') },

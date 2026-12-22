@@ -1,6 +1,6 @@
 # Flower Client
 
-A PvP client for Minecraft **1.21.11** (Fabric), drawn in text-art flowers.
+A PvP client for Minecraft **1.21.11** (Fabric). Frosted glass over an original Christmas scene.
 
 | Part | What it is | Folder |
 |---|---|---|

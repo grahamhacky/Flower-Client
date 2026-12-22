@@ -13,6 +13,7 @@ const ok = (n, c) => { if (!c) fails++; console.log(`[live] ${c ? 'PASS' : 'FAIL
   const jars = fs.readdirSync(path.join(run, 'mods')).filter((f) => f.endsWith('.jar'));
   console.log('[live] jars', jars.join(', ')); w.filter((x) => !/^Flower isn't/.test(x)).forEach((x) => console.log('[live] note', x));
   ok('Sodium, Lithium and Fabric API have 1.21.11 builds', ['sodium', 'lithium', 'fabric-api'].every((n) => jars.some((j) => j.toLowerCase().includes(n))));
+  ok('More Culling is not installed', !jars.some((j) => /moreculling/i.test(j)));
   ok('nothing was parked', !(w.parked || []).length);
   const t = Date.now(); await mods.perfStatus(run, '1.21.11', store.DEFAULTS.performanceMods); ok(`second mod check took ${Date.now() - t} ms`, Date.now() - t < 1500);
   const hits = (await modrinth.search(run, '1.21.11', { type: 'modpack', sort: 'downloads', limit: 5 })).hits;

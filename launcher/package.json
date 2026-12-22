@@ -1,7 +1,7 @@
 {
   "name": "flower-client",
   "productName": "Flower Client",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Flower Client launcher for Minecraft 1.21.11 (Fabric)",
   "main": "main.js",
   "author": "Vizezx",
@@ -13,6 +13,7 @@
     "dist:linux": "electron-builder --linux --publish never"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource/commit-mono": "^5.3.1",
     "electron-updater": "^6.3.9",
     "extract-zip": "^2.0.1",

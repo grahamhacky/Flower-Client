@@ -15,15 +15,15 @@ const fs = require('fs'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await send('Runtime.enable'); await send('Log.enable'); await sleep(5000);
   let fails = 0; const ok = (n, c) => { if (!c) fails++; console.log(`[smoke] ${c ? 'PASS' : 'FAIL'} ${n}`); };
   await shot('0-first');
-  await ev("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Got it')?.click()"); await sleep(600);
+await shot('0-welcome'); await ev("document.querySelector('#w-styles [data-style=pvp]').click()"); await sleep(600); await ev("document.querySelector('#w-auto').click()"); await sleep(9000); await shot('0-ready'); ok('PC check: ' + await ev("document.querySelector('#w-result').textContent"), await ev("document.querySelector('#w-result').textContent.includes('fits your PC')")); await ev("document.querySelector('#welcome-go').click()"); await sleep(600);
   ok('font loaded', await ev("document.fonts.ready.then(()=>[...document.fonts].some(f=>f.status==='loaded'))"));
-  for (const p of ['Play', 'Profiles', 'Discover', 'Gallery', 'Wardrobe', 'Server', 'Settings']) {
-    await ev(`[...document.querySelectorAll('nav button, nav a')].find(b=>b.textContent.trim()==='${p}')?.click()`); await sleep(p === 'Discover' ? 6000 : 2500);
+  for (const p of ['play', 'discover', 'profiles', 'gallery', 'wardrobe', 'server', 'settings']) {
+    await ev(`go('${p}')`); await sleep(p === 'discover' ? 6000 : 2500);
     await shot(p.toLowerCase());
     const txt = await ev("[...document.querySelectorAll('main section, main > div, .page')].filter(e=>e.offsetParent||e.offsetHeight).map(e=>e.innerText).join(' ').replace(/\\s+/g,' ').slice(0,160)");
     ok(`${p}: ${txt}`, txt && txt.length > 20);
   }
-  const n = await ev("document.querySelectorAll('#mr-list > *').length"); ok(`Discover listed ${n} mods from Modrinth`, n > 5);
+  const n = await ev("document.querySelectorAll('#mr-list .card').length"); ok(`Discover listed ${n} mods from Modrinth`, n > 5);
   ok('no script errors ' + errors.join(' | '), !errors.length);
   console.log('[smoke] DONE fails=' + fails); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('[smoke] FAIL', e.stack || e); process.exit(1); });

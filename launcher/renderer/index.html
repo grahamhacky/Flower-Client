@@ -4,84 +4,74 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://mc-heads.net https://cdn.modrinth.com; connect-src 'self'" />
   <title>Flower Client</title>
-  <link rel="stylesheet" href="../node_modules/@fontsource/commit-mono/400.css" />
+  <link rel="stylesheet" href="../node_modules/@fontsource/commit-mono/500.css" />
   <link rel="stylesheet" href="../node_modules/@fontsource/commit-mono/600.css" />
   <link rel="stylesheet" href="../node_modules/@fontsource/commit-mono/700.css" />
+  <link rel="stylesheet" href="../node_modules/@fontsource-variable/bricolage-grotesque/index.css" />
   <link rel="stylesheet" href="app.css" />
 </head>
 <body data-page="play">
-  <canvas id="petals" aria-hidden="true"></canvas>
-  <div id="flower" aria-hidden="true"></div>
-
-  <header>
-    <b class="brand">flower</b>
-    <nav id="nav" aria-label="Pages">
-      <button data-page="play">Play</button><button data-page="profiles">Profiles</button><button data-page="discover">Discover</button><button data-page="gallery">Gallery</button><button data-page="wardrobe">Wardrobe</button><button data-page="server">Server</button><button data-page="settings">Settings</button>
-    </nav>
-    <div class="drag"></div>
+  <div id="scene" aria-hidden="true"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div id="drag"></div>
+  <header class="glass">
+    <img src="art/poinsettia.webp" alt="" />
+    <nav id="nav" aria-label="Pages"><button data-page="play">Play</button><button data-page="discover">Mods</button><button data-page="profiles">My setup</button><button data-page="gallery">Photos</button><button data-page="server">Friends</button><button data-page="settings">Settings</button></nav>
+    <div class="gap"></div>
     <div id="account"></div>
-    <div class="win"><button data-win="minimize" aria-label="Minimize">_</button><button data-win="maximize" aria-label="Maximize">□</button><button data-win="close" aria-label="Close">×</button></div>
+    <div class="win"><button data-win="minimize" aria-label="Minimize"><i></i></button><button data-win="maximize" aria-label="Maximize"><i></i></button><button data-win="close" aria-label="Close"><i></i></button></div>
   </header>
+  <canvas id="lights" aria-hidden="true"></canvas>
 
   <main>
     <section id="play" class="page">
       <img class="logo" src="art/logo.webp" alt="Flower" />
-      <p class="lead" id="ready"></p>
-      <button class="play" id="go"><span id="go-label">Play</span><small id="go-sub"></small></button>
-      <button class="cont" id="cont" hidden></button>
-      <div class="box servers"><h3>Servers</h3><span class="note" id="sv-note"></span><div id="sv-list" class="rows"></div>
-        <form id="sv-form"><input id="sv-name" placeholder="Name (optional)" maxlength="40" /><input id="sv-addr" placeholder="play.example.net" spellcheck="false" /><button class="btn">Save server</button></form></div>
-    </section>
-
-    <section id="profiles" class="page">
-      <h1>Profiles</h1><p class="sub">Each one keeps its own mods, HUD, keybinds and video settings. Worlds and screenshots are shared.</p>
-      <div class="cols">
-        <div class="left">
-          <div class="box"><h3>Yours</h3><span class="note" id="pf-n"></span><div id="pf-list" class="rows"></div>
-            <div class="acts"><button class="link" id="pf-new">+ New profile</button><button class="link" id="pf-import">+ Use a friend's code</button><button class="link" id="pf-file">+ Open a modpack file</button></div></div>
-          <div class="box"><h3>Launch time</h3><div id="lt"></div></div>
-        </div>
-        <div class="box fill"><h3 id="pf-title"></h3><span class="note">1.21.11 only</span><div id="pf-detail" class="scroll"></div></div>
+      <div class="dock glass" id="dock">
+        <button class="play" id="go"><span id="go-label">Play</span><small id="go-sub"></small></button>
+        <div class="dockr"><p class="lead" id="ready"></p><div id="jump" class="jump"></div></div>
       </div>
     </section>
 
-    <section id="discover" class="page">
-      <h1>Discover</h1><p class="sub">From Modrinth. Only builds for 1.21.11 are listed.</p>
-      <div class="bar"><label class="find"><span>&gt;</span><input id="mr-q" placeholder="Search" spellcheck="false" autocomplete="off" /><em id="mr-count"></em></label>
-        <div class="seg" id="mr-types"><button data-v="mod" aria-pressed="true">Mods</button><button data-v="modpack">Modpacks</button><button data-v="resourcepack">Packs</button><button data-v="shader">Shaders</button></div></div>
-      <div class="bar"><div class="seg" id="mr-sorts"><button data-v="relevance" aria-pressed="true">Best match</button><button data-v="downloads">Downloads</button><button data-v="updated">Updated</button></div><select id="mr-cat" aria-label="Category"></select></div>
+    <section id="discover" class="page glass">
+      <h1>Mods</h1>
+      <div class="bar"><div class="seg" id="mr-types"><button data-v="mod" aria-pressed="true">Mods</button><button data-v="modpack">Modpacks</button><button data-v="resourcepack">Texture packs</button><button data-v="shader">Shaders</button></div>
+        <label class="find"><input id="mr-q" placeholder="Search mods" spellcheck="false" autocomplete="off" /></label></div>
+      <div class="hintrow"><p id="mr-hint"></p><select id="mr-sort" aria-label="Order"><option value="downloads">Most popular</option><option value="relevance">Best match</option><option value="updated">Newest updates</option></select><select id="mr-cat" aria-label="Category"></select></div>
+      <div id="mr-list" class="cards scroll"></div>
+    </section>
+
+    <section id="profiles" class="page glass">
+      <h1>My setup</h1>
+      <div class="bar"><div class="seg" id="tabs"><button data-v="screen" aria-pressed="true">On my screen</button><button data-v="speed">Speed</button><button data-v="mods">My mods</button><button data-v="setups">Setups</button></div></div>
+      <div id="pf-body" class="scroll"></div>
+    </section>
+
+    <section id="gallery" class="page glass">
+      <h1>Photos</h1>
       <div class="cols">
-        <div class="box list"><h3 id="mr-title">Mods</h3><div id="mr-list" class="rows scroll"></div></div>
-        <div class="box fill"><h3>Details</h3><div id="mr-detail" class="scroll"></div></div>
+        <div class="stage"><div class="shot"><canvas id="gl-big"></canvas><div id="gl-empty" class="empty" hidden></div></div>
+          <div id="gl-strip"></div></div>
+        <div class="side"><div class="panel"><b id="gl-when"></b><span class="t2" id="gl-place"></span>
+            <div class="stack"><button class="btn main" id="gl-copy">Copy photo</button><button class="btn" id="gl-text">Turn into text art</button><button class="btn" id="gl-save" hidden>Save text art</button><button class="btn" id="gl-show">Show in folder</button><button class="btn" id="gl-del">Delete</button></div></div>
+          <div class="panel grow"><b>Where you took them</b><div id="gl-places" class="rows scroll"></div></div></div>
       </div>
     </section>
 
-    <section id="gallery" class="page">
-      <h1>Gallery</h1><p class="sub" id="gl-sub"></p>
-      <div class="cols">
-        <div class="stage"><div class="box shot"><h3 id="gl-when"></h3><span class="note" id="gl-place"></span><canvas id="gl-big"></canvas><div id="gl-empty" class="empty" hidden></div></div>
-          <div id="gl-strip"></div>
-          <div class="acts row"><button class="btn" id="gl-copy">Copy</button><button class="btn" id="gl-text">Text art</button><button class="btn" id="gl-save" hidden>Save text art</button><button class="btn" id="gl-show">Show in folder</button><button class="btn" id="gl-del">Move to bin</button></div></div>
-        <div class="box places"><h3>Places</h3><div id="gl-places" class="rows scroll"></div></div>
-      </div>
-    </section>
-
-    <section id="wardrobe" class="page">
-      <h1>Wardrobe</h1><p class="sub">Your account's skin. Capes, halos and nametags are in game, on K.</p>
-      <div class="cols"><div class="left"><div class="box" id="skin-panel"></div>
-        <div class="box"><h3>Keys in game</h3><dl class="kv"><dt>Flower menu</dt><dd>Right Shift</dd><dt>Wardrobe</dt><dd>K</dd><dt>Zoom</dt><dd>hold C</dd></dl></div></div>
+    <section id="wardrobe" class="page glass">
+      <h1>You</h1>
+      <div class="cols"><div class="left"><div class="panel" id="skin-panel"></div>
+        <div class="panel"><b>Keys to know in game</b><dl class="kv"><dt>Flower menu</dt><dd><kbd>Right Shift</kbd></dd><dt>Capes and halos</dt><dd><kbd>K</kbd></dd><dt>Zoom</dt><dd><kbd>C</kbd></dd></dl></div></div>
         <canvas id="wp" width="420" height="600"></canvas></div>
     </section>
 
-    <section id="server" class="page">
-      <h1>Your server</h1><p class="sub">Host a world from this PC. Friends join through a free tunnel, with no router setup.</p>
-      <div class="cols">
-        <div class="box fill"><h3 id="srv-state">Stopped</h3><span class="note" id="srv-players"></span>
-          <div class="srvtop"><div><span class="t3">Address</span><br /><b id="srv-addr">Start the server to get one</b></div><button class="btn main" id="srv-toggle">Start server</button></div>
-          <div class="pbar" id="srv-prog" hidden><i id="srv-bar"></i></div>
-          <pre id="srv-console"></pre>
-          <form id="srv-cmd-form"><span class="a">&gt;</span><input id="srv-cmd" placeholder="Type a command" autocomplete="off" spellcheck="false" disabled /></form></div>
-        <div class="box conf"><h3>Settings</h3><div class="scroll" id="srv-config">
+    <section id="server" class="page glass">
+      <h1>Play with friends</h1>
+      <div class="cols narrow"><div class="scroll">
+        <div class="panel srv"><div><b class="big" id="srv-state">Stopped</b><span class="t2" id="srv-players"></span></div><button class="btn main xl" id="srv-toggle">Start server</button>
+          <div class="pbar" id="srv-prog" hidden><i id="srv-bar"></i></div></div>
+        <div class="panel" id="srv-share"><b>1. Start your server</b><p class="t2">It runs on this PC, so it's online while Flower is open.</p><b>2. Send friends this address</b><div class="addr"><span id="srv-addr">Start the server to get one</span><button class="btn" id="srv-copy" disabled>Copy</button></div><b>3. They join from Multiplayer</b><p class="t2">They need Minecraft 1.21.11. They don't need Flower.</p>
+          <div class="tr" id="eula-row"><span>I accept the Minecraft EULA<small>Mojang asks for this once before you host. <button class="ln" id="eula-read">Read it</button></small></span><button class="tg" id="srv-eula" aria-label="I accept the Minecraft EULA"></button></div></div>
+        <details class="panel"><summary>Server settings</summary><div id="srv-config">
           <label>Type<select id="srv-type"><option value="vanilla">Vanilla</option><option value="fabric">Fabric</option></select></label>
           <label>Port<input id="srv-port" type="number" min="1" max="65535" /></label>
           <label>Max players<input id="srv-maxplayers" type="number" min="1" max="1000" /></label>
@@ -89,37 +79,43 @@
           <label>Difficulty<select id="srv-difficulty"><option value="peaceful">Peaceful</option><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
           <label>Message<input id="srv-motd" maxlength="120" /></label><label>Seed<input id="srv-seed" placeholder="Random" /></label>
           <label>Memory <b id="srv-ram-out"></b><input id="srv-ram" type="range" min="1024" max="16384" step="512" /></label>
-          <div class="tr"><span>Open to the internet</span><button class="tg" id="srv-upnp"></button></div><div class="tr"><span>Whitelist</span><button class="tg" id="srv-whitelist"></button></div><div class="tr"><span>PvP</span><button class="tg" id="srv-pvp"></button></div><div class="tr"><span>Check accounts with Microsoft</span><button class="tg" id="srv-online"></button></div><div class="tr"><span>I accept the Minecraft EULA</span><button class="tg" id="srv-eula"></button></div>
-          <div class="acts row"><button class="btn" id="srv-open">Open folder</button><button class="btn" id="srv-browse">Change</button></div><p class="t3 path" id="srv-dir"></p></div></div>
-      </div>
+          <div class="tr"><span>Open to the internet</span><button class="tg" id="srv-upnp"></button></div><div class="tr"><span>Whitelist</span><button class="tg" id="srv-whitelist"></button></div><div class="tr"><span>PvP</span><button class="tg" id="srv-pvp"></button></div><div class="tr"><span>Check accounts with Microsoft</span><button class="tg" id="srv-online"></button></div>
+          
+          <div class="acts"><button class="btn" id="srv-open">Open folder</button><button class="btn" id="srv-browse">Change folder</button></div><p class="t3 path" id="srv-dir"></p></div></details>
+        <details class="panel"><summary>Console</summary><pre id="srv-console"></pre><form id="srv-cmd-form"><input id="srv-cmd" placeholder="Type a command" autocomplete="off" spellcheck="false" disabled /></form></details>
+      </div></div>
     </section>
 
-    <section id="settings" class="page">
+    <section id="settings" class="page glass">
       <h1>Settings</h1>
-      <div class="cols"><div class="box snav"><h3>Sections</h3><div class="rows" id="snav"><button data-sec="game" class="r">Game</button><button data-sec="java" class="r">Memory and Java</button><button data-sec="discord" class="r">Discord</button><button data-sec="about" class="r">About</button><button data-sec="log" class="r">Game log</button></div></div>
-        <div class="box fill"><h3 id="sec-title"></h3><div class="scroll">
+      <div class="cols narrow"><div class="snav" id="snav"><button data-sec="game">Game</button><button data-sec="java">Memory</button><button data-sec="discord">Discord</button><button data-sec="about">Updates</button><button data-sec="log">Game log</button></div>
+        <div class="panel grow"><h2 id="sec-title"></h2><div class="scroll">
           <div class="sec" data-sec="game"><div class="tr"><span>Window size<small>When the game isn't fullscreen</small></span><span><input id="width" type="number" min="640" /> by <input id="height" type="number" min="480" /></span></div>
             <div class="tr"><span>Start fullscreen</span><button class="tg" id="fullscreen"></button></div><div class="tr"><span>Close the launcher when the game starts<small>Frees some memory while you play</small></span><button class="tg" id="closeOnLaunch"></button></div>
             <div class="tr"><span>Join a server when you press Play</span><span><input id="server-addr" placeholder="play.example.net" spellcheck="false" /> <button class="tg" id="joinOnLaunch"></button></span></div>
-            <div class="tr"><span>Swaying flowers<small>Turn off to save a little power</small></span><button class="tg" id="animatedBackground"></button></div>
+            <div class="tr"><span>Falling snow<small>Turn off to save a little power</small></span><button class="tg" id="animatedBackground"></button></div>
             <div class="tr"><span>Launcher folder<small id="gameDir" class="path"></small></span><span><button class="btn" id="open-dir">Open</button> <button class="btn" id="browse-dir">Change</button></span></div></div>
           <div class="sec" data-sec="java"><div class="tr"><span>Pick memory and Java flags for me</span><button class="tg" id="autoJvm"></button></div><div class="tr"><span>Memory<small id="ram-out"></small></span><input type="range" id="ram" min="1024" max="16384" step="512" /></div>
             <div class="tr col"><span>Java flags<small>Used when the automatic option is off</small></span><textarea id="jvmArgs" rows="4" spellcheck="false"></textarea></div><div class="tr"><span>Java<small id="javaPath" class="path"></small></span><span><button class="btn" id="browse-java">Use my own</button> <button class="btn" id="clear-java">Automatic</button></span></div></div>
-          <div class="sec" data-sec="discord"><p>Shows Flower on your Discord profile while you play. Make an application on Discord's developer site, copy its application ID here, then turn on Discord presence in Profiles.</p><div class="tr"><span>Application ID<small>Saved in this profile</small></span><input id="discordAppId" inputmode="numeric" /></div><div class="acts row"><button class="btn" id="discord-help">Open Discord's developer site</button></div></div>
+          <div class="sec" data-sec="discord"><p>Shows Flower on your Discord profile while you play. Make an application on Discord's developer site, copy its application ID here, then turn on Discord presence in My setup.</p><div class="tr"><span>Application ID<small>Saved in this profile</small></span><input id="discordAppId" inputmode="numeric" /></div><div class="acts row"><button class="btn" id="discord-help">Open Discord's developer site</button></div></div>
           <div class="sec" data-sec="about"><div class="tr"><span id="about-ver">Flower<small id="update-status"></small></span><button class="btn" id="update-check">Check for updates</button></div><div class="tr"><span>Source and releases<small>github.com/grahamhacky/Flower-Client</small></span><button class="btn" id="open-gh">Open</button></div><p class="t3">Not affiliated with Mojang or Microsoft. Type: Commit Mono, SIL Open Font License.</p></div>
           <div class="sec" data-sec="log"><div class="acts row"><button class="btn" id="copy-log">Copy</button><button class="btn" id="clear-log">Clear</button></div><pre id="log"></pre></div>
+
         </div></div></div>
     </section>
   </main>
 
-  <footer id="foot"></footer>
-
-  <div class="over" id="launch"><div class="box sheet"><h3 id="launch-title">Starting</h3><span class="note" id="launch-pct"></span><p id="launch-text"></p><div class="pbar"><i id="launch-bar"></i></div><div id="steps"></div><div class="acts row"><button class="btn" id="launch-hide">Hide</button><button class="btn" id="launch-log">Show log</button></div></div></div>
-  <div class="over" id="crash"><div class="box sheet"><h3>Minecraft closed unexpectedly</h3><p id="crash-cause"></p><p id="crash-hint" class="a"></p><pre id="crash-tail"></pre><div class="acts row"><button class="btn main" id="crash-close">OK</button><button class="btn" id="crash-file">Show saved report</button><button class="btn" id="crash-log">Full log</button></div></div></div>
-  <div class="over" id="ask"><form class="box sheet small"><h3 id="ask-title"></h3><p id="ask-text"></p><input id="ask-in" spellcheck="false" autocomplete="off" /><p class="err" id="ask-err"></p><div class="acts row"><button class="btn main" id="ask-ok"></button><button class="btn" type="button" id="ask-no">Cancel</button></div></form></div>
-  <div class="over" id="find"><div class="box sheet"><h3>Find anything</h3><label class="find"><span>&gt;</span><input id="find-q" placeholder="A page, profile, world, server or setting" spellcheck="false" autocomplete="off" /></label><div id="find-list" class="rows"></div></div></div>
-  <div class="over" id="welcome"><div class="box sheet"><h3>Flower 3</h3><p class="big">Text-art flowers are back.</p><p id="mig"></p><p>Flower now runs Minecraft 1.21.11 only. New here: profiles, one-click modpacks, a screenshot gallery and PvP modules in game. Press <b>Right Shift</b> while playing for the Flower menu.</p><div class="acts row"><button class="btn main" id="welcome-go">Got it</button></div></div></div>
-  <div id="update" class="box" hidden><span id="update-text"></span><button class="btn main" id="update-action">Download</button><button class="link" id="update-dismiss">Later</button></div>
+  <div class="over" id="launch"><div class="glass sheet"><h3 id="launch-title">Starting</h3><span class="note" id="launch-pct"></span><p id="launch-text"></p><div class="pbar"><i id="launch-bar"></i></div><div id="steps"></div><div class="acts row"><button class="btn" id="launch-hide">Hide</button><button class="btn" id="launch-log">Show log</button></div></div></div>
+  <div class="over" id="crash"><div class="glass sheet"><h3>Minecraft closed unexpectedly</h3><p id="crash-cause"></p><p id="crash-hint" class="a"></p><pre id="crash-tail"></pre><div class="acts row"><button class="btn main" id="crash-close">OK</button><button class="btn" id="crash-file">Show saved report</button><button class="btn" id="crash-log">Full log</button></div></div></div>
+  <div class="over" id="ask"><form class="glass sheet small"><h3 id="ask-title"></h3><p id="ask-text"></p><input id="ask-in" spellcheck="false" autocomplete="off" /><p class="err" id="ask-err"></p><div class="acts row"><button class="btn main" id="ask-ok"></button><button class="btn" type="button" id="ask-no">Cancel</button></div></form></div>
+  <div class="over" id="find"><div class="glass sheet"><h3>Find anything</h3><label class="find"><span>&gt;</span><input id="find-q" placeholder="A page, profile, world, server or setting" spellcheck="false" autocomplete="off" /></label><div id="find-list" class="rows"></div></div></div>
+  <div class="over" id="hit"><div class="glass sheet wide"><button class="x" id="hit-x" aria-label="Close"><i></i></button><div id="mr-detail" class="scroll"></div></div></div>
+  <div class="over" id="welcome"><div class="glass sheet wide">
+    <div class="step1"><p class="t2" id="mig"></p><h2 class="huge">What do you play most?</h2><p>This picks what shows on your screen in game. You can change it any time.</p><div class="tiles" id="w-styles"></div></div>
+    <div class="step2" hidden><h2 class="huge">Let's make it run well</h2><p>Flower can look at your PC and pick the right video settings. It takes a few seconds.</p><div class="acts"><button class="btn main xl" id="w-auto">Check my PC</button><button class="btn xl" id="w-skip">Skip</button></div></div>
+    <div class="step3" hidden><h2 class="huge">You're ready</h2><p id="w-result"></p><p>In game, press <kbd>Right Shift</kbd> to change what's on your screen.</p><div class="acts"><button class="btn main xl" id="welcome-go">Let's go</button></div></div>
+  </div></div>
+  <div id="update" hidden><span id="update-text"></span><button class="btn main" id="update-action">Download</button><button class="link" id="update-dismiss">Later</button></div>
   <div id="toasts" role="status"></div>
 
   <script src="player.js"></script>

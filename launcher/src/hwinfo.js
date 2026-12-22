@@ -69,13 +69,13 @@ async function analyze() {
   else if (cpuScore >= 3 && gEff >= 3 && ramScore >= 2) preset = 'quality';
   else preset = 'balanced';
 
-  const names = { potato: 'Potato', balanced: 'Balanced', quality: 'Quality' };
+  const names = { potato: 'Most FPS', balanced: 'Balanced', quality: 'Best looks' };
   const weakest = [['CPU', cpuScore], ['GPU', gEff], ['RAM', ramScore]].sort((a, b) => a[1] - b[1])[0][0];
   const reason = preset === 'quality'
-    ? 'Your CPU, GPU and RAM all have headroom — go for the visuals.'
+    ? 'Your CPU, GPU and RAM all have plenty to spare, so go for looks.'
     : preset === 'potato'
       ? `Your ${weakest} is the limit here, so this keeps frames high.`
-      : `A solid all-rounder — ${weakest} is the main limit on pushing higher.`;
+      : `Your PC will run this smoothly. The ${weakest} is what holds it back from more.`;
 
   return { cpu: cpu.model, threads: cpu.threads, ramMb, gpu: gpu || 'Unknown GPU', mops, preset, presetName: names[preset], reason };
 }

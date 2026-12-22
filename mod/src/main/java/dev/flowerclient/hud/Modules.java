@@ -73,7 +73,7 @@ public final class Modules {
 
     static class TargetHud extends Module {
         TargetHud() {
-            super("target", "Target HUD", "Name, health and armor of who you're fighting. Some servers hide health or don't allow this.", Group.PVP, false);
+            super("target", "Target HUD", "Shows the health and armor of who you're fighting. Some servers don't allow this, so check their rules.", Group.PVP, false);
             opt("hide", "Hide after", 5, 1, 15, 1, "s");
             opt("mobs", "Show mobs too", 0, 0, 1, 1, "");
         }
@@ -342,8 +342,8 @@ public final class Modules {
         ALL.add(new Keystrokes());
         ALL.add(new Counter());
         ALL.add(new Armor());
-        ALL.add(new Text("fps", "FPS", "Frames per second.", Module.Group.HUD, true, "FPS", "240", mc -> String.valueOf(mc.getFps())));
-        ALL.add(new Text("ping", "Ping", "Your latency to the server.", Module.Group.HUD, true, "Ping", "41", Modules::ping));
+        ALL.add(new Text("fps", "FPS", "How smooth the game is running. Higher is better.", Module.Group.HUD, true, "FPS", "240", mc -> String.valueOf(mc.getFps())));
+        ALL.add(new Text("ping", "Ping", "Your delay to the server. Lower is better.", Module.Group.HUD, true, "Ping", "41", Modules::ping));
         ALL.add(new Text("coords", "Coordinates", "Where you are, in blocks.", Module.Group.HUD, true, "XYZ", "12 64 -208", mc -> mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ()));
         ALL.add(new Text("direction", "Direction", "The way you're facing.", Module.Group.HUD, false, "Facing", "North", Modules::facing));
         ALL.add(new Text("speed", "Speed", "How fast you're moving, in blocks per second.", Module.Group.HUD, false, "Speed", "5.6",
@@ -412,6 +412,7 @@ public final class Modules {
         long now = System.currentTimeMillis();
         layout(mc);
         for (Module m : ALL) if (m.enabled && m.isHud() && m.visible(mc, now)) m.drawAt(g, mc, m.x(mc), m.y(mc), now);
+        hint(g, mc);
     }
 
     /** Gives modules that were never moved their default place. */
@@ -428,6 +429,39 @@ public final class Modules {
     }
 
     public static void resetLayout() { for (Module m : ALL) { m.placed = false; m.scale = 1f; } save(); }
+
+    // ================================================================ styles and the first-time hint
+
+    /** One-click screens. Same lists as STYLES in the launcher's mods.js. */
+    public static final java.util.Map<String, List<String>> STYLES = java.util.Map.of(
+        "PvP", List.of("reach", "combo", "pops", "cps", "keystrokes", "armor", "counter", "fps", "ping", "effects", "togglesprint", "zoom"),
+        "Survival", List.of("coords", "direction", "biome", "day", "armor", "effects", "fps", "togglesprint", "zoom"),
+        "Clean", List.of("fps", "zoom"));
+    private static final List<String> PERSONAL = List.of("discord", "crosshair", "hitcolor"); // a style leaves these alone
+
+    public static void style(String name) {
+        for (Module m : ALL) if (!PERSONAL.contains(m.id)) { m.setEnabled(STYLES.get(name).contains(m.id)); if (m.isHud() && m.home() == null) m.placed = false; }
+        save();
+    }
+    public static boolean isStyle(String name) {
+        for (Module m : ALL) if (!PERSONAL.contains(m.id) && m.enabled != STYLES.get(name).contains(m.id)) return false;
+        return true;
+    }
+
+    private static Boolean menuSeen;
+    public static boolean menuSeen() { if (menuSeen == null) menuSeen = Files.exists(dir().resolve("menu-seen.txt")); return menuSeen; }
+    public static void sawMenu() { if (!menuSeen()) { menuSeen = true; write(dir().resolve("menu-seen.txt"), "The Flower menu has been opened, so the first-time hint stays hidden."); } }
+
+    /** For the CI game test. */
+    public static void forgetMenu() { menuSeen = false; }
+
+    private static void hint(GuiGraphics g, Minecraft mc) {
+        if (menuSeen() || mc.screen != null) return;
+        String key = dev.flowerclient.FlowerClient.menuKey.getTranslatedKeyMessage().getString(), a = "Press ", c = " to change what's on your screen";
+        int w = A.w(a) + A.wb(key) + A.w(c) + 24, x = (mc.getWindow().getGuiScaledWidth() - w) / 2;
+        A.px(g, x, 8, x + w, 28, A.GO);
+        A.t(g, a, x + 9, 14, A.OINK); A.px(g, x + 9 + A.w(a), 11, x + 15 + A.w(a) + A.wb(key), 25, A.WHITE); A.b(g, key, x + 12 + A.w(a), 14, A.GO); A.t(g, c, x + 16 + A.w(a) + A.wb(key), 14, A.OINK);
+    }
 
     // ================================================================ saving
 

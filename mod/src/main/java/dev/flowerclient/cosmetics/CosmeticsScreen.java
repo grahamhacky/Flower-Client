@@ -17,7 +17,6 @@ public class CosmeticsScreen extends FlowerScreen {
     /** Read by the GUI entity mixin: extra turn applied to the preview while it's drawn. */
     public static volatile boolean spinActive;
     public static volatile float spinYaw;
-    private static final int VIOLET = 0xFFB98AFF;
 
     private int cat, sel;
     private float yaw = (float) Math.PI * 0.85f;
@@ -40,27 +39,28 @@ public class CosmeticsScreen extends FlowerScreen {
 
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
-        int L = (W - 580) / 2, T = Math.max(17, (H - 326) / 2), y = T + 29, bottom = y + 280;
-        A.big(g, "Wardrobe", L, T - 1, 1.6f, A.INK);
-        A.tr(g, "Everything is unlocked", L + 580, T + 3, A.T3);
+        int L = (W - 580) / 2, T = Math.max(18, (H - 326) / 2), y = T + 32, bottom = y + 280;
+        glass(g, L - 14, T - 10, L + 594, bottom + 22, true);
+        A.big(g, "Wardrobe", L, T - 3, 1.8f, A.WHITE);
+        boolean od = over(mx, my, L + 510, T - 3, 70, 18); A.go(g, "Done", L + 510, T - 3, 70, 18, od); hit(L + 510, T - 3, 70, 18, this::onClose);
 
-        A.box(g, L, y, L + 130, y + 90, "Kind", null);
+        A.box(g, L, y, L + 130, y + 90, "What", A.DEEP);
         for (int i = 0; i < Cosmetics.CATEGORIES.size(); i++) {
             Cosmetics.Category c = Cosmetics.CATEGORIES.get(i);
             int ry = y + 9 + i * 18;
             boolean on = i == cat;
-            if (on) g.fill(L + 5, ry, L + 125, ry + 17, VIOLET);
-            else if (over(mx, my, L + 5, ry, 120, 17)) g.fill(L + 5, ry, L + 125, ry + 17, 0x18FFFFFF);
-            A.t(g, c.name(), L + 10, ry + 5, on ? A.DARK : A.INK);
-            A.tr(g, name(c, Cosmetics.mine().get(c.id())), L + 120, ry + 5, on ? A.DARK : A.T3);
+            if (on) A.px(g, L + 5, ry, L + 125, ry + 17, A.LIFT);
+            else if (over(mx, my, L + 5, ry, 120, 17)) g.fill(L + 5, ry, L + 125, ry + 17, A.HOVER);
+            A.t(g, c.name(), L + 10, ry + 5, A.WHITE);
+            A.tr(g, name(c, Cosmetics.mine().get(c.id())), L + 120, ry + 5, A.SOFT);
             final int k = i;
             hit(L + 5, ry, 120, 17, () -> pick(k));
         }
-        if (minecraft.level == null) Art.flower(g, Art.Flower.TULIP, L + 64, y + 150, 0.62f, 0, now, 1f);
+        if (minecraft.level == null) Art.poinsettia(g, L + 64, y + 178, 84);
 
         // the player
         int x0 = L + 143, x1 = L + 353, cx = (x0 + x1) / 2;
-        A.box(g, x0, y, x1, bottom, "You", null);
+        A.box(g, x0, y, x1, bottom, "You", A.DEEP);
         long t = Cosmetics.now();
         float dt = Math.min(0.1f, (t - lastFrame) / 1000f);
         lastFrame = t;
@@ -74,30 +74,30 @@ public class CosmeticsScreen extends FlowerScreen {
             try { // the entity renderer takes window coordinates, so undo the canvas scale here
                 InventoryScreen.renderEntityInInventoryFollowsMouse(g, Math.round((x0 + 4) * f), Math.round((y + 28) * f), Math.round((x1 - 4) * f), Math.round((bottom - 26) * f), Math.round(88 * f), 0.0625f, mx * f, my * f, minecraft.player);
             } finally { spinActive = false; }
-            A.t(g, "Drag to turn", cx - A.w("Drag to turn") / 2, bottom - 16, A.T3);
+            A.t(g, "Drag to turn", cx - A.w("Drag to turn") / 2, bottom - 16, A.SOFT);
         } else {
-            for (String[] s : new String[][]{{"Join a world to see", "0"}, {"it on your player", "12"}}) A.t(g, s[0], cx - A.w(s[0]) / 2, (y + bottom) / 2 - 8 + Integer.parseInt(s[1]), A.T2);
+            for (String[] s : new String[][]{{"Join a world to see", "0"}, {"it on your player", "12"}}) A.t(g, s[0], cx - A.w(s[0]) / 2, (y + bottom) / 2 - 8 + Integer.parseInt(s[1]), A.SOFT);
         }
-        if (cat == 1 || cat == 2) { String s = "Seen in third person (F5)"; A.t(g, s, cx - A.w(s) / 2, bottom - 28, A.T3); }
+        if (cat == 1 || cat == 2) { String s = "Seen in third person (F5)"; A.t(g, s, cx - A.w(s) / 2, bottom - 28, A.SOFT); }
 
         // items
         int ix = L + 366, r = L + 580;
-        A.box(g, ix, y, r, bottom, Cosmetics.CATEGORIES.get(cat).name(), null);
+        A.box(g, ix, y, r, bottom, Cosmetics.CATEGORIES.get(cat).name(), A.DEEP);
         String eq = Cosmetics.mine().get(catId());
         for (int i = 0; i < items().size(); i++) {
             Cosmetics.Item it = items().get(i);
             int ry = y + 9 + i * 29;
             boolean on = i == sel, worn = it.id().equals(eq);
-            if (on) g.fill(ix + 5, ry, r - 5, ry + 27, VIOLET);
-            else if (over(mx, my, ix + 5, ry, r - ix - 10, 27)) g.fill(ix + 5, ry, r - 5, ry + 27, 0x18FFFFFF);
-            A.b(g, it.name(), ix + 11, ry + 5, on ? A.DARK : it.glyphColor());
+            if (on) A.px(g, ix + 5, ry, r - 5, ry + 27, A.LIFT);
+            else if (over(mx, my, ix + 5, ry, r - ix - 10, 27)) g.fill(ix + 5, ry, r - 5, ry + 27, A.HOVER);
+            A.b(g, it.name(), ix + 11, ry + 4, A.WHITE);
             String rare = it.rarity() == null ? "Take it off" : it.rarity().label.charAt(0) + it.rarity().label.substring(1).toLowerCase();
-            A.t(g, rare, ix + 11, ry + 15, on ? A.DARK : A.T3);
-            A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, on ? A.DARK : VIOLET);
+            A.t(g, rare, ix + 11, ry + 16, A.SOFT);
+            A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, A.GOLD);
             final int k = i;
             hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); });
         }
-        A.t(g, "Click or Enter to wear    Arrows to browse and try on    Esc closes", L, bottom + 7, A.T3);
+        A.t(g, "Click something to wear it. Everything here is free.", L, bottom + 7, A.SOFT);
     }
 
     private static String name(Cosmetics.Category c, String id) { for (Cosmetics.Item i : c.items()) if (i.id().equals(id)) return i.name(); return "None"; }
