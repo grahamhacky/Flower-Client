@@ -54,8 +54,7 @@ public final class AutoTest {
     }
 
     private static void title(Minecraft mc, int n) {
-        if (n > 82) n -= 18; // the title screen got longer, the rest keeps its numbers
-        switch (n) {
+        if (n <= 82) switch (n) {
             case 40 -> {
                 check("title screen is Flower's", mc.screen instanceof FlowerTitleScreen);
                 Module a = Modules.get("fps"), b = Modules.get("ping"); // ci/run-client.sh starts this run with settings saved by 3.1
@@ -68,6 +67,9 @@ public final class AutoTest {
             case 77 -> ((FlowerTitleScreen) mc.screen).nothingPlayedForTest();
             case 80 -> shot(mc, "01b-title-new-player");
             case 82 -> key(mc, 344);
+            default -> {}
+        }
+        else switch (n - 18) { // the title screen got longer, the rest keeps its numbers
             case 80 -> { check("right shift opens the menu", mc.screen instanceof FlowerMenuScreen); shot(mc, "02-menu"); }
             case 84 -> { Module m = Modules.get("combo"); boolean was = m.enabled; mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent('c', 0)); for (char c : "ombo".toCharArray()) mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); key(mc, 257); check("search + Enter toggles the combo counter", m.enabled != was); key(mc, 257); }
             case 90 -> { key(mc, 256); String[] was = {""}; for (Module m : Modules.ALL) if (m.enabled) was[0] += m.id + ","; Modules.style("Survival"); check("Survival style", Modules.isStyle("Survival") && Modules.get("biome").enabled && !Modules.get("combo").enabled); for (Module m : Modules.ALL) m.setEnabled(was[0].contains(m.id + ",")); Modules.save(); check("first-time hint is off after opening the menu", Modules.menuSeen()); ((FlowerMenuScreen) mc.screen).openForTest("combo", false); }
