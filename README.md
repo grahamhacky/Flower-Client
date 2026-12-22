@@ -1,11 +1,11 @@
 # Flower Client
 
-A PvP client for Minecraft **1.21.11** (Fabric). Frosted glass over an original Christmas scene.
+A simple client for Minecraft **1.21.11** (Fabric), drawn around a living flower made of text characters.
 
 | Part | What it is | Folder |
 |---|---|---|
 | **Launcher** | Electron app: Microsoft sign-in, Java and Fabric setup, profiles, Modrinth, gallery, server hosting | `launcher/` |
-| **Mod** | Fabric client mod: PvP and HUD modules, menu, HUD editor, wardrobe | `mod/` |
+| **Mod** | Fabric client mod: potion timers, CPS, time, ping and coordinates, a menu to move and color them, wardrobe | `mod/` |
 
 [Download the latest installer](https://github.com/grahamhacky/Flower-Client/releases/latest). It isn't signed, so Windows SmartScreen warns the first time: More info, then Run anyway.
 
@@ -15,7 +15,6 @@ A PvP client for Minecraft **1.21.11** (Fabric). Frosted glass over an original 
 |---|---|
 | Right Shift | Flower menu |
 | K | Wardrobe |
-| C (hold) | Zoom |
 
 ## Building
 
@@ -30,7 +29,7 @@ npm run dist                    # installer; copy the jar to resources/mods/ fir
 
 ## How it's checked
 
-Pushing a `v3-*` branch runs `.github/workflows/mod-check.yml`. It builds the mod, starts a real 1.21.11 client, plays through the modules with and without the performance mods, and runs the launcher's mod and modpack installers against Modrinth. Logs and screenshots go to the `ci-out` branch.
+Pushing a `v4-*` branch runs `.github/workflows/mod-check.yml`. It builds the mod, starts a real 1.21.11 client, plays through the menus and the HUD with and without the performance mods, and runs the launcher's mod and modpack installers against Modrinth. Logs and screenshots go to the `ci-out` branch.
 
 ## Releasing
 
@@ -40,6 +39,10 @@ Set the version in `launcher/package.json` and `mod/gradle.properties`, update `
 
 Add it to `mod/src/main/java/dev/flowerclient/hud/Modules.java`, then add the same id to `MODULES` in `launcher/src/mods.js` so the launcher can toggle it.
 
+## The flower
+
+`launcher/renderer/bloom.js` and `mod/src/main/java/dev/flowerclient/ui/Bloom.java` hold the same maths. Change them together.
+
 ## Licenses
 
-Commit Mono is under the SIL Open Font License 1.1 (`mod/src/main/resources/assets/flowerclient/font/commit-mono-license.txt`).
+JetBrains Mono is under the SIL Open Font License 1.1 (`mod/src/main/resources/assets/flowerclient/font/jetbrains-mono-license.txt`).

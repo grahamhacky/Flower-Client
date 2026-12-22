@@ -20,7 +20,7 @@ Everything else Flower used to add while you play is gone: target HUD, reach, co
 
 ### Simpler menus
 - The Flower menu (Right Shift) is one page: the five things on the left, how the picked one looks on the right.
-- The launcher's My setup page is the same short list. The PvP, Survival and Clean styles are gone, because there's nothing left to sort out.
+- The launcher's My setup page is the same short list. The PvP, Survival and Clean styles are gone, because there's nothing left to sort out. So are the separate screen setups inside the game.
 - Clicks take you to the same places as before, with less on each page.
 
 ### What stays
