@@ -77,7 +77,7 @@ const Art = (() => {
     if (page === 'play' && open > .9 && drift.length < 16 && Math.random() < dt * 1.3) { const a = Math.random() * 6.3, r = R0 * at.r * .8; drift.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, v: 12 + Math.random() * 16, p: Math.random() * 6, t: 0 }); }
     drift = drift.filter((p) => { p.t += dt; p.y += p.v * dt; p.x -= (10 + 14 * Math.sin(p.t * 1.6 + p.p)) * dt; const k = Math.min(1, p.t * 2) * Math.max(0, 1 - p.t / 11) * at.a, i = Math.round(p.x / cw), j = Math.round(p.y / ch), s = Math.sin(p.t * 2.4 + p.p) > 0 ? 1 : 0; put(i, j, 255 * k, 143 * k, 166 * k, 10); put(i + 1, j - s, 210 * k, 90 * k, 122 * k, 7); put(i + 1 - s, j + 1, 160 * k, 50 * k, 88 * k, 5); return p.t < 11 && p.y < H; });
     // the word, typed in from the left, its letters always shuffling a little
-    wordK += ((page === 'play' && open > .3 ? 1 : 0) - wordK) * (1 - Math.exp(-dt * (page === 'play' ? 2.6 : 9)));
+    wordK += ((page === 'play' && open > .3 ? 1 : 0) - wordK) * (1 - Math.exp(-dt * (page === 'play' ? 2.6 : 16)));
     if (wordK > .05) for (let j = 0; j < word.h; j++) for (let i = 0; i < word.w; i++) {
       if (!word.on[j * word.w + i] || i > word.w * wordK * 1.06) continue;
       const X = word.x + i, Y = word.y + j, dx = X * cw - mouse.x, dy = Y * ch - mouse.y, near = Math.exp(-(dx * dx + dy * dy) / 5200), edge = Math.max(0, 1 - (word.w * wordK * 1.06 - i) / 5) * (wordK < .97 ? 1 : 0);
@@ -93,6 +93,18 @@ const Art = (() => {
     for (let i = 0, q = 0; i < cols * rows; i++, q += 4) if (data[q + 3]) { two.fillStyle = `rgb(${data[q]},${data[q + 1]},${data[q + 2]})`; two.fillText(GLYPHS[data[q + 3]], (i % cols) * cw, Math.floor(i / cols) * ch); }
   }
 
+  /** No movement wanted: put everything straight where it belongs and draw it once. */
+  function settle() {
+    if (!word) return;
+    const to = page === 'play' ? PLACE.play : PLACE.other; at = { x: to[0], y: to[1], r: to[2], a: to[3] };
+    open = openTo; wordK = page === 'play' && open > .3 ? 1 : 0; drift = []; bits = []; mouse.k = 0;
+    draw(0, performance.now()); reveal();
+  }
+  function reveal() {
+    const s = Bloom.smooth((open - .38) / .3); if (Math.abs(s - shown) > .004) { shown = s; body.style.setProperty('--in', s); if (s > .5) body.classList.add('open'); }
+    if (open > .985) opened();
+  }
+
   let before = performance.now(), wait = 0, opened; const whenOpen = new Promise((r) => { opened = r; });
   function loop(now) {
     requestAnimationFrame(loop);
@@ -102,20 +114,19 @@ const Art = (() => {
     const busy = mouse.k > .03 || bits.length || Math.abs(openTo - open) > .002;
     if ((wait += dt) < (!GL ? .1 : busy ? .0155 : .032)) return; const a = performance.now();
     draw(Math.min(.2, wait), now); wait = 0; cost += (performance.now() - a - cost) * .05;
-    const s = Bloom.smooth((open - .38) / .3); if (Math.abs(s - shown) > .004) { shown = s; body.style.setProperty('--in', s); if (s > .5) body.classList.add('open'); }
-    if (open > .985) opened();
+    reveal();
   }
-  addEventListener('resize', () => { size(); if (paused) draw(0, performance.now()); });
+  addEventListener('resize', () => { size(); if (paused) settle(); });
   addEventListener('pointermove', (e) => { const v = Math.hypot(e.clientX - mouse.px, e.clientY - mouse.py); mouse.px = mouse.x = e.clientX; mouse.py = mouse.y = e.clientY; mouse.k = Math.min(1, mouse.k + v / 260); }, { passive: true });
-  document.fonts.load(FONT.replace('{}', 12)).then(() => document.fonts.load('800 90px "JetBrains Mono"')).then(() => { size(); if (still) { open = openTo = 1; draw(.05, 9000); body.style.setProperty('--in', 1); body.classList.add('open'); paused = true; opened(); } else requestAnimationFrame(loop); });
+  document.fonts.load(FONT.replace('{}', 12)).then(() => document.fonts.load('800 90px "JetBrains Mono"')).then(() => { size(); if (still) { openTo = 1; paused = true; settle(); } else requestAnimationFrame(loop); });
 
   return {
-    page(p) { page = p; }, whenOpen,
+    page(p) { page = p; if (paused) settle(); }, whenOpen,
     /** The app loading: the flower opens as far as things have got. */
-    load(k) { load = Math.max(load, k); openTo = load; },
+    load(k) { if (still) return; load = Math.max(load, k); openTo = load; },
     /** Minecraft starting: it closes up, then opens again with the real progress. */
-    grow(k) { openTo = .04 + .96 * k ** 1.5; }, storm(on) { openTo = on ? .04 : 1; },
+    grow(k) { if (!still) openTo = .04 + .96 * k ** 1.5; }, storm(on) { if (!still) openTo = on ? .04 : 1; },
     puff(el, n) { if (!el || paused) return; const r = el.getBoundingClientRect(); for (let i = 0; i < n; i++) bits.push({ x: r.left + Math.random() * r.width, y: r.top + Math.random() * 8, vx: (Math.random() - .5) * 260, vy: -60 - Math.random() * 170, t: 0, l: .6 + Math.random() * .6, n: i, w: Math.random() }); },
-    pause(p) { paused = !!p; body.classList.toggle('still', !!p); }, get cost() { return cost; }, get open() { return open; }, get gl() { return !!GL; },
+    pause(p) { paused = !!p || still; body.classList.toggle('still', !!p); if (p && open > .97) settle(); }, get cost() { return cost; }, get open() { return open; }, get gl() { return !!GL; },
   };
 })();
