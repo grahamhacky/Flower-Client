@@ -50,7 +50,7 @@ function createWindow() {
     minWidth: 1280,
     minHeight: 740,
     frame: false,
-    backgroundColor: '#141d45',
+    backgroundColor: '#08080b',
     show: false,
     title: 'Flower Client',
     icon: path.join(__dirname, 'build', 'icon.png'),
@@ -103,7 +103,6 @@ handle('account:logout', () => auth.logout());
 
 handle('modules:get', () => mods.readModules(inst()));
 handle('modules:set', (name, enabled) => mods.setModule(inst(), name, enabled));
-handle('modules:style', (key) => mods.applyStyle(inst(), key));
 handle('mods:performance', () => mods.PERFORMANCE);
 
 handle('system:get', () => ({ totalMb: jvm.totalMb(), recommended: jvm.recommend() }));
@@ -147,8 +146,6 @@ handle('modrinth:install', (id, opts) => modrinth.install(inst(), store.load().m
 handle('modrinth:project', (id) => modrinth.project(inst(), store.load().mcVersion, id));
 handle('modrinth:categories', (type) => modrinth.categories(type));
 handle('modrinth:uninstall', (id) => modrinth.uninstall(inst(), id));
-handle('discord:getAppId', () => mods.getDiscordAppId(inst()));
-handle('discord:setAppId', (id) => mods.setDiscordAppId(inst(), id));
 
 /**
  * Presets before 3.2 wrote settings that 1.21.11 ignores, so most of them never took effect. Puts those right in every
@@ -260,7 +257,7 @@ handle('gallery:saveText', async (name, dataUrl) => {
 });
 handle('mods:status', () => { const s = store.load(); return mods.perfStatus(inst(), s.mcVersion, s.performanceMods); });
 handle('migration:get', () => migrationReport);
-handle('app:info', () => ({ styles: mods.STYLES, version: app.getVersion(), mc: store.load().mcVersion, flowerBundled: !!mods.findBundledFlowerJar(store.load().mcVersion), flowerNative: mods.hasFlowerJar(store.load().mcVersion), platform: process.platform }));
+handle('app:info', () => ({ version: app.getVersion(), mc: store.load().mcVersion, flowerBundled: !!mods.findBundledFlowerJar(store.load().mcVersion), flowerNative: mods.hasFlowerJar(store.load().mcVersion), platform: process.platform }));
 
 handle('game:launch', (opts) => game.launch((type, payload) => {
   if (type === 'state' && payload === 'running' && store.load().closeOnLaunch) setTimeout(() => app.quit(), 1500);

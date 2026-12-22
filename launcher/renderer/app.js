@@ -130,7 +130,7 @@ function renderFind() {
   state.settings.servers.forEach((s) => all.push([s.name || s.address, 'join server', () => play({ server: s.address })]));
   state.modules.forEach((m) => all.push([m.name, m.enabled ? 'turn off' : 'turn on', () => setModule(m.id, !m.enabled)]));
   Object.entries(state.perfMeta).forEach(([k, m]) => all.push([m.name, state.settings.performanceMods[k] ? 'turn off' : 'turn on', () => setPerf(k, !state.settings.performanceMods[k])]));
-  [['Memory', 'java'], ['Java flags', 'java'], ['Window size', 'game'], ['Launcher folder', 'game'], ['Discord', 'discord'], ['Check for updates', 'about'], ['Game log', 'log']].forEach(([n, s]) => all.push([n, 'setting', () => { go('settings'); showSec(s); }]));
+  [['Memory', 'java'], ['Java flags', 'java'], ['Window size', 'game'], ['Launcher folder', 'game'], ['Check for updates', 'about'], ['Game log', 'log']].forEach(([n, s]) => all.push([n, 'setting', () => { go('settings'); showSec(s); }]));
   finds = all.filter(([n, k]) => !q || (n + ' ' + k).toLowerCase().includes(q)).slice(0, 10); findAt = 0;
   paintFind();
 }
@@ -169,8 +169,6 @@ function renderPlay() {
   let t = 'Getting your game ready.', warn = false;
   if (st === false || (act.length && act.every((m) => m.offline))) { warn = true; t = "You're offline, so Flower will use the mods you already have."; }
   else if (st) t = act.some((m) => m.latest && !m.installed) ? 'The first start takes a few minutes while Flower downloads what it needs.' : act.some((m) => m.installed && m.latest && !m.upToDate) ? 'A few updates will install when you press Play.' : "Everything is up to date. You're ready to play.";
-  const now = new Date(), left = Math.ceil((new Date(now.getFullYear(), 11, 25) - now) / 864e5);
-  $('#xmas').textContent = now.getMonth() !== 11 ? (now.getMonth() === 0 && now.getDate() < 3 ? 'Happy New Year' : '') : left > 1 ? `${left} days until Christmas` : left === 1 ? 'Christmas is tomorrow' : now.getDate() === 25 ? 'Merry Christmas' : '';
   $('#ready').textContent = t; $('#ready').classList.toggle('warn', warn);
 }
 async function refreshPerf() {
@@ -183,7 +181,7 @@ async function renderPlayPage() {
   try { state.worlds = await api.worlds.list(); } catch { state.worlds = []; }
   renderPlay(); renderServers();
 }
-on('go', 'click', (e) => { Art.puff(e.currentTarget, 44); play(); });
+on('go', 'click', (e) => { Art.puff(e.currentTarget, 60); play(); });
 document.addEventListener('click', (e) => { const b = e.target.closest('.btn.main'); if (b && !b.disabled) Art.puff(b, 12); });
 
 const pings = new Map();
@@ -225,6 +223,7 @@ function renderSteps(pct, text) {
   morph($('#steps'), STEPS.map((t, n) => `<div class="step ${n < k ? 'done' : n === k ? 'now' : ''}">${t}</div>`).join(''));
   $('#launch-bar').style.width = pct * 100 + '%'; $('#launch-pct').textContent = Math.round(pct * 100) + '%';
   if (text) $('#launch-text').textContent = text;
+  if (state.busy) Art.grow(pct);
 }
 async function play(opts = {}) {
   if (state.playing) { toast('Minecraft is already running'); return; }
@@ -245,7 +244,7 @@ on('launch-log', 'click', () => { sheet('launch', false); go('settings'); showSe
 api.game.onProgress(({ pct, text }) => renderSteps(pct, text));
 api.game.onState((s) => {
   if (s === 'starting') renderSteps(0.97, 'Minecraft is opening');
-  if (s === 'running') { state.playing = true; renderSteps(1, 'Have fun'); setTimeout(() => { sheet('launch', false); Art.storm(false); Art.pause(true); }, 1200); renderPlay(); }
+  if (s === 'running') { state.playing = true; renderSteps(1, 'Have fun'); setTimeout(() => { sheet('launch', false); Art.storm(false); Art.pause(true); }, 2600); renderPlay(); }
   if (s === 'closed') { state.busy = state.playing = false; Art.storm(false); Art.pause(state.settings.animatedBackground === false); sheet('launch', false); api.profiles.list().then((r) => { takeProfiles(r); return api.modules.get(); }).then((m) => { state.modules = m; go(state.page); refreshPerf(); }).catch(fail); }
 });
 api.game.onError((m) => fail(new Error(m)));
@@ -259,11 +258,8 @@ on('crash-file', 'click', () => lastCrash && api.game.openLog(lastCrash.file).ca
 on('crash-log', 'click', () => { sheet('crash', false); go('settings'); showSec('log'); });
 
 /* ------------------------------------------------------------- profiles */
-const STYLE = { pvp: ['PvP', 'Combos, reach, totems and keys'], survival: ['Survival', 'Coordinates, biome and days'], clean: ['Clean', 'Just FPS and zoom'] };
-const styleOn = (k) => { const on = state.styles && state.styles[k]; return on && state.modules.every((m) => ['discord', 'crosshair', 'hitcolor'].includes(m.id) || m.enabled === on.includes(m.id)); };
 /** What each one looks like in game, so nobody has to guess from the name. */
-const ICON = {"armor": "<path d=\"M12 3l7.5 2.5v6c0 4.7-3.2 7.8-7.5 9.5-4.3-1.7-7.5-4.8-7.5-9.5v-6z\"/>", "biome": "<path d=\"M12 3l5 6.5h-2.5L19 16H5l4.5-6.5H7zM12 16v5\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3.3 2\"/>", "combo": "<path d=\"M12.5 3c.8 3.6 5.5 5.6 5.5 11a6 6 0 0 1-12 0c0-2.4 1.2-3.8 2.2-5 .5 1.4 1.2 2 2 2.2C10 8 10.6 5 12.5 3z\"/>", "coords": "<path d=\"M12 21s7-6.2 7-11.3a7 7 0 0 0-14 0C5 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.8\" r=\"2.4\"/>", "counter": "<path d=\"M5 8.5h14l1 11.5H4z\"/><path d=\"M8.5 8.5a3.5 3.5 0 0 1 7 0\"/>", "cps": "<rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"6\"/><path d=\"M12 3v7M6 10h12\"/>", "crosshair": "<path d=\"M12 3v6M12 15v6M3 12h6M15 12h6\"/>", "day": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M18.4 5.6l-1 1M6.6 17.4l-1 1\"/>", "direction": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.5l-2 5-5 2 2-5z\"/>", "discord": "<path d=\"M4 5h16v11.5h-8.5L7 20.5v-4H4z\"/><path d=\"M8.5 10.7h.01M12 10.7h.01M15.5 10.7h.01\"/>", "effects": "<path d=\"M9.5 3h5M10.5 3v6L5.3 17.5A2.3 2.3 0 0 0 7.3 21h9.4a2.3 2.3 0 0 0 2-3.5L13.5 9V3M7.5 15h9\"/>", "fps": "<path d=\"M4.2 17.5a9 9 0 1 1 15.6 0\"/><path d=\"M12 13.5l4-4.5\"/>", "heart": "<path class=\"f\"  d=\"M12 20.5s-9-5.2-9-11.4A5 5 0 0 1 12 6.3a5 5 0 0 1 9 2.8c0 6.2-9 11.4-9 11.4z\"/>", "hitcolor": "<path d=\"M12 3.5s6.5 6.6 6.5 11a6.5 6.5 0 0 1-13 0c0-4.4 6.5-11 6.5-11z\"/>", "memory": "<rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"2\"/><path d=\"M10 3v3.5M14 3v3.5M10 17.5V21M14 17.5V21M3 10h3.5M3 14h3.5M17.5 10H21M17.5 14H21\"/>", "ping": "<path d=\"M4.5 19v-3M9.5 19v-6.5M14.5 19V9M19.5 19V5\"/>", "pops": "<path d=\"M12 20s-8-4.7-8-10.2A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 8 2.3C20 15.3 12 20 12 20z\"/><path d=\"M12.5 8.5L10.5 12h3l-2 3.5\"/>", "reach": "<path d=\"M3 12h18M6.5 8L3 12l3.5 4M17.5 8l3.5 4-3.5 4\"/>", "server": "<rect x=\"3.5\" y=\"4\" width=\"17\" height=\"6.5\" rx=\"2\"/><rect x=\"3.5\" y=\"13.5\" width=\"17\" height=\"6.5\" rx=\"2\"/><path d=\"M7.5 7.3h.01M7.5 16.8h.01\"/>", "speed": "<path d=\"M13 3L5 13.5h6L10 21l8-10.5h-6z\"/>", "togglesprint": "<path d=\"M5 6l6 6-6 6M13 6l6 6-6 6\"/>", "zoom": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5L21 21M10.5 8v5M8 10.5h5\"/>"};
-const LOOK = Object.fromEntries(Object.entries({"target": "<div class=\"hud tgt\"><i>@heart@</i><div><b>Opponent</b><em></em></div></div>", "reach": "<div class=\"hud\">@reach@<b>2.84</b><s>blocks</s></div>", "combo": "<div class=\"hud\">@combo@<b>7</b><s>hits</s></div>", "pops": "<div class=\"hud\">@pops@<s>You</s><b>0</b><s>Them</s><b>1</b></div>", "cps": "<div class=\"hud\">@cps@<b>9 | 2</b><s>CPS</s></div>", "counter": "<div class=\"hud\">@counter@<b>3</b><s>totems</s></div>", "armor": "<div class=\"hud\">@armor@<b>81%</b></div>", "fps": "<div class=\"hud\">@fps@<b>240</b><s>FPS</s></div>", "ping": "<div class=\"hud\">@ping@<b>41</b><s>ms</s></div>", "coords": "<div class=\"hud\">@coords@<b>12  64  -208</b></div>", "direction": "<div class=\"hud\">@direction@<b>North</b></div>", "speed": "<div class=\"hud\">@speed@<b>5.6</b><s>blocks/s</s></div>", "effects": "<div class=\"hud\">@effects@<b>Speed II</b><s>0:48</s></div>", "biome": "<div class=\"hud\">@biome@<b>Cherry grove</b></div>", "server": "<div class=\"hud\">@server@<b>play.example.net</b></div>", "day": "<div class=\"hud\">@day@<b>Day 128</b></div>", "clock": "<div class=\"hud\">@clock@<b>3:12 PM</b></div>", "memory": "<div class=\"hud\">@memory@<b>1.4 / 4.0</b><s>GB</s></div>", "togglesprint": "<div class=\"hud\">@togglesprint@<b>Always sprinting</b></div>", "discord": "<div class=\"hud\">@discord@<b>Playing Flower</b></div>", "zoom": "<div class=\"hud\">@zoom@<b>Hold C</b></div>", "hitcolor": "<div class=\"hud\">@hitcolor@<b>Ouch</b></div>", "crosshair": "<div class=\"hud bare\">@crosshair@</div>", "keystrokes": "<div class=\"hk\"><b class=\"d\">W</b><span><b>A</b><b>S</b><b>D</b></span></div>"}).map(([k, v]) => [k, v.replace(/@(\w+)@/g, (_, n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`)]));
+const LOOK = { effects: 'Speed II  1:12', cps: '9 | 2', clock: '3:12 PM', ping: '41', coords: '12 64 -208' };
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const box = $('#pf-body'); box.style.setProperty('scroll-behavior', 'auto'); state.tab = b.dataset.v; box.innerHTML = ''; renderDetail(); box.scrollTop = 0; box.style.removeProperty('scroll-behavior'); fresh(box); });
 function renderProfiles() { renderDetail(); }
 function renderDetail() {
@@ -272,10 +268,9 @@ function renderDetail() {
   const box = $('#pf-body'); morph(box, ({ screen: tabScreen, speed: tabSpeed, mods: tabMods, setups: tabSetups })[state.tab](!!$('details[open]', box)));
 }
 const tiles = (list) => `<div class="tiles">${list.map(([a, v, n, d, on]) => `<button class="tile ${on ? 'on' : ''}" data-${a}="${v}"><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join('')}</div>`;
-const tabScreen = () => `<p>Pick a style, or click anything below to turn it on or off. </p>
-  ${tiles(Object.entries(STYLE).map(([k, [n, d]]) => ['style', k, n, d, styleOn(k)]))}
-  ${[['PvP', 'For fighting'], ['HUD', 'Handy info'], ['World', 'About the world'], ['Utility', 'Extras']].map(([c, n]) => `<h2>${n}</h2><div class="mods">${state.modules.filter((m) => m.category === c).map((m) => `<button class="tile mod ${m.enabled ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${m.enabled}"><div class="pv">${LOOK[m.id] || ''}</div><div class="ft"><span><b>${esc(m.name)}</b>${esc(m.desc)}</span><i class="tg ${m.enabled ? 'on' : ''}"></i></div></button>`).join('')}</div>`).join('')}
-  <p>To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>`;
+const tabScreen = () => `<p>Click one to turn it on or off.</p>
+  ${state.modules.map((m) => `<button class="feat ${m.enabled ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${m.enabled}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span><em>${LOOK[m.id] || ''}</em><i class="tg ${m.enabled ? 'on' : ''}"></i></button>`).join('')}
+  <p style="margin-top:14px">To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>`;
 function tabSpeed(open) {
   const s = state.settings, l = s.lastLaunch, sum = l ? l.mods + l.files + l.load : 1;
   const perf = Object.entries(state.perfMeta).map(([slug, m]) => ({ slug, ...m, ...((state.perf || []).find((x) => x.slug === slug) || {}) }));
@@ -290,10 +285,9 @@ function tabSpeed(open) {
 const tabMods = () => { const added = Object.entries(state.installed); return `<p>${added.length ? `Everything you've added to ${esc(cur().name)}.` : "You haven't added any mods yet. Flower already includes the ones that make the game faster."}</p>
   ${added.map(([id, x]) => `<div class="row"><span class="g"><b>${esc(x.title)}</b><span class="t2">${esc(x.dependency ? 'Needed by another mod' : KIND[x.type] || 'Mod')}</span></span><button class="btn" data-rm="${esc(id)}">Remove</button></div>`).join('')}
   <div class="acts"><button class="btn main" data-a="more">Find mods</button><button class="btn" data-a="open">Open mods folder</button></div>`; };
-const tabSetups = () => `<p>A setup is a separate set of mods and settings. Make one for PvP and one for survival, and swap any time. Your worlds and photos are in all of them.</p>
+const tabSetups = () => `<p>A setup is a separate set of mods and settings. Make one for each way you play, and swap any time. Your worlds and photos are in all of them.</p>
   ${state.profiles.map((p) => `<div class="row ${p.selected ? 'on' : ''}" data-id="${esc(p.id)}"><span class="g"><b>${esc(p.name)}</b><span class="t2">${plural(p.mods, 'mod')}, ${ago(p.lastPlayed)}</span></span>${p.selected ? `<button class="btn" data-a="code">Share</button><button class="btn" data-a="dup">Copy</button><button class="btn" data-a="rename">Rename</button>${p.id === 'main' ? '' : '<button class="btn" data-a="del">Delete</button>'}` : '<button class="btn main" data-a="use">Use this</button>'}</div>`).join('')}
   <div class="acts"><button class="btn main" data-a="new">New setup</button><button class="btn" data-a="import">Use a friend's code</button><button class="btn" data-a="file">Open a modpack file</button></div>`;
-async function useStyle(k) { try { state.modules = await api.modules.style(k); if (state.page === 'profiles') renderDetail(); return true; } catch (e) { fail(e); } }
 const KIND = { mod: 'Mod', resourcepack: 'Resource pack', shader: 'Shader' };
 async function loadInstalled() { try { state.installed = await api.modrinth.installed(); } catch { state.installed = {}; } }
 async function afterSwitch(r) {
@@ -323,7 +317,6 @@ $('#pf-body').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.mod) return setModule(d.mod, !b.classList.contains('on'));
-  if (d.style) { if (await useStyle(d.style)) toast(`${STYLE[d.style][0]} style is on`); return; }
   if (d.perf) return setPerf(d.perf, !b.classList.contains('on'));
   if (d.preset) { try { const r = await api.presets.apply(d.preset); state.settings = r.settings; await refreshPerf(); toast(`${$('b', b).textContent} is on`); } catch (x) { fail(x); } return; }
   if (d.rm) { b.disabled = true; try { await api.modrinth.uninstall(d.rm); await loadInstalled(); takeProfiles(await api.profiles.list()); renderProfiles(); } catch (x) { fail(x); } return; }
@@ -466,7 +459,7 @@ function paintShot() {
   o.width = C; o.height = R; const oc = o.getContext('2d'); oc.drawImage(i, 0, 0, C, R);
   const d = oc.getImageData(0, 0, C, R).data, L = new Float32Array(C * R); let lo = 1, hi = 0;
   for (let k = 0; k < L.length; k++) { L[k] = (d[k * 4] * 0.3 + d[k * 4 + 1] * 0.59 + d[k * 4 + 2] * 0.11) / 255; lo = Math.min(lo, L[k]); hi = Math.max(hi, L[k]); }
-  g.fillStyle = '#0f0d0f'; g.fillRect(0, 0, W, H); g.font = `600 ${fs}px "Commit Mono"`; g.textBaseline = 'top';
+  g.fillStyle = '#0f0d0f'; g.fillRect(0, 0, W, H); g.font = `700 ${fs}px "JetBrains Mono"`; g.textBaseline = 'top';
   for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
     const k = y * C + x, v = Math.pow((L[k] - lo) / Math.max(0.05, hi - lo), 0.8), r = d[k * 4], gr = d[k * 4 + 1], b = d[k * 4 + 2];
     g.fillStyle = `rgba(${r},${gr},${b},.38)`; g.fillRect(x * cw, y * ch, cw + 0.5, ch + 0.5);
@@ -593,7 +586,7 @@ function initServer() {
 /* ------------------------------------------------------------- settings */
 const range = (r) => r.style.setProperty('--f', ((r.value - r.min) / (r.max - r.min)) * 100 + '%');
 async function save(patch) { try { state.settings = await api.settings.set(patch); } catch (e) { fail(e); } return state.settings; }
-const SECS = { game: 'Game', java: 'Memory', discord: 'Discord', about: 'Updates', log: 'Game log' };
+const SECS = { game: 'Game', java: 'Memory', about: 'Updates', log: 'Game log' };
 function showSec(s) { state.sec = s; $('#sec-title').textContent = SECS[s]; $$('#snav button').forEach((b) => b.classList.toggle('on', b.dataset.sec === s)); $$('.sec').forEach((x) => x.classList.toggle('on', x.dataset.sec === s)); if (s === 'log') logEl.scrollTop = logEl.scrollHeight; }
 $('#snav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showSec(b.dataset.sec); });
 const UPD = { idle: 'Up to date', checking: 'Checking', available: 'An update is available', downloading: 'Downloading', ready: 'Restart to install', error: "Couldn't check", unsupported: 'Updates work in the installed app' };
@@ -607,7 +600,6 @@ function renderSettings() {
   ram.value = s.autoJvm ? rec.ramMb : s.ramMb; ram.disabled = !!s.autoJvm; range(ram);
   $('#ram-out').textContent = gb(+ram.value) + (s.autoJvm ? ', picked for your PC' : '');
   $('#jvmArgs').value = (s.autoJvm ? rec.jvmArgs : s.jvmArgs) || ''; $('#jvmArgs').disabled = !!s.autoJvm; $('#javaPath').textContent = s.javaPath || 'Java 21, downloaded for you';
-  api.discord.getAppId().then((v) => { $('#discordAppId').value = v; }).catch(() => {});
   $('#about-ver').firstChild.textContent = `Flower ${state.info.version}`;
   api.updater.state().then((u) => { if (u && u.status) $('#update-status').textContent = UPD[u.status] || ''; }).catch(() => {});
 }
@@ -623,8 +615,6 @@ on('jvmArgs', 'change', async (e) => { await save({ jvmArgs: e.target.value.trim
 on('open-dir', 'click', () => api.settings.openGameDir().catch(fail));
 on('browse-dir', 'click', async () => { try { const d = await api.settings.pickFolder(); if (d) { await save({ gameDir: d }); await afterSwitch(await api.profiles.list()); } } catch (e) { fail(e); } });
 on('browse-java', 'click', async () => { try { const p = await api.settings.pickJava(); if (p) { await save({ javaPath: p }); renderSettings(); } } catch (e) { fail(e); } }); on('clear-java', 'click', async () => { await save({ javaPath: '' }); renderSettings(); });
-on('discordAppId', 'change', async (e) => { try { e.target.value = await api.discord.setAppId(e.target.value); toast('Saved'); } catch (x) { fail(x); } });
-on('discord-help', 'click', () => window.open('https://discord.com/developers/applications', '_blank')); on('open-gh', 'click', () => window.open('https://github.com/grahamhacky/Flower-Client/releases', '_blank'));
 const logEl = $('#log');
 function appendLog(l) { addLine(logEl, l, /\b(ERROR|FATAL|Exception)\b|\[error\]/.test(l) ? 'err' : /\bWARN\b|\[warn\]/i.test(l) ? 'a' : ''); }
 api.game.onLog(appendLog);
@@ -647,25 +637,24 @@ on('copy-log', 'click', async () => { try { await navigator.clipboard.writeText(
 })();
 
 /* ------------------------------------------------------------- boot */
-setTimeout(() => document.body.classList.remove('boot'), 3200);
-const wStep = (n) => [1, 2, 3].forEach((k) => { $('.step' + k).hidden = k !== n; });
-$('#w-styles').innerHTML = Object.entries(STYLE).map(([k, [n, d]]) => `<button class="tile" data-style="${k}"><b>${n}</b><span>${d}</span></button>`).join('');
-$('#w-styles').addEventListener('click', async (e) => { const b = e.target.closest('[data-style]'); if (b && await useStyle(b.dataset.style)) wStep(2); });
-on('w-auto', 'click', (e) => busyBtn(e.currentTarget, 'Checking...', async () => { const r = await api.bench.run(); state.settings = (await api.presets.apply(r.preset)).settings; $('#w-result').textContent = `${r.presetName} fits your PC, so that's what you'll get.`; refreshPerf(); wStep(3); }));
-on('w-skip', 'click', () => { $('#w-result').textContent = 'You can check your PC later under My setup, Speed.'; wStep(3); });
-on('welcome-go', 'click', () => { sheet('welcome', false); save({ seen3: true, seen31: true }); });
+const wStep = (n) => [1, 2].forEach((k) => { $('.step' + k).hidden = k !== n; });
+on('w-auto', 'click', (e) => busyBtn(e.currentTarget, 'Checking...', async () => { const r = await api.bench.run(); state.settings = (await api.presets.apply(r.preset)).settings; $('#w-result').textContent = `${r.presetName} fits your PC, so that's what you'll get.`; refreshPerf(); wStep(2); }));
+on('w-skip', 'click', () => { $('#w-result').textContent = 'You can check your PC later under My setup, Speed.'; wStep(2); });
+on('welcome-go', 'click', () => { sheet('welcome', false); save({ seen3: true, seen31: true, seen40: true }); });
 (async function boot() {
   try {
+    Art.load(.12); // the flower opens as things arrive
     const [info, settings, account, modules, perfMeta, pres, system, prof, mig] = await Promise.all([api.app.info(), api.settings.get(), api.account.get().catch(() => null), api.modules.get().catch(() => []), api.modules.performance(), api.presets.get(), api.system.get(), api.profiles.list(), api.migration.get().catch(() => null)]);
+    Art.load(.55);
     Object.assign(state, { info, settings, account, modules, perfMeta, presets: pres.list, system });
     takeProfiles(prof);
     Art.pause(settings.animatedBackground === false);
-    await loadInstalled(); state.styles = info.styles;
-    renderAccount(); initServer(); go('play'); refreshPerf();
+    await loadInstalled(); Art.load(.8);
+    renderAccount(); initServer(); go('play'); refreshPerf(); Art.load(1);
     if (!settings.seen3) {
       $('#mig').textContent = mig && mig.error ? `Moving your old files didn't finish: ${mig.error}. Nothing was deleted.` : mig && mig.copied ? `${plural(mig.copied.length, 'world')} from your older versions ${mig.copied.length === 1 ? 'was' : 'were'} copied in. The originals are still where they were.` : mig && mig.moved && mig.moved.length ? 'Your worlds and settings came along.' : '';
-      wStep(1); sheet('welcome');
-    } else if (!settings.seen31) { toast('Flower has a simpler look', 'Profiles moved to My setup. Nothing of yours changed.', 'ok', 9000); save({ seen31: true }); }
+      wStep(1); Art.whenOpen.then(() => sheet('welcome'));
+    } else if (!settings.seen40) { toast('Flower has a new look', 'In game there are now five things to show, and nothing else. Your worlds, mods and setups are untouched.', 'ok', 12000); save({ seen31: true, seen40: true }); }
     if (!info.flowerBundled) appendLog('[warn] This build has no Flower mod inside.');
-  } catch (e) { fail(new Error("Couldn't load your settings: " + e.message)); }
+  } catch (e) { Art.load(1); fail(new Error("Couldn't load your settings: " + e.message)); }
 })();

@@ -1,142 +1,121 @@
-/* Everything alive behind the glass: the village lights, chimney smoke, falling snow that moves out of the way
-   of the mouse, a sleigh now and then, the string of lights, and the snow lying on each pane. */
-(function () {
-  const $ = (id) => document.getElementById(id), snow = $('snow'), wire = $('lights'), scene = $('scene'), g = snow.getContext('2d'), l = wire.getContext('2d');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 0, H = 0, page = 'play', paused = false, flakes = [], bulbs = [], bits = [], smoke = [], shoot = null, sleigh = null, storm = 0, stormTo = 0;
-  const mouse = { x: -999, y: -999, vx: 0, vy: 0 }, view = { x: 0, y: 0, tx: 0, ty: 0 };
-  // where the chimneys are in the render, as a share of its width and height, with how big their smoke should be
-  const CHIMNEYS = [[0.3637, 0.5145, 1.12], [0.2163, 0.5210, 1], [0.5137, 0.5405, 0.94], [0.9096, 0.5040, 0.98]];
+'use strict';
+/*
+ * Puts the living flower (bloom.js) on the window, one grid of characters for everything: the flower, the word Flower,
+ * loose petals. The graphics card draws the characters; without one, a slower plain canvas does.
+ */
+const Art = (() => {
+  const cv = document.getElementById('flower'), body = document.body, FONT = '700 {}px "JetBrains Mono"';
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const WORD = '#%@&8#@%';
+  let W = 0, H = 0, ch = 9, cw = 5.4, cols = 0, rows = 0, lum, hue, data, page = 'play', paused = false, cost = 0;
+  let open = 0, openTo = 0, load = 0, shown = 0, at = { x: .775, y: .55, r: .6, a: 1 }, word = null, wordK = 0, bits = [], drift = [];
+  const mouse = { x: -999, y: -999, k: 0, px: 0, py: 0 };
+  // where the flower goes on each page: middle, size, how bright
+  const PLACE = { play: [.775, .55, .6, 1], other: [.93, .72, .8, .2] };
 
-  const make = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return c; };
-  const soft = (rgb, size, mid) => make(size, size, (x) => { const r = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); r.addColorStop(0, `rgba(${rgb},1)`); r.addColorStop(mid, `rgba(${rgb},.55)`); r.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = r; x.fillRect(0, 0, size, size); });
-  const FLAKE = soft('255,255,255', 32, 0.45), PUFF = soft('196,208,240', 64, 0.4), GLOW = { red: soft('255,70,70', 64, 0.3), gold: soft('255,200,115', 64, 0.3) };
-  const pix = (rows, col, s) => make(rows[0].length * s, rows.length * s, (x) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (col[c]) { x.fillStyle = col[c]; x.fillRect(i * s, j * s, s, s); } })));
-  const DEER = ['.........#.#..', '..........##..', '..........###.', '.#......#####n', '.########.##..', '.#########....', '..########....', '..#.#..#.#....', '.#...##...#...'];
-  const SLED = ['....w..........', '...rrr.....#...', '...fff....g#...', 'g..rrrr..g##...', '#g.rrrrrg###...', '.##########....', '..#########....', '..#..#...#..#..', '.gggggggggggg..'];
-  const COL = { '#': '#0a1029', n: '#ff4b4b', r: '#b3192c', w: '#fff', f: '#e8c2a6', g: '#d8a94a' }, deer = pix(DEER, COL, 3), sled = pix(SLED, COL, 3);
+  /* ---- drawing characters */
+  const GL = (() => {
+    let g; try { g = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); } catch { /* no graphics card */ }
+    if (!g) return null;
+    const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; }, p = g.createProgram();
+    g.attachShader(p, sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));
+    g.attachShader(p, sh(g.FRAGMENT_SHADER, `precision highp float;uniform sampler2D D,F;uniform vec2 C,G;uniform float H,N;
+      void main(){vec2 q=vec2(gl_FragCoord.x,H-gl_FragCoord.y)/C,c=floor(q);if(c.x>=G.x||c.y>=G.y){gl_FragColor=vec4(.0314,.0314,.0431,1);return;}
+      vec4 d=texture2D(D,(c+.5)/G);float n=floor(d.a*255.+.5);vec2 f=q-c;float k=n<.5?0.:texture2D(F,vec2((n+clamp(f.x,.02,.98))/N,f.y)).r;
+      gl_FragColor=vec4(mix(vec3(.0314,.0314,.0431),d.rgb,k),1);}`));
+    g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) return null;
+    g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    g.enableVertexAttribArray(0); g.bindAttribLocation(p, 0, 'a'); const a = g.getAttribLocation(p, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+    const U = (n) => g.getUniformLocation(p, n), tex = (u) => { const t = g.createTexture(); g.activeTexture(g.TEXTURE0 + u); g.bindTexture(g.TEXTURE_2D, t); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, u ? g.LINEAR : g.NEAREST], [g.TEXTURE_MAG_FILTER, u ? g.LINEAR : g.NEAREST]]) g.texParameteri(g.TEXTURE_2D, k, v); };
+    tex(0); tex(1); g.uniform1i(U('D'), 0); g.uniform1i(U('F'), 1);
+    return { g, U };
+  })();
+  const GLYPHS = Bloom.RAMP + '&8*'; // the flower's shades, then what the word uses
+  const two = GL ? null : cv.getContext('2d', { alpha: false });
+  function atlas(dpr) {
+    if (!GL) return;
+    const w = Math.ceil(cw * dpr * 2), h = Math.ceil(ch * dpr * 2), c = document.createElement('canvas'), x = (c.width = w * GLYPHS.length, c.height = h, c.getContext('2d'));
+    x.fillStyle = '#000'; x.fillRect(0, 0, c.width, h); x.fillStyle = '#fff'; x.font = FONT.replace('{}', ch * dpr * 2 * .98); x.textAlign = 'center'; x.textBaseline = 'middle';
+    [...GLYPHS].forEach((s, i) => x.fillText(s, (i + .5) * w, h * .53));
+    const { g } = GL; g.activeTexture(g.TEXTURE1); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c); g.uniform1f(GL.U('N'), GLYPHS.length);
+  }
 
-  const fit = (c, x) => { const d = Math.min(2, devicePixelRatio || 1); c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); };
-  const cover = (u, v) => { const k = Math.max(W / 16, H / 9) * 1.03, w = 16 * k, h = 9 * k; return [(W - w) / 2 + u * w + view.x, (H - h) / 2 + v * h + view.y, k / 80]; };
   function size() {
-    W = innerWidth; H = innerHeight; fit(snow, g); fit(wire, l);
-    flakes = Array.from({ length: Math.round(W / 7) }, () => { const z = Math.random(); return { x: Math.random() * W, y: Math.random() * H, r: 1.3 + z * z * 4.6, v: 16 + z * 42, s: Math.random() * 9, a: 0.3 + z * 0.6, z, vx: 0, vy: 0 }; });
-    bulbs = []; for (let s = 0; s < 5; s++) for (let i = 0; i < 9; i++) bulbs.push({ s, t: (i + 0.5) / 9, p: Math.random() * 6.3, red: (s * 9 + i) % 3 === 1 });
-    draw(0, performance.now()); caps();
+    W = innerWidth; H = innerHeight; const dpr = Math.min(2, devicePixelRatio || 1);
+    ch = Math.max(7.5, Math.min(13, H / 88)); cw = ch * .6; cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
+    lum = new Float32Array(cols * rows); hue = new Float32Array(cols * rows); data = new Uint8Array(cols * rows * 4);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    if (GL) { const { g, U } = GL; g.viewport(0, 0, cv.width, cv.height); g.uniform2f(U('C'), cw * dpr, ch * dpr); g.uniform2f(U('G'), cols, rows); g.uniform1f(U('H'), cv.height); }
+    else { two.setTransform(dpr, 0, 0, dpr, 0, 0); two.font = FONT.replace('{}', ch); two.textBaseline = 'top'; }
+    atlas(dpr); lettering();
   }
 
-  function draw(dt, t) {
-    g.clearRect(0, 0, W, H);
-    storm += (stormTo - storm) * Math.min(1, dt * 1.6);
-    view.x += (view.tx - view.x) * Math.min(1, dt * 3.2); view.y += (view.ty - view.y) * Math.min(1, dt * 3.2);
-    scene.style.transform = `translate3d(${view.x.toFixed(2)}px,${view.y.toFixed(2)}px,0) scale(1.03)`;
+  /** The word Flower as a stencil on the same grid. */
+  function lettering() {
+    const px = Math.max(96, Math.min(176, W * .106)), w = Math.ceil(px * 3.55 / cw), h = Math.ceil(px * 1.08 / ch), K = 4, c = document.createElement('canvas'), x = (c.width = w * K, c.height = h * K, c.getContext('2d', { willReadFrequently: true }));
+    x.scale(K / cw, K / ch); x.font = `800 ${px}px "JetBrains Mono"`; x.letterSpacing = -px * .055 + 'px'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.fillText('Flower', 0, px * .86);
+    const d = x.getImageData(0, 0, w * K, h * K).data, on = new Uint8Array(w * h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let a = 0; for (let v = 0; v < K; v++) for (let u = 0; u < K; u++) a += d[((j * K + v) * w * K + i * K + u) * 4 + 3]; on[j * w + i] = a > K * K * 118 ? 1 : 0; }
+    word = { on, w, h, x: Math.round(42 / cw), y: Math.round(Math.max(92, H * .15) / ch) };
+  }
 
-    // smoke from the four chimneys
-    if (dt) for (const c of CHIMNEYS) if (Math.random() < dt * 2.6) smoke.push({ c, age: 0, life: 5 + Math.random() * 3, s: Math.random() * 9, k: 0.8 + Math.random() * 0.5 });
-    smoke = smoke.filter((p) => (p.age += dt) < p.life);
-    for (const p of smoke) {
-      const [x, y, k] = cover(p.c[0], p.c[1]), q = p.age / p.life, r = (10 + q * 34) * p.k * p.c[2] * k;
-      g.globalAlpha = 0.5 * Math.min(1, q * 9) * Math.pow(1 - q, 1.4); g.drawImage(PUFF, x + (q * q * 46 + Math.sin(t / 900 + p.s) * 4 * q) * k - r, y - q * 92 * k - r, r * 2, r * 2);
+  const put = (i, j, r, g, b, n) => { if (i < 0 || j < 0 || i >= cols || j >= rows) return; const q = (j * cols + i) * 4; data[q] = r; data[q + 1] = g; data[q + 2] = b; data[q + 3] = n; };
+
+  function draw(dt, now) {
+    const t = now / 1000, to = page === 'play' ? PLACE.play : PLACE.other, e = 1 - Math.exp(-dt * 4.5), R0 = Math.min(H, W * .72);
+    at.x += (to[0] - at.x) * e; at.y += (to[1] - at.y) * e; at.r += (to[2] - at.r) * e; at.a += (to[3] - at.a) * e;
+    // the flower never jumps: it opens at most this fast, however quickly things load
+    const d = openTo - open; open += Math.max(-1.1 * dt, Math.min(.46 * dt, d));
+    mouse.k *= Math.exp(-dt * 1.7);
+    const cx = W * at.x + (mouse.x > 0 ? (mouse.x / W - .5) * -14 : 0), cy = H * at.y + (mouse.y > 0 ? (mouse.y / H - .5) * -10 : 0);
+    Bloom.shade(lum, hue, cols, rows, cw, ch, cx, cy, R0 * at.r, t, open, mouse);
+    for (let i = 0, q = 0; i < lum.length; i++, q += 4) {
+      const l = lum[i]; if (l < .015) { data[q + 3] = 0; continue; }
+      const c = Bloom.colour(hue[i]), k = (.42 + .58 * l) * at.a; data[q] = c[0] * k; data[q + 1] = c[1] * k; data[q + 2] = c[2] * k; data[q + 3] = Bloom.glyph(l);
     }
-
-    // a shooting star, and the sleigh crossing in front of the moon
-    if (!shoot && dt && Math.random() < dt / 16) shoot = { x: W * (0.1 + Math.random() * 0.5), y: H * (0.05 + Math.random() * 0.16), a: 0 };
-    if (shoot) {
-      shoot.a += dt / 0.7; const q = shoot.a; if (q >= 1) shoot = null; else {
-        const x = shoot.x + q * 240, y = shoot.y + q * 74, n = g.createLinearGradient(x, y, x - 110, y - 34); n.addColorStop(0, `rgba(255,255,255,${0.95 * Math.sin(q * 3.14)})`); n.addColorStop(1, 'rgba(255,255,255,0)');
-        g.globalAlpha = 1; g.strokeStyle = n; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 110, y - 34); g.stroke();
-      }
+    // loose petals drifting off once it's open
+    if (page === 'play' && open > .9 && drift.length < 16 && Math.random() < dt * 1.3) { const a = Math.random() * 6.3, r = R0 * at.r * .8; drift.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, v: 12 + Math.random() * 16, p: Math.random() * 6, t: 0 }); }
+    drift = drift.filter((p) => { p.t += dt; p.y += p.v * dt; p.x -= (10 + 14 * Math.sin(p.t * 1.6 + p.p)) * dt; const k = Math.min(1, p.t * 2) * Math.max(0, 1 - p.t / 11) * at.a, i = Math.round(p.x / cw), j = Math.round(p.y / ch), s = Math.sin(p.t * 2.4 + p.p) > 0 ? 1 : 0; put(i, j, 255 * k, 143 * k, 166 * k, 10); put(i + 1, j - s, 210 * k, 90 * k, 122 * k, 7); put(i + 1 - s, j + 1, 160 * k, 50 * k, 88 * k, 5); return p.t < 11 && p.y < H; });
+    // the word, typed in from the left, its letters always shuffling a little
+    wordK += ((page === 'play' && open > .3 ? 1 : 0) - wordK) * (1 - Math.exp(-dt * (page === 'play' ? 2.6 : 9)));
+    if (wordK > .05) for (let j = 0; j < word.h; j++) for (let i = 0; i < word.w; i++) {
+      if (!word.on[j * word.w + i] || i > word.w * wordK * 1.06) continue;
+      const X = word.x + i, Y = word.y + j, dx = X * cw - mouse.x, dy = Y * ch - mouse.y, near = Math.exp(-(dx * dx + dy * dy) / 5200), edge = Math.max(0, 1 - (word.w * wordK * 1.06 - i) / 5) * (wordK < .97 ? 1 : 0);
+      const s = WORD[(i * 7 + j * 13 + Math.floor(t * 1.6 + ((i * 31 + j * 17) % 11) / 11)) % WORD.length], h = Math.max(near, edge);
+      put(X, Y, 255, 255 - 112 * h, 255 - 89 * h, GLYPHS.indexOf(s));
     }
-    if (!sleigh && dt && page === 'play' && t > next) sleigh = { q: 0 };
-    if (sleigh) {
-      sleigh.q += dt / 17; if (sleigh.q >= 1) { sleigh = null; next = t + 50000 + Math.random() * 40000; } else {
-        const q = sleigh.q, at = (o) => [q * (W + 420) - 200 - o, H * 0.30 - Math.sin(q * 3.1) * H * 0.12 + Math.sin((q * 34) - o / 60) * 5];
-        g.globalAlpha = 0.95; g.imageSmoothingEnabled = false;
-        const [sx, sy] = at(150), k = 0.72; g.strokeStyle = 'rgba(216,169,74,.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx + 30, sy + 10);
-        for (const o of [90, 45, 0]) { const [x, y] = at(o); g.lineTo(x + 12, y + 11); } g.stroke();
-        for (const o of [90, 45, 0]) { const [x, y] = at(o); g.drawImage(deer, x, y, deer.width * k, deer.height * k); }
-        g.drawImage(sled, sx, sy, sled.width * k, sled.height * k); g.imageSmoothingEnabled = true;
-        const [nx, ny] = at(0); g.globalAlpha = 0.8; g.drawImage(GLOW.red, nx + 28 - 9, ny + 7 - 9, 18, 18);
-        if (Math.random() < dt * 40) bits.push({ x: sx, y: sy + 14, vx: -20 - Math.random() * 20, vy: 6 + Math.random() * 16, g: 6, r: 2 + Math.random() * 2, age: 0, life: 1.4, gold: true });
-      }
-    }
-
-    // snow: heavier flakes are nearer, move faster and shift more with the mouse
-    const wind = Math.sin(t / 7000) * 12 + Math.sin(t / 2300) * 5 + storm * 190;
-    mouse.vx *= 0.9; mouse.vy *= 0.9;
-    for (const f of flakes) {
-      const dx = f.x - mouse.x, dy = f.y - mouse.y, d2 = dx * dx + dy * dy;
-      if (d2 < 9000) { const k = (1 - d2 / 9000) * dt * 9; f.vx += mouse.vx * k + dx * k * 0.5; f.vy += mouse.vy * k * 0.7; }
-      f.vx *= 1 - Math.min(1, dt * 1.8); f.vy *= 1 - Math.min(1, dt * 1.8);
-      f.x += (f.vx + wind * (0.35 + f.z) + Math.sin(t / 1500 + f.s) * 9) * dt; f.y += (f.v * (1 + storm * 2.4) + f.vy) * dt;
-      if (f.y > H + 8) { f.y = -8; f.x = Math.random() * (W + 80) - 40; } if (f.x > W + 12) f.x = -10; else if (f.x < -12) f.x = W + 10;
-      g.globalAlpha = f.a; g.drawImage(FLAKE, f.x + view.x * f.z * 1.6 - f.r, f.y - f.r, f.r * 2, f.r * 2);
-    }
-    // loose snow knocked off the buttons
-    bits = bits.filter((b) => (b.age += dt) < b.life);
-    l.clearRect(0, 0, W, H);
-    for (const b of bits) { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const c = b.gold ? g : l; c.globalAlpha = 1 - b.age / b.life; c.drawImage(b.gold ? GLOW.gold : FLAKE, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); }
-    l.globalAlpha = g.globalAlpha = 1;
-    if (page === 'play') lights(t);
+    bits = bits.filter((b) => { b.t += dt; b.vy += 340 * dt; b.x += b.vx * dt; b.y += b.vy * dt; const k = 1 - b.t / b.l; put(Math.round(b.x / cw), Math.round(b.y / ch), 255 * k, (143 + b.w * 90) * k, (166 + b.w * 70) * k, 6 + (b.n % 6)); return k > 0; });
+    show();
   }
-  let next = performance.now() + 9000;
-
-  function lights(t) {
-    const n = 5, x0 = 46, w = (W - 92) / n, sag = (s) => 24 + Math.sin(t / 1700 + s * 1.3) * 1.8 + storm * 5 * Math.sin(t / 260 + s), lean = (s) => Math.sin(t / 2100 + s) * 2.4;
-    l.strokeStyle = '#0b1a1a'; l.lineWidth = 2; l.beginPath();
-    for (let s = 0; s < n; s++) for (let i = 0; i <= 18; i++) { const q = i / 18, k = Math.sin(q * Math.PI), x = x0 + (s + q) * w + lean(s) * k, y = 74 + k * sag(s); if (i || s) l.lineTo(x, y); else l.moveTo(x, y); }
-    l.stroke();
-    const since = t - born;
-    bulbs.forEach((b, i) => {
-      const q = Math.sin(b.t * Math.PI), x = x0 + (b.s + b.t) * w + lean(b.s) * q, y = 76 + q * sag(b.s), lit = Math.max(0, Math.min(1, (since - 900 - i * 22) / 160)), k = lit * (0.6 + 0.4 * Math.sin(t / 800 + b.p));
-      l.globalAlpha = 0.62 * k; l.drawImage(b.red ? GLOW.red : GLOW.gold, x - 27, y - 20, 54, 54); l.globalAlpha = 1;
-      l.save(); l.translate(x, y); l.rotate(Math.sin(t / 1300 + b.p) * 0.13);
-      l.fillStyle = '#0b1a1a'; l.fillRect(-2.5, -2, 5, 4);
-      l.fillStyle = b.red ? `rgb(${95 + 160 * k},${24 + 54 * k},${30 + 45 * k})` : `rgb(${110 + 145 * k},${84 + 148 * k},${50 + 125 * k})`; l.beginPath(); l.ellipse(0, 7, 4, 6, 0, 0, 7); l.fill();
-      l.fillStyle = `rgba(255,255,255,${0.25 + 0.4 * k})`; l.beginPath(); l.ellipse(-1.3, 5, 1, 2, 0.3, 0, 7); l.fill(); l.restore();
-    });
-  }
-  const born = performance.now();
-
-  /** Snow lying along the top edge of a pane, a little different on each. */
-  function cap(el, seed, inset, deep) {
-    let c = el.querySelector(':scope > .cap'); const w = el.offsetWidth - inset * 2; if (w <= 0) return;
-    if (!c) { c = document.createElement('canvas'); c.className = 'cap'; el.appendChild(c); }
-    if (c.dataset.w === String(w)) return; c.dataset.w = w;
-    const d = devicePixelRatio || 1, h = 40, base = 15; c.width = w * d; c.height = h * d; Object.assign(c.style, { left: inset + 'px', top: -base + 'px', width: w + 'px', height: h + 'px' });
-    const x = c.getContext('2d'); x.scale(d, d);
-    const wave = (i, k) => 0.5 + 0.22 * Math.sin(i / 61 + seed * k) + 0.16 * Math.sin(i / 23 + seed * 2.3 * k) + 0.1 * Math.sin(i / 9.7 + seed * 5 * k), end = (i) => Math.min(1, Math.sqrt(Math.max(0, Math.min(i, w - i)) / 26));
-    const top = (i) => base + 2 - deep * wave(i, 1) * end(i), low = (i) => base + 2 + deep * 0.85 * wave(i, 1.7) * end(i);
-    // icicles first, so they hang from under the snow
-    for (let i = 24 + (seed * 13) % 40; i < w - 24; i += 38 + ((i * 7 + seed * 31) % 74)) {
-      const y = low(i) - 2, L = 6 + ((i * 13 + seed * 17) % 10), r = 1.6 + ((i * 3) % 10) / 9, n = x.createLinearGradient(0, y, 0, y + L); n.addColorStop(0, 'rgba(226,238,255,.95)'); n.addColorStop(1, 'rgba(170,200,255,.35)');
-      x.fillStyle = n; x.beginPath(); x.moveTo(i - r, y); x.quadraticCurveTo(i - r * 0.4, y + L * 0.6, i, y + L); x.quadraticCurveTo(i + r * 0.4, y + L * 0.6, i + r, y); x.fill();
-    }
-    x.beginPath(); x.moveTo(0, base + 2); for (let i = 0; i <= w; i += 2) x.lineTo(i, top(i)); for (let i = w; i >= 0; i -= 2) x.lineTo(i, low(i)); x.closePath();
-    const f = x.createLinearGradient(0, base - deep * 0.7, 0, base + deep * 0.8); f.addColorStop(0, '#fff'); f.addColorStop(0.55, '#eef4ff'); f.addColorStop(1, '#b9c9ee');
-    x.shadowColor = 'rgba(4,8,40,.4)'; x.shadowBlur = 5; x.shadowOffsetY = 2; x.fillStyle = f; x.fill(); x.shadowColor = 'transparent';
-    for (let i = 14; i < w - 14; i += 17) { x.fillStyle = `rgba(255,255,255,${0.5 + ((i * 7) % 10) / 20})`; x.fillRect(i + ((i * 11) % 9), top(i) + 2 + ((i * 5) % 6), 1.4, 1.4); }
-  }
-  function caps() {
-    if (page === 'play') { cap($('dock'), 3, 20, 15); cap($('go'), 8, 8, 13); } else cap($(page), page.length * 1.7, 18, 15);
+  function show() {
+    if (GL) { const { g } = GL; g.activeTexture(g.TEXTURE0); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, cols, rows, 0, g.RGBA, g.UNSIGNED_BYTE, data); g.drawArrays(g.TRIANGLES, 0, 3); return; }
+    two.fillStyle = '#08080b'; two.fillRect(0, 0, W, H);
+    for (let i = 0, q = 0; i < cols * rows; i++, q += 4) if (data[q + 3]) { two.fillStyle = `rgb(${data[q]},${data[q + 1]},${data[q + 2]})`; two.fillText(GLYPHS[data[q + 3]], (i % cols) * cw, Math.floor(i / cols) * ch); }
   }
 
-  /** Knocks the snow off something: a burst along its top edge, and the snow on it settles again. */
-  function puff(el, n = 26) {
-    if (still || paused || !el) return;
-    const r = el.getBoundingClientRect();
-    for (let i = 0; i < n; i++) bits.push({ x: r.left + Math.random() * r.width, y: r.top + 2, vx: (Math.random() - 0.5) * 150, vy: -40 - Math.random() * 120, g: 420, r: 1.6 + Math.random() * 3.6, age: 0, life: 0.7 + Math.random() * 0.5 });
-    const c = el.querySelector(':scope > .cap'); if (c) c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(9px)', opacity: 0, offset: 0.16 }, { transform: 'translateY(-5px)', opacity: 0, offset: 0.55 }, { transform: 'none', opacity: 1 }], { duration: 1700, easing: 'ease-out' });
+  let before = performance.now(), wait = 0, opened; const whenOpen = new Promise((r) => { opened = r; });
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(.05, (now - before) / 1000); before = now;
+    if (document.hidden || paused && open >= openTo - .001 && open > .99 && !bits.length) return;
+    // 60 a second while something is happening, 30 while it only sways; slower still without a graphics card
+    const busy = mouse.k > .03 || bits.length || Math.abs(openTo - open) > .002;
+    if ((wait += dt) < (!GL ? .1 : busy ? .0155 : .032)) return; const a = performance.now();
+    draw(Math.min(.2, wait), now); wait = 0; cost += (performance.now() - a - cost) * .05;
+    const s = Bloom.smooth((open - .38) / .3); if (Math.abs(s - shown) > .004) { shown = s; body.style.setProperty('--in', s); if (s > .5) body.classList.add('open'); }
+    if (open > .985) opened();
   }
+  addEventListener('resize', () => { size(); if (paused) draw(0, performance.now()); });
+  addEventListener('pointermove', (e) => { const v = Math.hypot(e.clientX - mouse.px, e.clientY - mouse.py); mouse.px = mouse.x = e.clientX; mouse.py = mouse.y = e.clientY; mouse.k = Math.min(1, mouse.k + v / 260); }, { passive: true });
+  document.fonts.load(FONT.replace('{}', 12)).then(() => document.fonts.load('800 90px "JetBrains Mono"')).then(() => { size(); if (still) { open = openTo = 1; draw(.05, 9000); body.style.setProperty('--in', 1); body.classList.add('open'); paused = true; opened(); } else requestAnimationFrame(loop); });
 
-  addEventListener('pointermove', (e) => { mouse.vx = Math.max(-60, Math.min(60, mouse.vx + (e.clientX - mouse.x) * 0.5)); mouse.vy = Math.max(-60, Math.min(60, mouse.vy + (e.clientY - mouse.y) * 0.5)); if (mouse.x < -900) mouse.vx = mouse.vy = 0; mouse.x = e.clientX; mouse.y = e.clientY; if (!still) { view.tx = (0.5 - e.clientX / W) * 20; view.ty = (0.5 - e.clientY / H) * 10; } });
-  document.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; view.tx = view.ty = 0; });
-  let before = 0, cost = 0;
-  function loop(t) { requestAnimationFrame(loop); if (paused || still || document.hidden) { before = t; return; } const dt = Math.min(0.05, (t - before) / 1000), a = performance.now(); before = t; draw(dt, t); cost += (performance.now() - a - cost) * 0.05; }
-  addEventListener('resize', size);
-  window.Art = {
-    page(p) { page = p; draw(0, performance.now()); caps(); }, puff, storm(v) { stormTo = v ? 1 : 0; },
-    pause(p) { paused = p; document.body.classList.toggle('still', !!p); }, get cost() { return cost; }, sleigh() { next = 0; },
+  return {
+    page(p) { page = p; }, whenOpen,
+    /** The app loading: the flower opens as far as things have got. */
+    load(k) { load = Math.max(load, k); openTo = load; },
+    /** Minecraft starting: it closes up, then opens again with the real progress. */
+    grow(k) { openTo = .04 + .96 * k ** 1.5; }, storm(on) { openTo = on ? .04 : 1; },
+    puff(el, n) { if (!el || paused) return; const r = el.getBoundingClientRect(); for (let i = 0; i < n; i++) bits.push({ x: r.left + Math.random() * r.width, y: r.top + Math.random() * 8, vx: (Math.random() - .5) * 260, vy: -60 - Math.random() * 170, t: 0, l: .6 + Math.random() * .6, n: i, w: Math.random() }); },
+    pause(p) { paused = !!p; body.classList.toggle('still', !!p); }, get cost() { return cost; }, get open() { return open; }, get gl() { return !!GL; },
   };
-  size(); requestAnimationFrame(loop);
 })();

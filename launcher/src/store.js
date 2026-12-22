@@ -35,6 +35,7 @@ const DEFAULTS = {
   migrated3: false,
   seen3: false,
   seen31: false,
+  seen40: false,
   fps32: false,             // the presets were put right for 1.21.11
   boost: true,              // fast graphics card and processor priority on Windows
   // Flower 3

@@ -12,10 +12,10 @@ const fs = require('fs'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const ev = async (e) => (await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true })).result?.value;
   const shot = async (n) => { const r = await send('Page.captureScreenshot'); fs.writeFileSync(`smoke/${n}.png`, Buffer.from(r.data, 'base64')); };
   fs.mkdirSync('smoke', { recursive: true });
-  await send('Runtime.enable'); await send('Log.enable'); await sleep(5000);
+  await send('Runtime.enable'); await send('Log.enable'); await sleep(8000);
   let fails = 0; const ok = (n, c) => { if (!c) fails++; console.log(`[smoke] ${c ? 'PASS' : 'FAIL'} ${n}`); };
   await shot('0-first');
-await shot('0-welcome'); await ev("document.querySelector('#w-styles [data-style=pvp]').click()"); await sleep(600); await ev("document.querySelector('#w-auto').click()"); await sleep(9000); await shot('0-ready'); ok('PC check: ' + await ev("document.querySelector('#w-result').textContent"), await ev("document.querySelector('#w-result').textContent.includes('fits your PC')")); await ev("document.querySelector('#welcome-go').click()"); await sleep(600);
+await shot('0-welcome'); await ev("1"); await sleep(600); await ev("document.querySelector('#w-auto').click()"); await sleep(9000); await shot('0-ready'); ok('PC check: ' + await ev("document.querySelector('#w-result').textContent"), await ev("document.querySelector('#w-result').textContent.includes('fits your PC')")); await ev("document.querySelector('#welcome-go').click()"); await sleep(600);
   ok('font loaded', await ev("document.fonts.ready.then(()=>[...document.fonts].some(f=>f.status==='loaded'))"));
   for (const p of ['play', 'discover', 'profiles', 'gallery', 'wardrobe', 'server', 'settings']) {
     await ev(`go('${p}')`); await sleep(p === 'discover' ? 6000 : 2500);

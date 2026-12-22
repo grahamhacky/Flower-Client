@@ -18,42 +18,14 @@ const PERFORMANCE = {
 };
 const REQUIRED = ['fabric-api'];
 
-/** In-game Flower modules: [id, name, description, on by default, group]. Ids and defaults match the mod. */
+/** What Flower can show in game. Ids match the mod (hud/Modules.java). */
 const MODULES = [
-  ["target", "Target HUD", "Health and armor of who you're fighting", false, "PvP"],
-  ["reach", "Reach display", "How far away your last hit was", true, "PvP"],
-  ["combo", "Combo counter", "Hits you land in a row", true, "PvP"],
-  ["pops", "Totem pops", "Totems used by you and them", true, "PvP"],
-  ["hitcolor", "Hit color", "Change the red flash when something is hit", false, "PvP"],
-  ["crosshair", "Crosshair", "Make your own crosshair", false, "PvP"],
-  ["cps", "CPS", "How fast you're clicking", true, "PvP"],
-  ["keystrokes", "Keystrokes", "Shows the keys you press", true, "PvP"],
-  ["counter", "Item counter", "Totems, pearls, gapples and crystals left", false, "PvP"],
-  ["armor", "Armor status", "How worn out your armor is", true, "PvP"],
-  ["fps", "FPS", "How smooth the game is running", true, "HUD"],
-  ["ping", "Ping", "Your delay to the server", true, "HUD"],
-  ["coords", "Coordinates", "Where you are in the world", true, "HUD"],
-  ["direction", "Direction", "Which way you're facing", false, "HUD"],
-  ["speed", "Speed", "How fast you're moving", false, "HUD"],
-  ["effects", "Potion effects", "Your potions and time left", true, "HUD"],
-  ["biome", "Biome", "The biome you're in", false, "World"],
-  ["server", "Server", "The server you're on", false, "World"],
-  ["day", "Day counter", "How many days you've survived", false, "World"],
-  ["clock", "Clock", "Real-life time", false, "Utility"],
-  ["memory", "Memory", "Memory the game is using", false, "Utility"],
-  ["togglesprint", "Toggle sprint", "Sprint without holding a key", true, "Utility"],
-  ["discord", "Discord presence", "Show friends you're playing Flower", false, "Utility"],
-  ["zoom", "Zoom", "Hold C to zoom in", true, "Utility"],
-].map(([id, name, desc, def, category]) => ({ id, name, desc, def, category }));
-
-/** One-click screens for people who don't want to go through the list. Same lists as Modules.STYLES in the mod. */
-const STYLES = {
-  pvp: ['reach', 'combo', 'pops', 'cps', 'keystrokes', 'armor', 'counter', 'fps', 'ping', 'effects', 'togglesprint', 'zoom'],
-  survival: ['coords', 'direction', 'biome', 'day', 'armor', 'effects', 'fps', 'togglesprint', 'zoom'],
-  clean: ['fps', 'zoom'],
-};
-/** A style never touches these: they're personal rather than something on the screen. */
-const STYLE_SKIPS = ['discord', 'crosshair', 'hitcolor'];
+  ['effects', 'Potion timers', 'Your potions and how long they last'],
+  ['cps', 'CPS', 'How fast you click, left and right'],
+  ['clock', 'Time', 'The real time, so you know when to stop'],
+  ['ping', 'Ping', 'Your delay to the server'],
+  ['coords', 'Coordinates', 'Where you are in the world'],
+].map(([id, name, desc]) => ({ id, name, desc, def: true }));
 
 function bundledModDirs() {
   return [
@@ -283,32 +255,9 @@ function setModule(gameDir, key, enabled) {
   return readModules(gameDir);
 }
 
-/** Switches the whole screen to one style. Colours, sizes and positions are left alone. */
-function applyStyle(gameDir, key) {
-  const on = STYLES[key];
-  if (!on) throw new Error('Unknown style.');
-  const file = modulesPath(gameDir);
-  let cfg = {};
-  try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* new */ }
-  for (const m of MODULES) if (!STYLE_SKIPS.includes(m.id)) cfg[m.id] = { ...(cfg[m.id] || {}), enabled: on.includes(m.id) };
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
-  return readModules(gameDir);
-}
-
 function readRawConfig(gameDir) {
   try { return JSON.parse(fs.readFileSync(configPath(gameDir), 'utf8')); } catch { return {}; }
 }
-function getDiscordAppId(gameDir) { return String(readRawConfig(gameDir).discordAppId || ''); }
-function setDiscordAppId(gameDir, id) {
-  const file = configPath(gameDir);
-  const cfg = readRawConfig(gameDir);
-  cfg.discordAppId = String(id || '').trim().replace(/[^0-9]/g, '');
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
-  return cfg.discordAppId;
-}
-
 function writeRawConfig(gameDir, cfg) {
   const file = configPath(gameDir);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -354,4 +303,4 @@ function setBackground(gameDir, srcPath) {
 }
 function clearBackground(gameDir) { fs.rmSync(backgroundPath(gameDir), { force: true }); return true; }
 
-module.exports = { applyStyle, STYLES, perfStatus, syncMods, readModules, setModule, getDiscordAppId, setDiscordAppId, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, modIds, MOD_ID, findBundledFlowerJar, hasFlowerJar, mapLimit };
+module.exports = { perfStatus, syncMods, readModules, setModule, capeStatus, redeemCape, setCape, hasBackground, setBackground, clearBackground, PERFORMANCE, modIds, MOD_ID, findBundledFlowerJar, hasFlowerJar, mapLimit };
