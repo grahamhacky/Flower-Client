@@ -6,9 +6,9 @@ cd "$(dirname "$0")/../mod"
 OUT="$PWD/../shots"; mkdir -p "$OUT" run
 printf 'guiScale:2\npauseOnLostFocus:false\nonboardAccessibility:false\ntutorialStep:none\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\nfullscreen:false\nrenderDistance:6\nsoundCategory_master:0.0\n' > run/options.txt
 mkdir -p run/config/flowerclient
-echo '{"fps":{"enabled":true,"color":"#ff7aa8","scale":1.0,"back":72,"mono":true,"key":0,"ax":0.0,"ay":0.0,"ox":4.0,"oy":21.0},"ping":{"enabled":true,"color":"#8fe09a","scale":1.0,"back":40,"mono":true,"key":0,"ax":0.5,"ay":1.0,"ox":0.0,"oy":-60.0},"cps":{"enabled":false,"color":"#ff7aa8","scale":1.0,"back":72,"mono":true,"key":0}}' > run/config/flowerclient/modules.json
+echo '{"look":32,"coords":{"enabled":true,"color":"#ffd27a","scale":1.0,"back":64,"mono":true,"key":0,"ax":0.0,"ay":0.0,"ox":4.0,"oy":21.0},"clock":{"enabled":false,"color":"#ffd27a","scale":1.0,"back":64,"mono":true,"key":0},"ping":{"enabled":true,"color":"#8fe09a","scale":1.0,"back":40,"mono":true,"key":0,"ax":0.5,"ay":1.0,"ox":0.0,"oy":-60.0},"cps":{"enabled":false,"color":"#ffd27a","scale":1.0,"back":64,"mono":true,"key":0}}' > run/config/flowerclient/modules.json
 # somewhere to continue from: a world, and a server joined longer ago
-[ -d "$PWD/../world" ] && mkdir -p run/saves && cp -r "$PWD/../world" run/saves/flowertest && convert src/main/resources/assets/flowerclient/textures/gui/scene.png -gravity center -crop 810x810+300+0 +repage -resize '64x64!' run/saves/flowertest/icon.png
+[ -d "$PWD/../world" ] && mkdir -p run/saves && cp -r "$PWD/../world" run/saves/flowertest
 echo '{"t":1000,"place":"play.example.net","kind":"server"}' > run/config/flowerclient/places.jsonl
 export DISPLAY=:99
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &

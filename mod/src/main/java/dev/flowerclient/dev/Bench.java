@@ -32,7 +32,7 @@ public final class Bench {
         if (ticks == 20) for (String c : new String[]{"time set noon", "weather clear", "gamerule advance_time false", "gamerule doDaylightCycle false", "gamerule spawn_mobs false", "gamerule doMobSpawning false", "kill @e[type=!player]", "gamemode creative @a",
             "fill ~-6 ~14 ~-6 ~6 ~14 ~6 glass", "tp @a ~ ~15 ~ 0 25", "effect give @a speed 900 1", "item replace entity @a armor.chest with netherite_chestplate[damage=200]", "item replace entity @a armor.head with diamond_helmet", "give @a diamond_sword", "give @a totem_of_undying 3"}) cmd(mc, c);
         if (ticks == 60) {
-            for (String m : new String[]{"counter", "coords", "effects", "armor", "keystrokes", "fps", "ping", "cps", "direction", "biome"}) Modules.get(m).setEnabled(true);
+            for (Module m : Modules.ALL) m.setEnabled(true);
             cmd(mc, "fill ~4 ~ ~-6 ~4 ~4 ~6 chest"); // 65 chests on one side
             cmd(mc, "fill ~-14 ~-8 ~-5 ~-24 ~-3 ~5 stone hollow"); // a closed room full of mobs nobody can see
             for (int i = 0; i < 70; i++) cmd(mc, "summon zombie ~" + (-15 - i % 9) + " ~-7 ~" + (-4 + i / 9) + " {NoAI:1b,PersistenceRequired:1b,Silent:1b}");
@@ -51,7 +51,7 @@ public final class Bench {
         if (phase >= 6) { report(mc); start = 0; last = 0; return; }
         if (off == 0) { long a = System.nanoTime();
             Modules.layout(mc);
-            for (Module m : Modules.ALL) if (m.enabled && m.isHud() && m.visible(mc, System.currentTimeMillis())) { long b = System.nanoTime(); m.show(g, mc, System.currentTimeMillis()); if (t > 0) PARTS.merge(m.id, System.nanoTime() - b, Long::sum); }
+            for (Module m : Modules.ALL) if (m.enabled && m.visible(mc, System.currentTimeMillis())) { long b = System.nanoTime(); m.show(g, mc, System.currentTimeMillis()); if (t > 0) PARTS.merge(m.id, System.nanoTime() - b, Long::sum); }
             if (t > 0) { hudNs += System.nanoTime() - a; hudN++; } }
     }
 

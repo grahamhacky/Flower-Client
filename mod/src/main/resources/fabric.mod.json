@@ -3,7 +3,7 @@
   "id": "flowerclient",
   "version": "${version}",
   "name": "Flower Client",
-  "description": "Flower for Minecraft 1.21.11: a glass HUD, one-click styles, zoom, toggle sprint and cosmetics.",
+  "description": "Flower for Minecraft 1.21.11: potion timers, CPS, time, ping and coordinates, and nothing else in your way.",
   "authors": ["Vizezx"],
   "license": "MIT",
   "icon": "assets/flowerclient/icon.png",

@@ -5,35 +5,23 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * A Flower module with its own look and toggle key. HUD modules remember which part of the screen they
  * hang from (left/middle/right, top/middle/bottom) plus an offset, so a layout survives resizing the
  * window or changing the GUI scale.
  */
 public abstract class Module {
-    public enum Group {
-        PVP("PvP"), HUD("HUD"), WORLD("World"), UTILITY("Utility");
-        public final String label;
-        Group(String label) { this.label = label; }
-    }
-
-    public static final int BACK = 64;
+    public static final int BACK = 72;
     public final String id, name, description;
-    public final Group group;
-    public final boolean onByDefault;
     public boolean enabled;
 
     // look
-    protected int plain = A.CANDLE; // its colour until someone picks another
+    protected int plain = A.GO; // its colour until someone picks another
     public int color = plain;
     public float scale = 1f;
     public int back = BACK;          // background opacity, percent
     public boolean mono = true;    // Flower's font, or Minecraft's own
     public int key = 0;            // GLFW key that toggles the module, 0 = none
-    public final List<Opt> opts = new ArrayList<>();
 
     // place
     public boolean placed;
@@ -47,7 +35,7 @@ public abstract class Module {
     public void show(GuiGraphics g, Minecraft mc, long now) {
         if (now - seen > 250) since = now;
         seen = now;
-        float k = .7f + .3f * A.spring((now - since) / 220f), px = x(mc), py = y(mc), cx = px + w(mc) / 2f, cy = py + h(mc) / 2f;
+        float k = .8f + .2f * A.ease((now - since) / 220f), px = x(mc), py = y(mc), cx = px + w(mc) / 2f, cy = py + h(mc) / 2f;
         if (now - since >= 220) { drawAt(g, mc, px, py, now); return; }
         g.pose().pushMatrix(); g.pose().translate(cx, cy); g.pose().scale(k, k); g.pose().translate(-cx, -cy);
         drawAt(g, mc, px, py, now);
@@ -57,48 +45,31 @@ public abstract class Module {
     /** While true, modules draw example values (settings preview and HUD editor). */
     public static boolean sample;
 
-    protected Module(String id, String name, String description, Group group, boolean on) {
-        this.id = id; this.name = name; this.description = description; this.group = group;
-        this.onByDefault = on; this.enabled = on;
+    protected Module(String id, String name, String description) {
+        this.id = id; this.name = name; this.description = description; enabled = true;
     }
 
-    protected void plain(int c) { plain = c; color = c; }
-    /** Settings from before 3.2 stored the old pink look on everything. Whatever was never changed moves to the new one. */
+    /** Settings saved before 4.0: whatever still had a colour or place Flower had picked itself moves to the new look. */
     void freshen() {
-        if (color == A.ROSE) color = plain;
-        if (back == 72) back = BACK;
-        if (ax == 0 && ay == 0 && ox == 4 && (scale != 1f || (Math.round(oy) - 4) % 17 == 0)) placed = false; // still in the old top-left stack
-        float[] o = was();
-        if (o != null && ax == o[0] && ay == o[1] && ox == o[2] && oy == o[3]) placed = false;
-    }
-    /** The default place it had before 3.2. */
-    protected float[] was() { return null; }
-
-    protected Opt opt(String id, String label, float def, float min, float max, float step, String unit) {
-        Opt o = new Opt(id, label, def, min, max, step, unit);
-        opts.add(o);
-        return o;
+        if (color == 0xFFFF7AA8 || color == 0xFFFFD27A) color = plain;
+        if (back == 72 || back == 64) back = BACK;
+        if (ay == 0 && (ax == 0 || ax == 1 && ox == -4)) placed = false;
     }
 
-    public boolean isHud() { return false; }
-    /** Has a colour but isn't a box on the HUD (crosshair, hit color). */
-    public boolean hasColor() { return isHud(); }
-    public void tick(Minecraft mc) {}
     public void changed() {}
 
     public void setEnabled(boolean on) { if (on != enabled) { enabled = on; changed(); } }
 
     public void resetLook() {
         color = plain; scale = 1f; back = BACK; mono = true;
-        for (Opt o : opts) o.value = o.def;
         changed();
     }
 
     // ---------------------------------------------------------------- HUD
     public int width(Minecraft mc) { return 0; }
-    public int height(Minecraft mc) { return 17; }
+    public int height(Minecraft mc) { return 16; }
     public void render(GuiGraphics g, Minecraft mc, long now) {}
-    /** False hides the box for now, e.g. the combo counter when there's no combo. */
+    /** False hides the box for now, e.g. the potion timers with no potions. */
     public boolean visible(Minecraft mc, long now) { return true; }
     /** Default place: {anchorX, anchorY, offsetX, offsetY}, or null to stack in the top-left column. */
     public float[] home() { return null; }
@@ -128,13 +99,7 @@ public abstract class Module {
         g.pose().popMatrix();
     }
 
-    protected void background(GuiGraphics g, Minecraft mc) { pane(g, 0, 0, width(mc), height(mc)); }
-    /** A small pane of night-blue glass. */
-    protected void pane(GuiGraphics g, int x, int y, int w, int h) {
-        if (back <= 0) return;
-        A.pane(g, x, y, x + w, y + h, panel(), A.a(0x70FFFFFF, back / 64f));
-    }
-    protected int panel() { return ((back * 255 / 100) << 24) | 0x0E173C; }
+    protected void background(GuiGraphics g, Minecraft mc) { if (back > 0) A.px(g, 0, 0, width(mc), height(mc), back * 255 / 100 << 24 | 0x08080B); }
 
     // ---------------------------------------------------------------- text in this module's font
     private record Word(net.minecraft.util.FormattedCharSequence text, int width) {}
@@ -155,11 +120,7 @@ public abstract class Module {
     protected int tw(Minecraft mc, String s) { return word(mc, s).width; }
     protected void text(GuiGraphics g, Minecraft mc, String s, int x, int y, int col) { g.drawString(mc.font, word(mc, s).text, x, y, col, back < 40); }
 
-    // ---------------------------------------------------------------- the usual readout: icon, value, unit
-    protected int lineW(Minecraft mc, String value, String unit) { return 24 + tw(mc, value) + (unit.isEmpty() ? 0 : 3 + tw(mc, unit)); }
-    protected void line(GuiGraphics g, Minecraft mc, String icon, String value, String unit) {
-        A.icon(g, icon, 4, 3, 11, color);
-        text(g, mc, value, 18, 5, A.WHITE);
-        if (!unit.isEmpty()) text(g, mc, unit, 21 + tw(mc, value), 5, A.SOFT);
-    }
+    // ---------------------------------------------------------------- the usual readout: what it is, then its value
+    protected int lineW(Minecraft mc, String label, String value) { return 14 + tw(mc, label) + tw(mc, value); }
+    protected void line(GuiGraphics g, Minecraft mc, String label, String value) { text(g, mc, label, 4, 4, color); text(g, mc, value, 10 + tw(mc, label), 4, A.WHITE); }
 }

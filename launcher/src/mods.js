@@ -239,7 +239,8 @@ function modulesPath(gameDir) { return path.join(gameDir, 'config', 'flowerclien
 function readModules(gameDir) {
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(modulesPath(gameDir), 'utf8')); } catch { /* defaults */ }
-  return MODULES.map((m) => ({ ...m, enabled: cfg[m.id] && typeof cfg[m.id].enabled === 'boolean' ? cfg[m.id].enabled : m.def }));
+  const before4 = (cfg.look || 0) < 40 && !cfg.clockChosen; // the clock used to be off for everyone, and is now one of the five
+  return MODULES.map((m) => ({ ...m, enabled: m.id === 'clock' && before4 ? true : cfg[m.id] && typeof cfg[m.id].enabled === 'boolean' ? cfg[m.id].enabled : m.def }));
 }
 
 /** Only touches "enabled" so HUD positions set in game survive. Accepts the module id or its name. */
@@ -250,6 +251,7 @@ function setModule(gameDir, key, enabled) {
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* new */ }
   cfg[m.id] = { ...(cfg[m.id] || {}), enabled: !!enabled };
+  if (m.id === 'clock') cfg.clockChosen = true;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
   return readModules(gameDir);

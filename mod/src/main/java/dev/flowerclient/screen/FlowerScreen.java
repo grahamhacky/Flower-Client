@@ -1,7 +1,7 @@
 package dev.flowerclient.screen;
 
 import dev.flowerclient.ui.A;
-import dev.flowerclient.ui.Art;
+import dev.flowerclient.ui.Bloom;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -28,45 +28,31 @@ public abstract class FlowerScreen extends Screen {
 
     protected FlowerScreen(String title, Screen parent) { super(Component.literal(title)); this.parent = parent; }
 
-    /** A pane of frosted glass, with or without snow on it. */
-    protected void glass(GuiGraphics g, int x0, int y0, int x1, int y1, boolean snow) {
-        A.glass(g, x0, y0, x1, y1, W, H, minecraft.level != null);
-        if (snow) Art.cap(g, x0 + 5, x1 - 5, y0);
-    }
-
     // ---------------------------------------------------------------- the bar along the top, shared by the menu and the wardrobe
-    protected static final String[] TABS = {"Features", "Move things", "Wardrobe", "Setups", "Keys"};
-    private static final String[] TAB_ICONS = {"features", "move", "wardrobe", "setups", "keystrokes"};
-    public static final int WIDE = 616;
+    protected static final String[] TABS = {"On my screen", "Move things", "Wardrobe"};
+    public static final int WIDE = 580;
     private static long barSeen;
-    /** Coming from another Flower screen, the bar is already there and stays put. */
-    private final boolean barStays = System.currentTimeMillis() - barSeen < 400;
+    /** Coming from another Flower screen, everything is already there and stays put. */
+    private final boolean stays = System.currentTimeMillis() - barSeen < 400;
     protected int left() { return (W - WIDE) / 2; }
-    protected int top() { return Math.max(9, (H - 342) / 2); }
+    protected int top() { return Math.max(12, (H - 326) / 2); }
     protected void tab(int k) {}
 
     protected void topbar(GuiGraphics g, int mx, int my, int active) {
-        int S = left(), T = top(), x = S + 34;
+        int S = left(), T = top(), x = S;
+        if (stays) openedAt = 0;
         barSeen = System.currentTimeMillis();
-        slide(g, 0, barStays ? 0 : -T - 40, 0);
-        glass(g, S, T, S + WIDE, T + 28, false);
-        Art.poinsettia(g, S + 18, T + 14, 24);
-        int[] xs = new int[TABS.length], ws = new int[TABS.length];
-        for (int i = 0; i < TABS.length; i++) { xs[i] = x; ws[i] = A.wb(TABS[i]) + 31; x += ws[i] + 4; }
-        float px = A.to("bar-x", xs[active], 20), pw = A.to("bar-w", ws[active], 20);
-        g.pose().pushMatrix(); g.pose().translate(px, 0); A.px(g, 0, T + 4, Math.round(pw), T + 24, A.LIFT); A.edge(g, 0, T + 4, Math.round(pw), T + 24, 0x70FFFFFF); g.pose().popMatrix();
         for (int i = 0; i < TABS.length; i++) {
             final int k = i;
-            float h = A.to("bar-" + i, i == active || over(mx, my, xs[i], T + 4, ws[i], 20) ? 1 : 0, 16);
-            int c = A.mix(A.SOFT, A.WHITE, h);
-            A.icon(g, TAB_ICONS[i], xs[i] + 8, T + 8 - h * .8f, 12, i == active ? A.GOLD : c);
-            A.b(g, TABS[i], xs[i] + 23, T + 10, c);
-            hit(xs[i], T + 4, ws[i], 20, () -> { if (k != active) tab(k); });
+            int w = A.wb(TABS[i]);
+            boolean on = i == active, o = over(mx, my, x - 6, T, w + 12, 22);
+            if (on) { A.b(g, TABS[i], x, T + 7, A.GO); A.px(g, x, T + 18, x + w, T + 20, A.GO); } else A.t(g, TABS[i], x, T + 7, o ? A.WHITE : A.SOFT);
+            hit(x - 6, T, w + 12, 22, () -> { if (k != active) tab(k); });
+            x += w + 24;
         }
         int dx = S + WIDE - 64;
-        A.go(g, "Done", dx, T + 4, 60, 20, over(mx, my, dx, T + 4, 60, 20));
-        hit(dx, T + 4, 60, 20, this::leave);
-        still(g);
+        A.go(g, "Done", dx, T, 64, 22, over(mx, my, dx, T, 64, 22));
+        hit(dx, T, 64, 22, this::leave);
     }
     /** Done: all the way out, wherever this screen was opened from. */
     protected void leave() { onClose(); }
@@ -82,14 +68,9 @@ public abstract class FlowerScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
-        long now = System.currentTimeMillis();
         boolean world = minecraft.level != null;
-        if (world) { renderBlurredBackground(g); g.fill(0, 0, width, height, A.a(0x44060C28, in(0, 250))); } // the world, blurred
-        g.pose().pushMatrix();
-        g.pose().scale(f, f);
-        if (!world) Art.scene(g, W + 1, H + 1, mx / (float) width, my / (float) height, now);
-        Art.snow(g, W, H, now, mx / (float) width);
-        g.pose().popMatrix();
+        if (world) { renderBlurredBackground(g); g.fill(0, 0, width, height, A.a(0xB008080B, stays ? 1 : in(0, 200))); } // the world, blurred and dark
+        else { g.fill(0, 0, width, height, A.BG); flower(g); }
     }
 
     @Override
@@ -99,23 +80,13 @@ public abstract class FlowerScreen extends Screen {
         g.pose().pushMatrix();
         g.pose().scale(f, f);
         draw(g, (int) (mx / f), (int) (my / f), System.currentTimeMillis());
-        bits(g);
         g.pose().popMatrix();
     }
 
-    // loose snow: {x, y, vx, vy, size, age, life}
-    private final List<float[]> bits = new ArrayList<>();
-    private long bitsAt = System.nanoTime();
-    /** Knocks snow off an edge, from x to x + w. */
-    protected void puff(float x, float y, float w, int n) {
-        for (int i = 0; i < n; i++) bits.add(new float[]{x + (float) Math.random() * w, y, ((float) Math.random() - .5f) * 80, -20 - (float) Math.random() * 60, .8f + (float) Math.random() * 1.8f, 0, .6f + (float) Math.random() * .5f});
-    }
-    private void bits(GuiGraphics g) {
-        float dt = Math.min(.05f, (System.nanoTime() - bitsAt) / 1e9f);
-        bitsAt = System.nanoTime();
-        bits.removeIf(b -> (b[5] += dt) > b[6]);
-        for (float[] b : bits) { b[3] += 210 * dt; b[0] += b[2] * dt; b[1] += b[3] * dt; Art.flake(g, b[0], b[1], b[4], 1 - b[5] / b[6]); }
-    }
+    /** The flower, where there's no world to look at. */
+    protected void flower(GuiGraphics g) { Bloom.behind(g); }
+    /** Knocks characters off an edge, from x to x + w. */
+    protected void puff(float x, float y, float w, int n) { Bloom.puff(x * f, y * f, w * f, n); }
 
     /** Moves everything drawn until {@link #still} by an amount that shrinks to nothing as the screen opens. */
     protected void slide(GuiGraphics g, float dx, float dy, long delay) { float k = 1 - in(delay, 420); g.pose().pushMatrix(); g.pose().translate(dx * k, dy * k); }

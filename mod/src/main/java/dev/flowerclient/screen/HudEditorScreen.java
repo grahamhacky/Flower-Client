@@ -25,13 +25,12 @@ public class HudEditorScreen extends Screen {
     public HudEditorScreen(Screen parent) { super(Component.literal("HUD layout")); this.parent = parent; }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float d) {
-        if (minecraft.level == null) dev.flowerclient.ui.Art.scene(g, width + 1, height + 1, .5f, .5f, System.currentTimeMillis());
-        g.fill(0, 0, width, height, 0x48060C28);
+        if (minecraft.level == null) { g.fill(0, 0, width, height, A.BG); dev.flowerclient.ui.Bloom.behind(g); } else g.fill(0, 0, width, height, 0x6008080B);
         int c = A.a(0x26FFFFFF, held == null ? .5f : 1); // thirds and the middle, clearer while you drag
         for (int i = 1; i < 6; i++) if (i % 2 == 0 || i == 3) { g.fill(width * i / 6, 0, width * i / 6 + 1, height, c); g.fill(0, height * i / 6, width, height * i / 6 + 1, c); }
     }
 
-    private List<Module> shown() { List<Module> l = new ArrayList<>(); for (Module m : Modules.ALL) if (m.enabled && m.isHud()) l.add(m); return l; }
+    private List<Module> shown() { List<Module> l = new ArrayList<>(); for (Module m : Modules.ALL) if (m.enabled) l.add(m); return l; }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
@@ -45,24 +44,24 @@ public class HudEditorScreen extends Screen {
                 int x = m.x(minecraft), y = m.y(minecraft), w = m.w(minecraft), h = m.h(minecraft);
                 m.drawAt(g, minecraft, x, y, now);
                 float k = A.to("move-" + m.id, m == over ? 1 : 0, 18);
-                A.ring(g, x, y, x + w, y + h, A.mix(0x48FFFFFF, A.GOLD, k));
+                A.ring(g, x, y, x + w, y + h, A.mix(0x60FFFFFF, A.GO, k));
                 if (m == over) {
                     String s = m.name + " " + Math.round(m.scale * 100) + "%";
                     int tw = A.wb(s) + 14, tx = Math.max(2, Math.min(width - tw - 2, x + (w - tw) / 2)), ty = y > 22 ? y - 19 : y + h + 4;
-                    A.red(g, tx, ty, tw, 15, false, 1);
-                    A.b(g, s, tx + 7, ty + 4, A.WHITE);
+                    A.px(g, tx, ty, tx + tw, ty + 15, A.GO);
+                    A.b(g, s, tx + 7, ty + 4, A.ON);
                 }
             }
         } finally { Module.sample = false; }
-        if (lineX >= 0) g.fill(lineX, 0, lineX + 1, height, A.GOLD);
-        if (lineY >= 0) g.fill(0, lineY, width, lineY + 1, A.GOLD);
+        if (lineX >= 0) g.fill(lineX, 0, lineX + 1, height, A.GO);
+        if (lineY >= 0) g.fill(0, lineY, width, lineY + 1, A.GO);
 
         // what to do, in one line, and the two things you can press
         String s = "Drag things where you want them. Scroll over one to resize it.";
         int w = Math.max(A.w(s) + 24, 236), x = (width - w) / 2, y = barY();
-        A.shade(g, x, y + 3, x + w, y + 50, 10, 0x90020518); A.px(g, x, y, x + w, y + 47, A.SHEET); A.edge(g, x, y, x + w, y + 47, 0x90FFFFFF); dev.flowerclient.ui.Art.cap(g, x + 4, x + w - 4, y);
+        A.px(g, x, y, x + w, y + 47, A.PANEL);
         A.t(g, s, (width - A.w(s)) / 2, y + 7, A.WHITE);
-        A.button(g, "Put it all back", width / 2 - 108, y + 22, 104, 18, in(mx, my, width / 2 - 108, y + 22), A.LIFT);
+        A.button(g, "Put it all back", width / 2 - 108, y + 22, 104, 18, in(mx, my, width / 2 - 108, y + 22));
         A.go(g, "Done", width / 2 + 4, y + 22, 104, 18, in(mx, my, width / 2 + 4, y + 22));
     }
 

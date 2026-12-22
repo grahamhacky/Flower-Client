@@ -2,7 +2,6 @@ package dev.flowerclient.cosmetics;
 
 import dev.flowerclient.screen.FlowerScreen;
 import dev.flowerclient.ui.A;
-import dev.flowerclient.ui.Art;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -27,7 +26,7 @@ public class CosmeticsScreen extends FlowerScreen {
     @Override protected void tab(int k) {
         if (k == 1) { minecraft.setScreen(new dev.flowerclient.screen.HudEditorScreen(this)); return; }
         dev.flowerclient.screen.FlowerMenuScreen m = parent instanceof dev.flowerclient.screen.FlowerMenuScreen p ? p : new dev.flowerclient.screen.FlowerMenuScreen(parent);
-        minecraft.setScreen(m); m.open(k);
+        minecraft.setScreen(m);
     }
 
     private List<Cosmetics.Item> items() { return Cosmetics.CATEGORIES.get(cat).items(); }
@@ -45,29 +44,27 @@ public class CosmeticsScreen extends FlowerScreen {
 
     @Override
     protected void draw(GuiGraphics g, int mx, int my, long now) {
-        int L = (W - 580) / 2, T = top(), y = T + 64, bottom = T + 322;
+        int L = (W - 580) / 2, T = top(), y = T + 34, bottom = T + 308;
         topbar(g, mx, my, 2);
-        slide(g, 0, H, 0);
-        glass(g, left(), T + 37, left() + WIDE, T + 342, true);
+        slide(g, 0, 14, 0);
 
-        A.box(g, L, y, L + 130, y + 90, "What", A.DEEP);
+        A.px(g, L, y, L + 130, y + 90, A.PANEL);
         g.pose().pushMatrix(); g.pose().translate(0, A.to("ward-y", y + 9 + cat * 18, 18)); A.px(g, L + 5, 0, L + 125, 17, A.LIFT); g.pose().popMatrix();
         for (int i = 0; i < Cosmetics.CATEGORIES.size(); i++) {
             Cosmetics.Category c = Cosmetics.CATEGORIES.get(i);
             int ry = y + 9 + i * 18;
             boolean on = i == cat;
             float h = A.to("ward-" + i, !on && over(mx, my, L + 5, ry, 120, 17) ? 1 : 0, 18);
-            if (h > .02f) A.px(g, L + 5, ry, L + 125, ry + 17, A.a(A.HOVER, h));
+            if (h > .02f) A.px(g, L + 5, ry, L + 125, ry + 17, A.a(A.LIFT, h));
             A.t(g, c.name(), L + 10, ry + 5, A.WHITE);
             A.tr(g, name(c, Cosmetics.mine().get(c.id())), L + 120, ry + 5, A.SOFT);
             final int k = i;
             hit(L + 5, ry, 120, 17, () -> pick(k));
         }
-        if (minecraft.level == null) Art.poinsettia(g, L + 64, y + 176, 84);
 
         // the player
         int x0 = L + 143, x1 = L + 353, cx = (x0 + x1) / 2;
-        A.box(g, x0, y, x1, bottom, "You", A.DEEP);
+        A.px(g, x0, y, x1, bottom, A.PANEL);
         long t = Cosmetics.now();
         float dt = Math.min(0.1f, (t - lastFrame) / 1000f);
         lastFrame = t;
@@ -78,7 +75,7 @@ public class CosmeticsScreen extends FlowerScreen {
         g.drawString(font, shown, cx - font.width(shown) / 2, y + 14, 0xFFFFFFFF, true);
         if (minecraft.player != null) {
             spinYaw = yaw; spinActive = true;
-            int up = Math.round(H * (1 - in(0, 420)) * f);
+            int up = Math.round(14 * (1 - in(0, 420)) * f);
             try { // the entity renderer takes window coordinates, so undo the canvas scale here
                 InventoryScreen.renderEntityInInventoryFollowsMouse(g, Math.round((x0 + 4) * f), Math.round((y + 28) * f) + up, Math.round((x1 - 4) * f), Math.round((bottom - 26) * f) + up, Math.round(82 * f), 0.0625f, mx * f, my * f, minecraft.player);
             } finally { spinActive = false; }
@@ -90,7 +87,7 @@ public class CosmeticsScreen extends FlowerScreen {
 
         // items
         int ix = L + 366, r = L + 580;
-        A.box(g, ix, y, r, bottom, Cosmetics.CATEGORIES.get(cat).name(), A.DEEP);
+        A.px(g, ix, y, r, bottom, A.PANEL);
         String eq = Cosmetics.mine().get(catId());
         if (sel >= 0 && sel < items().size()) { g.pose().pushMatrix(); g.pose().translate(0, A.to("item-y", y + 9 + sel * 29, 18)); A.px(g, ix + 5, 0, r - 5, 27, A.LIFT); g.pose().popMatrix(); }
         for (int i = 0; i < items().size(); i++) {
@@ -98,13 +95,13 @@ public class CosmeticsScreen extends FlowerScreen {
             int ry = y + 9 + i * 29;
             boolean on = i == sel, worn = it.id().equals(eq);
             float h = A.to("item-" + i, !on && over(mx, my, ix + 5, ry, r - ix - 10, 27) ? 1 : 0, 18);
-            if (h > .02f) A.px(g, ix + 5, ry, r - 5, ry + 27, A.a(A.HOVER, h));
+            if (h > .02f) A.px(g, ix + 5, ry, r - 5, ry + 27, A.a(A.LIFT, h));
             A.b(g, it.name(), ix + 11, ry + 4, A.WHITE);
             String rare = it.rarity() == null ? "Take it off" : it.rarity().label.charAt(0) + it.rarity().label.substring(1).toLowerCase();
             A.t(g, rare, ix + 11, ry + 16, A.SOFT);
-            A.tr(g, worn ? "wearing" : on ? "trying on" : "", r - 11, ry + 9, A.GOLD);
+            A.tr(g, worn ? "[on]" : on ? "trying it" : "", r - 11, ry + 9, A.GO);
             final int k = i;
-            hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); puff(ix + 5, ry, r - ix - 10, 14); });
+            hit(ix + 5, ry, r - ix - 10, 27, () -> { sel = k; wear(); });
         }
         A.t(g, "Click something to wear it. Everything here is free.", L, bottom + 7, A.SOFT);
         still(g);
