@@ -257,7 +257,7 @@ class Window : Form {
             // the bar, in characters like everything else
             float one = Wide(g, "#", true, 14); int n = (int)(320 / one), done = (int)Math.Round(n * shown);
             Say(g, new string('#', done), true, 14, Go, Left0, 422); Say(g, new string('.', n - done), true, 14, C(0x6B5B66), Left0 + done * one, 422);
-            Say(g, here != null ? "Your worlds, mods and settings stay as they are." : "This takes about a minute.", false, 13, Soft, Left0, 452);
+            Say(g, here != null ? "Your worlds, mods and settings stay as they are." : "Usually takes under a minute.", false, 13, Soft, Left0, 452);
         } else {
             float y = 192;
             if (state == State.Failed) { Say(g, "Flower couldn't be installed", true, 16, Go, Left0, y); y += 26; foreach (string l in Lines(g, engine.Problem ?? "", 350)) { Say(g, l, false, 13, White, Left0, y); y += 19; } }
