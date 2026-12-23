@@ -1,14 +1,14 @@
 {
   "name": "flower-client",
   "productName": "Flower Client",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Flower Client launcher for Minecraft 1.21.11 (Fabric)",
   "main": "main.js",
   "author": "Vizezx",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win --publish never",
+    "dist": "electron-builder --win --publish never && node setup/build.js",
     "dist:mac": "electron-builder --mac --publish never",
     "dist:linux": "electron-builder --linux --publish never"
   },

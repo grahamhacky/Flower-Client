@@ -75,13 +75,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force smoke | Out-Null
           $exe = (Get-ChildItem launcher/dist/Flower-Client-Setup-*.exe)[0].FullName
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $gui = Start-Process $exe -PassThru; Start-Sleep 25
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$pwd/smoke/installer.png")
-          Stop-Process -Id $gui.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
-          Start-Process $exe -ArgumentList '/S' -Wait
+          & ci/setup.ps1 -Setup $exe
           $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Flower Client.exe' | Select-Object -First 1
           if (-not $app) { throw 'Flower did not install' }
           $jar = Get-ChildItem (Join-Path $app.DirectoryName 'resources/mods') -Filter 'flowerclient-*1.21.11.jar'
@@ -114,7 +108,7 @@ jobs:
           # electron-updater builds .../releases/download/$TAG/<path from latest.yml> and never
           # consults the asset list, while GitHub storage replaces spaces in uploads with dots.
           # Any space in these names therefore costs every client a 404 on auto-update.
-          for f in dist/*.exe dist/*.blockmap; do
+          for f in dist/*.exe; do
             case "$(basename "$f")" in
               *" "*) echo "::error::Release asset name contains a space: $f"; exit 1 ;;
             esac
@@ -128,7 +122,7 @@ jobs:
           # Recreate cleanly so a half-made release/tag can't block us.
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
           sleep 3
-          ASSETS=(dist/*.exe dist/*.blockmap)
+          ASSETS=(dist/*.exe)
           [ -f dist/latest.yml ] && ASSETS+=(dist/latest.yml)
           gh release create "$TAG" "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" \
