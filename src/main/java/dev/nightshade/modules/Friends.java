@@ -284,7 +284,7 @@ public final class Friends {
             @Override protected void act(ServerPlayer you, ServerPlayer p) {
                 if (you.level() != p.level() || p.tickCount % 2 != 0) return;
                 Vec3 d = you.position().subtract(p.position()); p.resetFallDistance();
-                if (d.length() > 3) { d = d.normalize().scale(.75); push(p, d.x, Math.max(d.y, .12), d.z); }
+                if (d.length() > 3) { d = d.normalize().scale(.75); push(p, d.x, d.y < -.2 ? d.y : Math.max(d.y, .12), d.z); }
             }
             @Override protected void end(ServerPlayer p) { soft(p); }
         });
