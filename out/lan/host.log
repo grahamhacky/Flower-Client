@@ -15,8 +15,8 @@ Fabric Loom: 1.14.10
 > Task :configureClientLaunch UP-TO-DATE
 
 > Task :runClient
-[06:37:50] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 1.21.11 with Fabric Loader 0.18.4
-[06:37:50] [main/INFO] (FabricLoader) Loading 51 mods:
+[06:45:48] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 1.21.11 with Fabric Loader 0.18.4
+[06:45:48] [main/INFO] (FabricLoader) Loading 51 mods:
 	- fabric-api 0.141.1+1.21.11
 	- fabric-api-base 1.0.5+4ebb5c083e
 	- fabric-api-lookup-api-v1 1.6.113+1fb1cde93e
@@ -68,18 +68,18 @@ Fabric Loom: 1.14.10
 	- minecraft 1.21.11
 	- mixinextras 0.5.0
 	- nightshade 1.5.0+1.21.11
-[06:37:50] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.0+mixin.0.8.7/cf31463202f72d03b0ef1e1e38e8ee71b7faaab6/sponge-mixin-0.17.0+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
-[06:37:51] [main/INFO] (FabricLoader/Mixin) Loaded Fabric development mappings for mixin remapper!
-[06:37:51] [main/INFO] (FabricLoader/Mixin) Compatibility level set to JAVA_21
-[06:37:51] [main/WARN] (FabricLoader/Mixin) Error loading class: net/caffeinemc/mods/sodium/client/render/chunk/compile/tasks/ChunkBuilderMeshingTask (java.lang.ClassNotFoundException: net/caffeinemc/mods/sodium/client/render/chunk/compile/tasks/ChunkBuilderMeshingTask)
-[06:37:52] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.0).
-[06:37:53] [Datafixer Bootstrap/INFO] (Minecraft) 287 Datafixer optimizations took 736 milliseconds
-[06:37:59] [Render thread/INFO] (Minecraft) Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
-[06:37:59] [Render thread/INFO] (Minecraft) Setting user: Player985
-[06:37:59] [Render thread/INFO] (Indigo) [Indigo] Registering Indigo renderer!
-[06:38:00] [Render thread/INFO] (Minecraft) Backend library: LWJGL version 3.3.3-snapshot
-[06:38:01] [Render thread/INFO] (Minecraft) Using optional rendering extensions: GL_ARB_buffer_storage, GL_KHR_debug, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
-[06:38:01] [Render thread/ERROR] (Minecraft) Error while loading the narrator
+[06:45:48] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.0+mixin.0.8.7/cf31463202f72d03b0ef1e1e38e8ee71b7faaab6/sponge-mixin-0.17.0+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+[06:45:48] [main/INFO] (FabricLoader/Mixin) Loaded Fabric development mappings for mixin remapper!
+[06:45:49] [main/INFO] (FabricLoader/Mixin) Compatibility level set to JAVA_21
+[06:45:49] [main/WARN] (FabricLoader/Mixin) Error loading class: net/caffeinemc/mods/sodium/client/render/chunk/compile/tasks/ChunkBuilderMeshingTask (java.lang.ClassNotFoundException: net/caffeinemc/mods/sodium/client/render/chunk/compile/tasks/ChunkBuilderMeshingTask)
+[06:45:50] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.0).
+[06:45:51] [Datafixer Bootstrap/INFO] (Minecraft) 287 Datafixer optimizations took 764 milliseconds
+[06:45:57] [Render thread/INFO] (Minecraft) Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[06:45:57] [Render thread/INFO] (Minecraft) Setting user: Player796
+[06:45:57] [Render thread/INFO] (Indigo) [Indigo] Registering Indigo renderer!
+[06:45:58] [Render thread/INFO] (Minecraft) Backend library: LWJGL version 3.3.3-snapshot
+[06:45:58] [Render thread/INFO] (Minecraft) Using optional rendering extensions: GL_ARB_buffer_storage, GL_KHR_debug, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
+[06:45:59] [Render thread/ERROR] (Minecraft) Error while loading the narrator
 
 com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
 	at knot//com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:81)
@@ -113,28 +113,17 @@ Native library (linux-x86-64/libflite.so) not found in resource path (/home/runn
 		at knot//com.sun.jna.Native.extractFromResourcePath(Native.java:1141)
 		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:297)
 		... 12 more
-[06:38:01] [Download-1/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
-[06:38:01] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, nightshade
-[06:38:02] [Worker-Main-2/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
-[06:38:02] [Worker-Main-1/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
-[06:38:02] [Worker-Main-2/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[06:45:59] [Download-1/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[06:45:59] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, nightshade
+[06:45:59] [Worker-Main-2/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[06:45:59] [Worker-Main-1/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[06:46:00] [Worker-Main-2/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
 ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
 ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
 ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
 ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
 ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
-ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
-ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
-ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
-ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
-ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
-[06:38:04] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+[06:46:02] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
 
 java.lang.IllegalStateException: Failed to open OpenAL device
 	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:292)
@@ -158,69 +147,77 @@ java.lang.IllegalStateException: Failed to open OpenAL device
 	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
 	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
 	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
-[06:38:04] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
-[06:38:04] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
-[06:38:04] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
-[06:38:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
-[06:38:06] [Render thread/INFO] (Minecraft) Found new data pack fabric-convention-tags-v2, loading it automatically
-[06:38:06] [Render thread/INFO] (Minecraft) Found new data pack fabric-gametest-api-v1, loading it automatically
-[06:38:07] [Render thread/INFO] (Minecraft) Loaded 1470 recipes
-[06:38:07] [Render thread/INFO] (Minecraft) Loaded 1584 advancements
-[06:38:07] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 65 new biomes in 1.392 ms
-[06:38:07] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 1.21.11
-[06:38:07] [Server thread/INFO] (Minecraft) Generating keypair
-[06:38:08] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
-[06:38:08] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
-[06:38:14] [Server thread/INFO] (Minecraft) Loading 48 chunks for player spawn...
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:15] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:15] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:16] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
-[06:38:16] [Server thread/INFO] (Minecraft) Preparing spawn area: 30%
-[06:38:17] [Server thread/INFO] (Minecraft) Preparing spawn area: 30%
-[06:38:17] [Server thread/INFO] (Minecraft) Preparing spawn area: 30%
-[06:38:18] [Server thread/INFO] (Minecraft) Preparing spawn area: 37%
-[06:38:18] [Server thread/INFO] (Minecraft) Preparing spawn area: 58%
-[06:38:19] [Server thread/INFO] (Minecraft) Preparing spawn area: 58%
-[06:38:19] [Server thread/INFO] (Minecraft) Preparing spawn area: 58%
-[06:38:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 58%
-[06:38:20] [Server thread/INFO] (Minecraft) Time elapsed: 12388 ms
-[06:38:21] [Server thread/INFO] (Minecraft) Player985[local:E:f425f584] logged in with entity id 9 at (-102.5, 66.0, -41.5)
-[06:38:21] [Server thread/INFO] (Minecraft) Player985 joined the game
-[06:38:21] [Server thread/INFO] (Minecraft) Changing view distance to 6, from 10
-[06:38:21] [Server thread/INFO] (Minecraft) Changing simulation distance to 12, from 0
-[06:38:21] [Render thread/INFO] (Minecraft) Loaded 2 advancements
-[06:38:21] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
-[06:38:22] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
-[06:38:22] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
-[06:38:23] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
-[06:38:23] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
-[06:38:23] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
-[06:38:25] [Render thread/INFO] (Minecraft) Started serving on 25565
-[06:38:25] [Download-1/ERROR] (Minecraft) Failed to retrieve profile key pair
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
+[06:46:02] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[06:46:03] [Render thread/INFO] (Minecraft) Found new data pack fabric-convention-tags-v2, loading it automatically
+[06:46:03] [Render thread/INFO] (Minecraft) Found new data pack fabric-gametest-api-v1, loading it automatically
+[06:46:04] [Render thread/INFO] (Minecraft) Loaded 1470 recipes
+[06:46:04] [Render thread/INFO] (Minecraft) Loaded 1584 advancements
+[06:46:05] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 65 new biomes in 1.797 ms
+[06:46:05] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 1.21.11
+[06:46:05] [Server thread/INFO] (Minecraft) Generating keypair
+[06:46:05] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
+[06:46:05] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:09] [Server thread/INFO] (Minecraft) Loading 48 chunks for player spawn...
+[06:46:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:09] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:10] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:10] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:11] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:11] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:12] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:12] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[06:46:13] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
+[06:46:13] [Server thread/INFO] (Minecraft) Preparing spawn area: 30%
+[06:46:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 30%
+[06:46:14] [Server thread/INFO] (Minecraft) Preparing spawn area: 30%
+[06:46:15] [Server thread/INFO] (Minecraft) Preparing spawn area: 58%
+[06:46:15] [Server thread/INFO] (Minecraft) Preparing spawn area: 58%
+[06:46:16] [Server thread/INFO] (Minecraft) Preparing spawn area: 58%
+[06:46:16] [Server thread/INFO] (Minecraft) Preparing spawn area: 58%
+[06:46:17] [Server thread/INFO] (Minecraft) Time elapsed: 11413 ms
+[06:46:17] [Server thread/INFO] (Minecraft) Player796[local:E:d27431db] logged in with entity id 17 at (7.5, 64.0, 8.5)
+[06:46:17] [Server thread/INFO] (Minecraft) Player796 joined the game
+[06:46:17] [Render thread/INFO] (Minecraft) Loaded 2 advancements
+[06:46:17] [Server thread/INFO] (Minecraft) Changing view distance to 6, from 10
+[06:46:17] [Server thread/INFO] (Minecraft) Changing simulation distance to 12, from 0
+[06:46:17] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[06:46:18] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[06:46:19] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 2 reached during a single frame. New capacity will be 8.
+[06:46:20] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[06:46:20] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[06:46:22] [Render thread/INFO] (Minecraft) Started serving on 25565
+[06:46:22] [Download-1/ERROR] (Minecraft) Failed to retrieve profile key pair
 
 com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
 	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readInputStream(MinecraftClient.java:103)
@@ -232,8 +229,12 @@ com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
-[06:38:25] [Render thread/INFO] (Minecraft) [System] [CHAT] Your world is open on port 25565.
-[06:38:25] [Download-2/ERROR] (Minecraft) Failed to retrieve profile key pair
+[06:46:22] [Render thread/INFO] (Minecraft) [System] [CHAT] Your world is open on port 25565.
+[06:46:22] [Render thread/INFO] (Minecraft) [System] [CHAT] Friends in your house: 10.1.0.208:25565
+[06:46:22] [Render thread/INFO] (Minecraft) [System] [CHAT] Friends elsewhere: your home IP:25565, with that port forwarded to this computer on your router.
+[06:46:22] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS opens on the usual port: 25565
+[06:46:22] [Server thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] LAN READY
+[06:46:22] [Download-2/ERROR] (Minecraft) Failed to retrieve profile key pair
 
 com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
 	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readInputStream(MinecraftClient.java:103)
@@ -245,82 +246,80 @@ com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
-[06:38:25] [Render thread/INFO] (Minecraft) [System] [CHAT] Friends in your house: 10.1.0.210:25565
-[06:38:25] [Render thread/INFO] (Minecraft) [System] [CHAT] Friends elsewhere: your home IP:25565, with that port forwarded to this computer on your router.
-[06:38:25] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS opens on the usual port: 25565
-[06:38:25] [Server thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] LAN READY
-[06:39:21] [Server thread/INFO] (Minecraft) Player171[/10.1.0.210:54118] logged in with entity id 124 at (-102.5, 201.0, -43.5)
-[06:39:21] [Server thread/INFO] (Minecraft) Player171 joined the game
-[06:39:22] [Render thread/INFO] (Minecraft) [System] [CHAT] Player171 joined the game
-[06:39:24] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS still works after opening to LAN
-[06:39:24] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS friend is listed
-[06:39:26] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS bring: 0.0
-[06:39:26] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS bring switched itself off
-[06:39:27] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS ESP shows friends
-[06:39:28] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS launch: +11.634581474953393
-[06:39:38] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS launch didn't hurt: 20.0
-[06:39:39] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS giant
-[06:39:40] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS tiny: 0.35
-[06:39:40] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS freeze
-[06:39:40] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS drunk
-[06:39:40] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS none of it touches you
-[06:39:42] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS everything is undone
-[06:39:42] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS lightning is harmless
-[06:39:44] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS unpicked friends are left alone
-[06:39:46] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS kill aura spares players you didn't pick
-[06:39:48] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS and hits the ones you did: 19.333334
-[06:39:54] [Render thread/INFO] (Minecraft) Loaded 24 advancements
-[06:39:56] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS eight creepers: 8
-[06:39:56] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS cage shows blocks: 25
-[06:39:56] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake-diamonds shows blocks: 68
-[06:39:56] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS floor-is-lava shows blocks: 81
-[06:39:56] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS the world itself is unchanged
-[06:39:56] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS shuffle loses nothing
-[06:39:56] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS short arms
-[06:39:59] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS riding a pig
-[06:39:59] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS illusions end
-[06:40:00] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS spun: 0.0 to -123.048904
-[06:40:01] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS pogo: +4.903927446853345
-[06:40:03] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS levitate: +7.325067297891934
-[06:40:05] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS tractor beam: 1.0425293
-[06:40:12] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS props are gone
-[06:40:12] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS none of it hurt: 20.0 to 20.0
-[06:40:12] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS nothing broke
-[06:40:23] [Server thread/INFO] (Minecraft) Player171 lost connection: You are banned from this world.
+[06:47:15] [Server thread/INFO] (Minecraft) Player615[/10.1.0.208:44198] logged in with entity id 532 at (8.5, 201.0, 11.5)
+[06:47:15] [Server thread/INFO] (Minecraft) Player615 joined the game
+[06:47:15] [Render thread/INFO] (Minecraft) [System] [CHAT] Player615 joined the game
+[06:47:18] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS still works after opening to LAN
+[06:47:18] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS friend is listed
+[06:47:20] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS bring: 0.0
+[06:47:20] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS bring switched itself off
+[06:47:21] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS ESP shows friends
+[06:47:21] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS launch: +11.634581474953393
+[06:47:31] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS launch didn't hurt: 20.0
+[06:47:32] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS giant
+[06:47:34] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS tiny: 0.35
+[06:47:34] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS freeze
+[06:47:34] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS drunk
+[06:47:34] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS none of it touches you
+[06:47:35] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS everything is undone
+[06:47:35] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS lightning is harmless
+[06:47:38] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS unpicked friends are left alone
+[06:47:40] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS kill aura spares players you didn't pick
+[06:47:42] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS and hits the ones you did: down to 18.5
+[06:47:47] [Render thread/INFO] (Minecraft) Loaded 24 advancements
+[06:47:49] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS eight creepers: 8
+[06:47:49] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS cage shows blocks: 25
+[06:47:49] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake-diamonds shows blocks: 67
+[06:47:49] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS floor-is-lava shows blocks: 81
+[06:47:49] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] under them at (12.221320111146605, 201.0, 0.21017046449825783): Block{minecraft:grass_block}[snowy=false]
+[06:47:49] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS the world itself is unchanged
+[06:47:49] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS shuffle loses nothing
+[06:47:49] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS short arms
+[06:47:52] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS riding a pig
+[06:47:52] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS illusions end
+[06:47:53] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS spun: 0.0 to -145.1384
+[06:47:54] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS pogo: +4.903927446853345
+[06:47:56] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS levitate: +5.995140836610034
+[06:47:59] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS tractor beam: 0.9296531
+[06:48:05] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS props are gone
+[06:48:05] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS none of it hurt: 20.0 to 20.0
+[06:48:05] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS nothing broke
+[06:48:16] [Server thread/INFO] (Minecraft) Player615 lost connection: You are banned from this world.
 Reason: too good looking
 
 Just kidding. Come back in!
-[06:40:23] [Server thread/INFO] (Minecraft) Player171 left the game
-[06:40:23] [Server thread/WARN] (Minecraft) handleDisconnection() called twice
-[06:40:23] [Render thread/INFO] (Minecraft) [System] [CHAT] Player171 left the game
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
-[06:40:23] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
-[06:40:23] [Render thread/INFO] (Minecraft) Stopping!
-[06:40:23] [Server thread/INFO] (Minecraft) Player985 lost connection: Disconnected
-[06:40:23] [Server thread/INFO] (Minecraft) Player985 left the game
-[06:40:23] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
-[06:40:23] [Server thread/INFO] (Minecraft) Stopping server
-[06:40:23] [Server thread/INFO] (Minecraft) Saving players
-[06:40:23] [Server thread/INFO] (Minecraft) Saving worlds
-[06:40:24] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[06:40:25] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
-[06:40:25] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
-[06:40:25] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (test): All chunks are saved
-[06:40:25] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[06:40:25] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[06:40:25] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage: All dimensions are saved
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798094265039.json
+[06:48:16] [Server thread/INFO] (Minecraft) Player615 left the game
+[06:48:16] [Render thread/INFO] (Minecraft) [System] [CHAT] Player615 left the game
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] PASS fake ban kicked them
+[06:48:16] [Render thread/INFO] (Minecraft) [STDOUT]: [nightshade-test] DONE fails=0
+[06:48:17] [Render thread/INFO] (Minecraft) Stopping!
+[06:48:17] [Server thread/INFO] (Minecraft) Player796 lost connection: Disconnected
+[06:48:17] [Server thread/INFO] (Minecraft) Player796 left the game
+[06:48:17] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
+[06:48:17] [Server thread/INFO] (Minecraft) Stopping server
+[06:48:17] [Server thread/INFO] (Minecraft) Saving players
+[06:48:17] [Server thread/INFO] (Minecraft) Saving worlds
+[06:48:17] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[06:48:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[06:48:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[06:48:18] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (test): All chunks are saved
+[06:48:18] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[06:48:18] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[06:48:18] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798094743048.json
 
-BUILD SUCCESSFUL in 2m 44s
+BUILD SUCCESSFUL in 2m 39s
 7 actionable tasks: 1 executed, 6 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.2.1/userguide/configuration_cache_enabling.html
