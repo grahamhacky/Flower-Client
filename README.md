@@ -1,6 +1,6 @@
 # Nightshade
 
-A singleplayer cheat client for Minecraft 1.21.11 (Fabric), with 33 modules.
+A cheat client for your own worlds for Minecraft 1.21.11 (Fabric), with 53 modules.
 
 **Open the menu: Right Ctrl.** Click a tile to switch it on. The sliders on a tile, or a right click, open its settings and key. Type to search and press Enter to switch the first result. Drag the top edge to move the window. Settings are saved in `config/nightshade.json`.
 
@@ -17,12 +17,15 @@ A singleplayer cheat client for Minecraft 1.21.11 (Fabric), with 33 modules.
 | Velocity | Spider | Module List | | |
 | | No Fall | | | |
 
-## Singleplayer only
-Modules run only in a world on your own computer that isn't opened to LAN. Reach, flight, god mode and the like are changes made by that world's own server, so there is nothing for them to act on elsewhere.
+## Troll and Friends
+For friends who joined your world: pick who at the top (or Everyone), then press a tile. Pranks do no damage, lose no items and undo when switched off. Kill Aura, Trigger Bot and Aim Assist leave players alone unless you switch "Players" on in their settings.
+
+## Only in worlds you host
+Everything works in your own world, alone or opened to LAN. On any server you join, everything is locked: the mod checks that this computer is running the world and that the connection never leaves the game (`Client.check`).
 Combat modules never target pets, villagers or mobs with a name tag.
 
 ## Build
-Needs Java 21 and Gradle 9.2.1: `gradle build`, then take `build/libs/nightshade-1.3.0+1.21.11.jar`.
+Needs Java 21 and Gradle 9.2.1: `gradle build`, then take `build/libs/nightshade-1.4.0+1.21.11.jar`.
 Or push this folder to a GitHub repo: the included workflow builds the jar, then plays a test in the real game (`src/main/java/dev/nightshade/dev/AutoTest.java`).
 Put the jar in `.minecraft/mods` next to Fabric API.
 

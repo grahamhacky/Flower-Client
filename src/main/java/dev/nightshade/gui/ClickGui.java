@@ -6,6 +6,7 @@ import dev.nightshade.core.Client;
 import dev.nightshade.core.Config;
 import dev.nightshade.core.Module;
 import dev.nightshade.core.Setting;
+import dev.nightshade.modules.Friends;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -143,7 +144,7 @@ public final class ClickGui extends Screen {
     private void rail(GuiGraphics g, int x, int y) {
         Ui.halo(g, x + PAD + 42, y + 27, 74, 26, .6f * Ui.breath());
         Ui.title(g, "Nightshade", x + PAD, y + 22, Ui.WHITE);
-        int ry = y + HEAD, h = 30; Module.Category[] all = Module.Category.values();
+        int ry = y + HEAD, h = 28; Module.Category[] all = Module.Category.values();
         int at = !search.isEmpty() && picker == null ? -1 : picker != null ? Module.Category.VISUAL.ordinal() : tab == null ? all.length : tab.ordinal();
         if (at >= 0) {
             int ty = ry + Math.round(glide("tab", at * h + (at == all.length ? 8 : 0), 18));
@@ -159,8 +160,8 @@ public final class ClickGui extends Screen {
             hit(x + 8, cy, RAIL - 20, h, (b, cx, yy) -> { tab = c; search = ""; scroll = 0; picker = null; sheetOpen = false; });
         }
         boolean ok = Client.allowed();
-        Ui.round(g, x + 18, y + H - 23, 6, 6, 3, ok ? Ui.ACCENT : Ui.SOFT); if (ok) Ui.halo(g, x + 21, y + H - 20, 13, 13, Ui.breath()); Ui.small(g, ok ? "Ready" : "Singleplayer only", x + 30, y + H - 24, Ui.SOFT);
-        if (over(x, y + H - 34, RAIL, 34)) tip = ok ? "You're in your own world" : "Cheats run in your own world, not on servers or LAN";
+        Ui.round(g, x + 18, y + H - 23, 6, 6, 3, ok ? Ui.ACCENT : Ui.SOFT); if (ok) Ui.halo(g, x + 21, y + H - 20, 13, 13, Ui.breath()); Ui.small(g, ok ? "Ready" : "Locked here", x + 30, y + H - 24, Ui.SOFT);
+        if (over(x, y + H - 34, RAIL, 34)) tip = ok ? "This is your world" : "Works in worlds you host, never on other servers";
     }
 
     private void field(GuiGraphics g, String text, String hint, int x, int y, int w) {
@@ -173,7 +174,9 @@ public final class ClickGui extends Screen {
     private void tiles(GuiGraphics g, int x, int y) {
         Ui.title(g, !search.isEmpty() ? "Results" : tab == null ? "Active" : tab.title, x + 4, y + 22, Ui.WHITE);
         field(g, search, "Search", x + W - RAIL - PAD - 150, y + 15, 150);
-        List<Module> l = shown(); int from = y + HEAD - 2, to = y + H - 10, h = to - from, r = W - RAIL - PAD;
+        List<Module> l = shown(); int from = y + HEAD - 2, to = y + H - 10;
+        if (search.isEmpty() && (tab == Module.Category.TROLL || tab == Module.Category.FRIENDS)) from = who(g, x + 4, y + HEAD - 6) + 6;
+        int h = to - from;
         if (l.isEmpty()) { Ui.text(g, search.isEmpty() ? "Nothing is on yet." : "Nothing by that name.", x + 4, from + 8, Ui.SOFT); maxScroll = 0; return; }
         maxScroll = Math.max(0, (l.size() + 1) / 2 * (TH + GAP) - GAP + 2 - h); scroll = Math.max(0, Math.min(maxScroll, scroll));
         int off = Math.round(glide("scroll", scroll, 20));
@@ -211,6 +214,17 @@ public final class ClickGui extends Screen {
         g.disableScissor();
         bar(g, x + W - RAIL - 7, from, h, off, maxScroll);
     }
+    /** Who the pranks and favours go to. Returns where it ends. */
+    private int who(GuiGraphics g, int x, int y) {
+        List<Friends.Friend> l = Friends.here;
+        if (l.isEmpty()) { Ui.small(g, Client.allowed() ? "Nobody has joined yet. Open your world to LAN and friends show up here." : "Open a world of your own to use these.", x, y + 6, Ui.SOFT); return y + 19; }
+        int at = chip(g, "Everyone", x, y, Friends.everyone, () -> { Friends.everyone = !Friends.everyone; Friends.PICKED.clear(); });
+        for (Friends.Friend f : l) {
+            if (at + Ui.w(f.name()) + 20 > x + W - RAIL - PAD) { at = x; y += 23; }
+            at = chip(g, f.name(), at, y, !Friends.everyone && Friends.picked(f.id()), () -> Friends.pick(f.id()));
+        }
+        return y + 19;
+    }
     private void bar(GuiGraphics g, int x, int y, int h, float off, float max) { if (max <= 0) return; int t = Math.max(18, Math.round(h * h / (h + max))); Ui.round(g, x, y + Math.round((h - t) * off / max), 3, t, 1, Ui.ACCENT); }
     private static void flip(Module m) { m.set(!m.on()); Config.save(); }
     private void open(Module m) { sheet = m; sheetOpen = true; }
@@ -218,6 +232,7 @@ public final class ClickGui extends Screen {
 
     /** For the offline check that every module's settings fit. */
     int sideEnd;
+    public static int endForTest() { return net.minecraft.client.Minecraft.getInstance().screen instanceof ClickGui c ? c.sideEnd : -1; }
     private void side(GuiGraphics g, int x0, int y0) {
         int h0 = H - 16; Module m = sheet; int x = x0 + PAD, w = SHEET - PAD * 2, r = x + w, y = y0 + 16;
         Ui.glow(g, x0, y0, SHEET, h0, 18, .45f * Ui.breath()); Ui.round(g, x0, y0, SHEET, h0, 11, Ui.SHEET); Ui.outline(g, x0, y0, SHEET, h0, 11, Ui.alpha(Ui.ACCENT, .7f));
@@ -231,13 +246,16 @@ public final class ClickGui extends Screen {
 
         // on or off, and the key: the two things every module has
         float on = glide(m, m.on() ? 1 : 0, 18); String kn = binding == m ? "Press a key" : m.key > 0 ? keyName(m.key) : "Set key"; int kw = Ui.wb(kn) + 20, bw = w - kw - 6;
-        button(g, "power", m.on() ? "On" : "Turn on", x, y, bw, 26, on, Ui.WHITE, (b, cx, cy) -> { if (b == 0) flip(m); });
+        button(g, "power", m.once() ? "Do it" : m.on() ? "On" : "Turn on", x, y, bw, 26, on, Ui.WHITE, (b, cx, cy) -> { if (b == 0) flip(m); });
         boolean ko = over(r - kw, y, kw, 26);
         button(g, "key", kn, r - kw, y, kw, 26, 0, binding == m ? Ui.ACCENT2 : Ui.WHITE, (b, cx, cy) -> binding = m);
         if (ko) tip = binding == m ? "Escape for no key" : m.held() ? "Hold this key to use it" : "Press this key to switch it";
         y += 37;
 
+        int bools = 0, col = 0; for (Setting s : m.settings) if (s instanceof Setting.Bool) bools++;
+        int half = (w - 14) / 2;
         for (Setting s : m.settings) {
+            if (!(s instanceof Setting.Bool) && col == 1) { y += 18; col = 0; }
             if (s instanceof Setting.Num n) {
                 Ui.text(g, n.name, x, y, Ui.WHITE); Ui.text(g, n.text(), r - Ui.w(n.text()), y, Ui.SOFT);
                 boolean o = over(x - 4, y - 3, w + 8, 25) || sliding == n; int at = x + 5 + Math.round((w - 10) * glide(n, (float) ((n.get() - n.min) / (n.max - n.min)), 40)), big = Math.round(glide(n.name + m.id, o ? 6 : 5, 24));
@@ -245,9 +263,10 @@ public final class ClickGui extends Screen {
                 hit(x - 4, y - 3, w + 8, 25, (b, cx, cy) -> { if (b == 1) n.reset(); else if (b == 0) { sliding = n; slideX = x + 5; slideW = w - 10; slide(cx); } });
                 y += 26;
             } else if (s instanceof Setting.Bool b) {
-                Ui.text(g, b.name, x, y + 3, Ui.WHITE); Ui.toggle(g, r - 24, y, glide(b, b.get() ? 1 : 0, 18));
-                hit(x, y - 1, w, 17, (n, cx, cy) -> { if (n == 0) b.set(!b.get()); });
-                y += 17;
+                boolean two = bools > 4; int bw2 = two ? half : w, bx = x + (two ? col * (half + 14) : 0); // long lists go in two columns
+                Ui.text(g, b.name, bx, y + 3, Ui.WHITE); Ui.toggle(g, bx + bw2 - 24, y, glide(b, b.get() ? 1 : 0, 18));
+                hit(bx, y - 1, bw2, 18, (n, cx, cy) -> { if (n == 0) b.set(!b.get()); });
+                if (!two || col == 1) y += 18; col = two ? 1 - col : 0;
             } else if (s instanceof Setting.Mode d) {
                 Ui.text(g, d.name, x, y, Ui.WHITE); y += 13;
                 int per = d.options.length > 3 ? 2 : d.options.length, rows = (d.options.length + per - 1) / per, ow = (w - 4) / per;
@@ -271,6 +290,7 @@ public final class ClickGui extends Screen {
                 button(g, "blocks", "Choose blocks", x, y, w, 24, 1, Ui.WHITE, (b, cx, cy) -> pick(bs)); y += 34;
             }
         }
+        if (col == 1) y += 18;
         sideEnd = y - y0;
     }
 
@@ -373,5 +393,6 @@ public final class ClickGui extends Screen {
 
     /** For the CI game test. */
     public static void selectForTest(String id) { if (net.minecraft.client.Minecraft.getInstance().screen instanceof ClickGui c) { Module m = Client.get(id); tab = m.category; c.open(m); } }
+    public static void tabForTest(Module.Category t) { tab = t; if (net.minecraft.client.Minecraft.getInstance().screen instanceof ClickGui c) c.sheetOpen = false; }
     public static void pickerForTest() { if (net.minecraft.client.Minecraft.getInstance().screen instanceof ClickGui c && c.sheet.settings.get(0) instanceof Setting.Blocks b) c.pick(b); }
 }

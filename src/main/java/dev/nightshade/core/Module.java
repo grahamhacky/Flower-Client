@@ -18,7 +18,7 @@ import java.util.function.DoubleSupplier;
  * (reach, flight, damage) is done by the world's own server in {@link #apply} and taken back in {@link #undo}.
  */
 public abstract class Module {
-    public enum Category { COMBAT("Combat"), MOVEMENT("Movement"), VISUAL("Visual"), PLAYER("Player"), WORLD("World"); public final String title; Category(String t) { title = t; } }
+    public enum Category { COMBAT("Combat"), MOVEMENT("Movement"), VISUAL("Visual"), PLAYER("Player"), WORLD("World"), TROLL("Troll"), FRIENDS("Friends"); public final String title; Category(String t) { title = t; } }
 
     public final String id, name, desc;
     public final Category category;
@@ -39,6 +39,10 @@ public abstract class Module {
     /** Switched on, and in a world where cheats are allowed. */
     public final boolean active() { return enabled && Client.allowed(); }
     public final void set(boolean b) { if (enabled == b) return; enabled = b; if (!b) stopped(Minecraft.getInstance()); }
+    /** Does one thing when pressed, instead of staying on. */
+    public boolean once() { return false; }
+    /** Whether it comes back on the next time you play. */
+    public boolean remembered() { return true; }
     /** A held module (Zoom) only works while its key is down. */
     public boolean held() { return false; }
     /** Shown after the name in the module list. */

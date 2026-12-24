@@ -32,6 +32,7 @@ public final class Xray extends Module {
 
     public static void enter() { BUILDING.get()[0]++; }
     public static void exit() { int[] d = BUILDING.get(); if (d[0] > 0) d[0]--; }
+    public static boolean showing() { return visible != null; }
     public static boolean building() { return visible != null && BUILDING.get()[0] > 0; }
     public static boolean hides(BlockState s) { Set<Block> v = visible; return v != null && BUILDING.get()[0] > 0 && !v.contains(s.getBlock()); }
     public static boolean keepsLava() { return showLava; }

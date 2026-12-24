@@ -59,12 +59,12 @@ public final class Visual {
         final Setting.Num range;
         Mobs(String name, String desc, double range) { super(Category.VISUAL, name, desc); this.range = num("Range", range, 8, 128, 8, ""); }
         boolean shows(Minecraft mc, Entity e) { return wants(e) && e.distanceToSqr(mc.player) < range.get() * range.get(); }
-        public int color(Entity e) { return switch (Targets.kind(e)) { case HOSTILE -> HOSTILE; case NEUTRAL -> NEUTRAL; default -> PASSIVE; }; }
+        public int color(Entity e) { return switch (Targets.kind(e)) { case HOSTILE -> HOSTILE; case NEUTRAL -> NEUTRAL; case PLAYER -> Ui.ACCENT2; default -> PASSIVE; }; }
     }
 
     public static class Esp extends Mobs {
-        final Setting.Bool outline = bool("Outline", true), box = bool("Box", false), names = bool("Name and health", true);
-        public Esp() { super("ESP", "See mobs through walls.", 64); kinds(true, true, false); }
+        final Setting.Bool outline = bool("Outline", true), box = bool("Box", false), names = bool("Name, health", true);
+        public Esp() { super("ESP", "See mobs and friends anywhere.", 64); kinds(true, true, false, true); }
         public boolean glows(Entity e) { Minecraft mc = Minecraft.getInstance(); return active() && outline.get() && mc.player != null && shows(mc, e); }
         @Override public void frame(GuiGraphics g, Minecraft mc, float partial, float dt) {
             if (mc.screen instanceof ClickGui || !box.get() && !names.get()) return;
@@ -213,7 +213,7 @@ public final class Visual {
             boolean right = corner.get().endsWith("right"), bottom = corner.get().startsWith("Bottom");
             List<Module> l = new ArrayList<>();
             for (Module m : Client.ALL) {
-                if (m == this || m.held()) continue;
+                if (m == this || m.held() || m.once()) continue;
                 float v = in.getOrDefault(m, 0f); v += ((m.on() ? 1 : 0) - v) * (1 - (float) Math.exp(-16 * dt));
                 in.put(m, v);
                 if (v > .02f) l.add(m);

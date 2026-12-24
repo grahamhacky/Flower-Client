@@ -29,7 +29,7 @@ public final class Config {
             if (!(root.get(m.id) instanceof JsonObject o)) continue;
             if (o.has("key")) m.key = o.get("key").getAsInt();
             for (Setting s : m.settings) if (o.has(s.name)) try { s.load(o.get(s.name)); } catch (RuntimeException e) { s.reset(); }
-            if (o.has("on")) m.set(o.get("on").getAsBoolean());
+            if (o.has("on") && m.remembered()) m.set(o.get("on").getAsBoolean());
         } catch (RuntimeException e) { Client.LOG.warn("Skipped damaged settings for {}", m.name); }
         try { if (root.get("menu") instanceof JsonArray a && a.size() == 2) { menuX = a.get(0).getAsFloat(); menuY = a.get(1).getAsFloat(); } } catch (RuntimeException e) { menuX = menuY = 0; }
     }
@@ -38,7 +38,7 @@ public final class Config {
         JsonObject root = new JsonObject();
         for (Module m : Client.ALL) {
             JsonObject o = new JsonObject();
-            o.addProperty("on", m.on()); o.addProperty("key", m.key);
+            if (m.remembered()) o.addProperty("on", m.on()); o.addProperty("key", m.key);
             for (Setting s : m.settings) o.add(s.name, s.save());
             root.add(m.id, o);
         }

@@ -3,7 +3,7 @@
   "id": "nightshade",
   "version": "${version}",
   "name": "Nightshade",
-  "description": "A singleplayer cheat client for Minecraft 1.21.11. Everything switches off on servers and in worlds opened to LAN.",
+  "description": "A cheat client for Minecraft 1.21.11 that only works in worlds you host. Everything is locked on servers you join.",
   "authors": ["Vizezx"],
   "license": "MIT",
   "environment": "client",

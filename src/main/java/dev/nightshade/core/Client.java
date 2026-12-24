@@ -27,17 +27,21 @@ public final class Client {
     public static final Visual.Zoom ZOOM = new Visual.Zoom();
 
     public static void init() {
-        Combat.add(ALL); Movement.add(ALL); Visual.add(ALL); Player.add(ALL); World.add(ALL);
+        Combat.add(ALL); Movement.add(ALL); Visual.add(ALL); Player.add(ALL); World.add(ALL); Friends.add(ALL);
         Config.load();
     }
     public static Module get(String id) { for (Module m : ALL) if (m.id.equals(id)) return m; throw new IllegalArgumentException(id); }
 
-    /** The one rule: your own world, on this computer, not opened to LAN. */
+    /**
+     * The one rule: a world this computer is hosting, alone or opened to LAN for friends. On anyone else's server there is
+     * no server of ours, and the connection goes over the network instead of staying inside the game. Either one locks everything.
+     */
     private static boolean allowed;
     public static boolean allowed() { return allowed; }
     private static boolean check(Minecraft mc) {
         IntegratedServer s = mc.getSingleplayerServer();
-        return mc.player != null && mc.level != null && mc.hasSingleplayerServer() && s != null && !s.isPublished();
+        return mc.player != null && mc.level != null && mc.hasSingleplayerServer() && s != null && s.isRunning()
+            && mc.getConnection() != null && mc.getConnection().getConnection().isMemoryConnection();
     }
 
     private static final Set<Integer> DOWN = new HashSet<>();
@@ -46,6 +50,7 @@ public final class Client {
 
     public static void tick(Minecraft mc) {
         allowed = check(mc);
+        if (!allowed) { Friends.here = java.util.List.of(); for (Module m : ALL) if (m.once()) m.set(false); }
         keys(mc);
         if (allowed && !mc.isPaused()) for (Module m : ALL) if (m.on()) guard(m, () -> m.tick(mc));
         for (Module m : ALL) guard(m, () -> m.sync(mc));
@@ -61,6 +66,7 @@ public final class Client {
         s.execute(() -> {
             QUEUED.set(false);
             ServerPlayer p = s.getPlayerList().getPlayer(me);
+            Friends.refresh(s, me);
             if (p == null) return;
             // take back first, so a module still on can put its part of a shared ability straight back
             for (Module m : ALL) if (m.applied && !(ok && m.on())) { m.applied = false; guard(m, () -> m.undo(p)); }
@@ -95,7 +101,7 @@ public final class Client {
         DOWN.add(key);
         for (Module m : ALL) if (m.key == key && !m.held()) {
             m.set(!m.on());
-            if (mc.player != null) mc.player.displayClientMessage(Ui.bold(allowed ? m.name + (m.on() ? " on" : " off") : "Nightshade only works in singleplayer"), true);
+            if (mc.player != null) mc.player.displayClientMessage(Ui.bold(!allowed ? "Nightshade only works in worlds you host" : m.once() ? m.name : m.name + (m.on() ? " on" : " off")), true);
         }
         Config.save();
     }

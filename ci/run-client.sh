@@ -17,5 +17,16 @@ play plain; A=$?
 mkdir -p run/mods
 curl -fsSL "https://api.modrinth.com/v2/project/sodium/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D" | jq -r '.[0].files[0].url' | xargs curl -fsSL -o run/mods/sodium.jar
 play sodium; B=$?
-echo "plain=$A sodium=$B" | tee "$OUT/result.txt"
-[ $A = 0 ] && [ $B = 0 ]
+rm -rf run/mods
+# a friend's game joins the host's LAN world
+rm -rf ../guest && cp -r . ../guest && rm -rf ../guest/run ../guest/world && mkdir -p ../guest/run && cp run/options.txt ../guest/run/
+rm -rf run/saves run/screenshots run/config/nightshade.json; mkdir -p run/saves "$OUT/lan"; cp -r world run/saves/test
+NS_AUTOTEST=host timeout 1500 gradle runClient --no-daemon --args="--quickPlaySingleplayer test" > "$OUT/lan/host.log" 2>&1 & HOST=$!
+for i in $(seq 90); do grep -aq "LAN READY" "$OUT/lan/host.log" && break; sleep 4; done
+(cd ../guest && NS_AUTOTEST=guest timeout 1200 gradle runClient --no-daemon --args="--quickPlayMultiplayer localhost:25599") > "$OUT/lan/guest.log" 2>&1 & GUEST=$!
+wait $HOST; sleep 25; kill $GUEST 2>/dev/null
+cp run/screenshots/*.png "$OUT/lan/" 2>/dev/null; for f in ../guest/run/screenshots/*.png; do cp "$f" "$OUT/lan/guest-$(basename "$f")"; done
+grep -a "nightshade-test" "$OUT/lan/host.log" "$OUT/lan/guest.log"
+C=1; grep -aq "DONE fails=0" "$OUT/lan/host.log" && grep -aq "PASS locked on" "$OUT/lan/guest.log" && ! grep -aq "\] FAIL" "$OUT/lan/guest.log" && C=0
+echo "plain=$A sodium=$B lan=$C" | tee "$OUT/result.txt"
+[ $A = 0 ] && [ $B = 0 ] && [ $C = 0 ]
