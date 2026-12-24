@@ -1,11 +1,16 @@
-## Flower 4.0.1: a new installer
+## Flower 4.1: Nocturne
 
-**Download:** run `Flower-Client-Setup-4.0.1.exe` below. Windows SmartScreen warns because the installer isn't signed: choose More info, then Run anyway. If you already have Flower, it updates itself.
+**Download:** run `Flower-Client-Setup-4.1.0.exe` below. Windows SmartScreen warns because the installer isn't signed: choose More info, then Run anyway. If you already have Flower, it updates itself.
 
-- The installer is now Flower's own window instead of the Windows wizard. One button, and the flower opens as far as the install has got.
-- You can turn the desktop shortcut off and pick the folder.
-- If Flower is already on your PC it says so, and updates it in place.
-- Updates from inside the launcher show the same window, then open Flower again.
-- If something goes wrong it says what, and you can try again.
+### Nocturne comes with Flower
+- The black and white PvP texture pack from [voracheez.xyz](https://voracheez.xyz) is now part of Flower, with its night sky of castles.
+- **New to Flower?** It's on from the start.
+- **Already have Flower?** It's in your packs, switched off, so whatever you use now stays as it is. If you had an older Nocturne on, it moves up to 9.1.
+- Turn it on or off under **My setup**, or in game under Options, Resource Packs.
 
-New in 4.0: [the living flower, and only the five things you need in game](https://github.com/grahamhacky/Flower-Client/releases/tag/v4.0.0).
+### Custom skies just work
+- If any of your texture packs has its own sky, Flower now adds Skyboxify, the mod that shows it. You don't have to know about it or install anything.
+- Shader packs still draw their own sky over it.
+
+### Credits
+Nocturne is built on [zegarn's](https://modrinth.com/user/zegarn) PvP pack ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)), changed and combined with new art, with fire models by [Oculie](https://modrinth.com/user/Oculie) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Full credits are inside the zip.

@@ -27,7 +27,7 @@ if [ -d run-mods ] && [ -d run/saves/flowertest ]; then
   mkdir -p perf && mv run/screenshots/*.png "$OUT/" 2>/dev/null
   rm -rf run/mods && mv run-mods run/mods && rm -f run/mods/fabric-api*.jar run/mods/flowerclient*.jar  # Minecraft has made its own empty mods folder by now
   # like a new player: Nocturne on, written by the launcher before Minecraft has ever saved its own list of packs
-  sed -i '/^resourcePacks:/d; /^incompatibleResourcePacks:/d' run/options.txt
+  sed -i 's/^renderDistance:.*/renderDistance:5/; /^resourcePacks:/d; /^incompatibleResourcePacks:/d' run/options.txt
   node -e "const M=require('module'),l=M._load;M._load=function(r,...a){return r==='electron'?{app:{getPath:()=>'/tmp',getAppPath:()=>'$PWD/../launcher'},safeStorage:{}}:l.call(this,r,...a)};console.log('[flower-autotest] nocturne',require('$PWD/../launcher/src/packs').place(['$PWD/run'],''))"
   FLOWER_AUTOTEST=world timeout 600 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run3.log" 2>&1
   grep -a "flower-autotest" "$OUT/run3.log"

@@ -43,6 +43,10 @@ Add it to `mod/src/main/java/dev/flowerclient/hud/Modules.java`, then add the sa
 
 `launcher/renderer/bloom.js` and `mod/src/main/java/dev/flowerclient/ui/Bloom.java` hold the same maths. Change them together.
 
+## Nocturne
+
+`launcher/resources/packs` holds the texture pack that comes with Flower, and `launcher/src/packs.js` puts it in place. For a new version, swap the zip and change `FILE` and `VERSION` there. It's built on zegarn's PvP pack (CC BY-NC 4.0), so Flower has to stay free while it includes it.
+
 ## Licenses
 
 JetBrains Mono is under the SIL Open Font License 1.1 (`mod/src/main/resources/assets/flowerclient/font/jetbrains-mono-license.txt`).
