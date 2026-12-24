@@ -269,7 +269,7 @@ function renderDetail() {
 }
 const tiles = (list) => `<div class="tiles">${list.map(([a, v, n, d, on]) => `<button class="tile ${on ? 'on' : ''}" data-${a}="${v}"><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join('')}</div>`;
 const tabScreen = () => `<p>Click one to turn it on or off.</p>
-  ${state.nocturne && state.nocturne.here ? `<button class="feat ${state.nocturne.on ? 'on' : ''}" data-noc aria-pressed="${state.nocturne.on}"><b>Nocturne</b><span>Flower's own PvP textures and night sky</span><em>${state.nocturne.version}</em><i class="tg ${state.nocturne.on ? 'on' : ''}"></i></button><div style="height:14px"></div>` : ''}
+  ${state.nocturne && state.nocturne.here ? `<button class="feat ${state.nocturne.on ? 'on' : ''}" data-noc aria-pressed="${state.nocturne.on}"><b>Nocturne</b><span>Black and white PvP textures and night sky</span><em>${state.nocturne.version}</em><i class="tg ${state.nocturne.on ? 'on' : ''}"></i></button><div style="height:14px"></div>` : ''}
   ${state.modules.map((m) => `<button class="feat ${m.enabled ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${m.enabled}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span><em>${LOOK[m.id] || ''}</em><i class="tg ${m.enabled ? 'on' : ''}"></i></button>`).join('')}
   <p style="margin-top:14px">To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>`;
 async function loadNocturne() { try { state.nocturne = await api.nocturne.get(); } catch { state.nocturne = null; } }
@@ -644,7 +644,7 @@ const wStep = (n) => [1, 2].forEach((k) => { $('.step' + k).hidden = k !== n; })
 on('w-auto', 'click', (e) => busyBtn(e.currentTarget, 'Checking...', async () => { const r = await api.bench.run(); state.settings = (await api.presets.apply(r.preset)).settings; $('#w-result').textContent = `${r.presetName} fits your PC, so that's what you'll get.`; refreshPerf(); wStep(2); }));
 on('w-skip', 'click', () => { $('#w-result').textContent = 'You can check your PC later under My setup, Speed.'; wStep(2); });
 on('welcome-go', 'click', () => { sheet('welcome', false); save({ seen3: true, seen31: true, seen40: true }); if (state.nocturne && state.nocturne.news === 'on') nocturneNews(); });
-const nocturneNews = () => toast(...({ on: ['Nocturne is on', 'Flower comes with its own texture pack. You can turn it off under My setup.'], updated: [`Nocturne is now ${state.nocturne.version}`, 'The one you had on moved up to the newest version. Your old file is still in your packs.'], added: ['Nocturne is in your texture packs', 'It comes with Flower now. Turn it on under My setup. The packs you use stay as they are.'] })[state.nocturne.news], 'ok', 12000);
+const nocturneNews = () => toast(...({ on: ['Nocturne is on', 'This texture pack comes with Flower. You can turn it off under My setup.'], updated: [`Nocturne is now ${state.nocturne.version}`, 'The one you had on moved up to the newest version. Your old file is still in your packs.'], added: ['Nocturne is in your texture packs', 'It comes with Flower now. Turn it on under My setup. The packs you use stay as they are.'] })[state.nocturne.news], 'ok', 12000);
 (async function boot() {
   try {
     Art.load(.12); // the flower opens as things arrive
