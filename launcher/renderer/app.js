@@ -269,9 +269,9 @@ function renderDetail() {
 }
 const tiles = (list) => `<div class="tiles">${list.map(([a, v, n, d, on]) => `<button class="tile ${on ? 'on' : ''}" data-${a}="${v}"><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join('')}</div>`;
 const tabScreen = () => `<p>Click one to turn it on or off.</p>
+  ${state.nocturne && state.nocturne.here ? `<button class="feat ${state.nocturne.on ? 'on' : ''}" data-noc aria-pressed="${state.nocturne.on}"><b>Nocturne</b><span>Flower's own PvP textures and night sky</span><em>${state.nocturne.version}</em><i class="tg ${state.nocturne.on ? 'on' : ''}"></i></button><div style="height:14px"></div>` : ''}
   ${state.modules.map((m) => `<button class="feat ${m.enabled ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${m.enabled}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span><em>${LOOK[m.id] || ''}</em><i class="tg ${m.enabled ? 'on' : ''}"></i></button>`).join('')}
-  <p style="margin-top:14px">To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>
-  ${state.nocturne && state.nocturne.here ? `<button class="feat ${state.nocturne.on ? 'on' : ''}" data-noc aria-pressed="${state.nocturne.on}"><b>Nocturne</b><span>Black and white PvP textures, with a night sky. It comes with Flower</span><em>${state.nocturne.version}</em><i class="tg ${state.nocturne.on ? 'on' : ''}"></i></button>` : ''}`;
+  <p style="margin-top:14px">To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>`;
 async function loadNocturne() { try { state.nocturne = await api.nocturne.get(); } catch { state.nocturne = null; } }
 function tabSpeed(open) {
   const s = state.settings, l = s.lastLaunch, sum = l ? l.mods + l.files + l.load : 1;
