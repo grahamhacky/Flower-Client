@@ -29,7 +29,7 @@ public final class AutoTest {
     private static void each(Step s) { ClientTickEvents.END_CLIENT_TICK.register(mc -> { if (mc.player == null || mc.level == null) return; try { s.at(mc, ++n); } catch (Throwable e) { e.printStackTrace(); check("no exception: " + e, false); mc.stop(); } }); }
 
     // ---------------------------------------------------------------- a friend joins a LAN world
-    private static boolean banned; private static int items; private static float yaw0;
+    private static boolean banned; private static int items; private static float low; private static float yaw0;
     private static int count(ServerPlayer p) { int c = 0; for (int i = 0; i < 36; i++) c += p.getInventory().getItem(i).getCount(); return c; }
     private static int with = -1; private static double y0;
     private static ServerPlayer friend(Minecraft mc) { for (ServerPlayer p : mc.getSingleplayerServer().getPlayerList().getPlayers()) if (!p.getUUID().equals(mc.player.getUUID())) return p; return null; }
@@ -41,6 +41,7 @@ public final class AutoTest {
         ServerPlayer f = friend(mc);
         if (f == null && banned) { check("fake ban kicked them", true); System.out.println("[nightshade-test] DONE fails=" + fails); mc.stop(); return; }
         if (f == null) { check("friend stayed", false); mc.stop(); return; }
+        if (with == 500) low = 99; if (with > 500 && with <= 540) low = Math.min(low, f.getHealth()); // they heal between hits
         switch (++with) {
             case 60 -> { check("still works after opening to LAN", Client.allowed()); check("friend is listed", dev.nightshade.modules.Friends.here.size() == 1); cmd(mc, "execute as @a[limit=1,sort=furthest] at @s run tp @s ~ 201 ~"); on(true, "bring"); }
             case 100 -> { check("bring: " + f.distanceTo(sp(mc)), f.distanceTo(sp(mc)) < 3); check("bring switched itself off", !Client.get("bring").on()); cmd(mc, "tp @s ~ ~ ~-4 0 8"); on(true, "esp"); }
@@ -62,7 +63,7 @@ public final class AutoTest {
             case 440 -> { on(false, "lights-out"); dev.nightshade.modules.Friends.everyone = false; on(true, "tiny"); }
             case 460 -> { check("unpicked friends are left alone", f.getScale() == 1); on(false, "tiny"); hp = f.getHealth(); dev.nightshade.modules.Friends.everyone = false; pickedOnly(true); on(true, "kill-aura"); cmd(mc, "tp @a ~ ~ ~"); }
             case 500 -> { check("kill aura spares players you didn't pick", f.getHealth() == hp); dev.nightshade.modules.Friends.everyone = true; }
-            case 540 -> { check("and hits the ones you did: " + f.getHealth(), f.getHealth() < hp); on(false, "kill-aura"); mc.setScreen(new ClickGui()); ClickGui.tabForTest(Module.Category.TROLL); }
+            case 540 -> { check("and hits the ones you did: down to " + low, low < hp); on(false, "kill-aura"); mc.setScreen(new ClickGui()); ClickGui.tabForTest(Module.Category.TROLL); }
             case 570 -> { shot(mc, "5-troll"); }
             case 600 -> { ClickGui.selectForTest("kill-aura"); }
             case 625 -> { shot(mc, "7-kill-aura"); ClickGui.selectForTest("esp"); }
@@ -71,7 +72,9 @@ public final class AutoTest {
             case 695 -> {
                 check("eight creepers: " + dev.nightshade.modules.Friends.propsForTest(), dev.nightshade.modules.Friends.propsForTest() == 8); shot(mc, "9-creepers");
                 for (String i : new String[]{"cage", "fake-diamonds", "floor-is-lava"}) check(i + " shows blocks: " + dev.nightshade.modules.Friends.illusionForTest(i), dev.nightshade.modules.Friends.illusionForTest(i) > 0);
-                check("the world itself is unchanged", f.level().getBlockState(f.blockPosition().below()).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK));
+                System.out.println("[nightshade-test] under them at " + f.position() + ": " + f.level().getBlockState(f.blockPosition().below()));
+                boolean fake = false; for (var b : net.minecraft.core.BlockPos.betweenClosed(f.blockPosition().offset(-6, -5, -6), f.blockPosition().offset(6, 5, 6))) { var s = f.level().getBlockState(b); fake |= s.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK) || s.is(net.minecraft.world.level.block.Blocks.DIAMOND_ORE) || s.is(net.minecraft.world.level.block.Blocks.PACKED_ICE); }
+                check("the world itself is unchanged", !fake);
                 check("shuffle loses nothing", count(f) == items); check("short arms", f.entityInteractionRange() < 1.5);
             }
             case 740 -> { on(false, "cage", "fake-diamonds", "floor-is-lava", "short-arms", "too-fast"); on(true, "chicken-rain", "pig-ride", "disco", "cat-choir", "warden-near"); }
