@@ -36,7 +36,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Pranks and help for friends who joined your world. All of it is done by your world's own server, so there is
+ * Pranks for friends who joined your world. All of it is done by your world's own server, so there is
  * nothing here that could reach a server you only joined. Pranks do no damage, lose no items and undo themselves.
  */
 public final class Friends {
@@ -111,11 +111,10 @@ public final class Friends {
     }
     private static void move(ServerPlayer p, ServerPlayer to) { move(p, to.level(), to.position(), to.getYRot(), to.getXRot()); }
     private static void move(ServerPlayer p, ServerLevel l, Vec3 at, float yaw, float pitch) { p.teleportTo(l, at.x, at.y, at.z, Set.of(), yaw, pitch, true); p.resetFallDistance(); }
-    private static void abilities(ServerPlayer p) { p.gameMode.getGameModeForPlayer().updatePlayerAbilities(p.getAbilities()); p.onUpdateAbilities(); }
 
     // ---------------------------------------------------------------- what
     public static void add(List<Module> l) {
-        Module.Category t = Module.Category.TROLL, f = Module.Category.FRIENDS;
+        Module.Category t = Module.Category.TROLL;
         l.add(once(t, "Launch", "Sends them flying. Soft landing.", (you, p) -> {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 240, 0, false, false, false));
             p.setDeltaMovement(p.getDeltaMovement().x, 1.5, p.getDeltaMovement().z);
@@ -138,15 +137,11 @@ public final class Friends {
         l.add(effect(t, "Lights Out", "Darkness closes in on them.", MobEffects.DARKNESS));
         l.add(during(t, "Footsteps", "Steps behind them, now and then.", p -> { if (p.getRandom().nextInt(p.tickCount / 60 % 3 == 0 ? 7 : 400) == 0) behind(p, SoundEvents.STONE_STEP, .8f, .9f); }, p -> {}));
 
-        l.add(once(f, "Bring", "Brings them to you.", (you, p) -> move(p, you)));
-        l.add(once(f, "Go To", "Takes you to them.", (you, p) -> move(you, p)));
-        l.add(once(f, "Swap Places", "You two trade spots.", (you, p) -> {
+        l.add(once(t, "Bring", "Brings them to you.", (you, p) -> move(p, you)));
+        l.add(once(t, "Go To", "Takes you to them.", (you, p) -> move(you, p)));
+        l.add(once(t, "Swap Places", "You two trade spots.", (you, p) -> {
             ServerLevel l0 = you.level(); Vec3 at = you.position(); float yaw = you.getYRot(), pitch = you.getXRot();
             move(you, p); move(p, l0, at, yaw, pitch);
         }));
-        l.add(once(f, "Heal", "Full health and food.", (you, p) -> { p.setHealth(p.getMaxHealth()); p.getFoodData().setFoodLevel(20); p.clearFire(); }));
-        l.add(during(f, "Share Flying", "Lets them fly too.", p -> { if (!p.getAbilities().mayfly) { p.getAbilities().mayfly = true; p.onUpdateAbilities(); } }, p -> { abilities(p); p.resetFallDistance(); }));
-        l.add(during(f, "Protect", "Nothing can hurt them.", p -> { if (!p.getAbilities().invulnerable) { p.getAbilities().invulnerable = true; p.onUpdateAbilities(); } }, Friends::abilities));
-        l.add(effect(f, "Highlight", "Outlines them for everyone.", MobEffects.GLOWING));
     }
 }

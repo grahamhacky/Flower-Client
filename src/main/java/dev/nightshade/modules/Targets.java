@@ -18,8 +18,7 @@ public abstract class Targets extends Module {
     protected Setting.Bool hostile, neutral, passive, players;
     protected Targets(Category c, String name, String desc) { super(c, name, desc); }
     /** Called last in a constructor, so these come under the module's own settings. */
-    protected void kinds(boolean h, boolean n, boolean p) { kinds(h, n, p, false); }
-    protected void kinds(boolean h, boolean n, boolean p, boolean who) { hostile = bool("Hostile mobs", h); neutral = bool("Neutral mobs", n); passive = bool("Animals", p); players = bool("Players", who); }
+    protected void kinds(boolean h, boolean n, boolean p) { players = bool("Players", true); hostile = bool("Hostile mobs", h); neutral = bool("Neutral mobs", n); passive = bool("Animals", p); }
 
     public enum Kind { HOSTILE, NEUTRAL, PASSIVE, PLAYER, SPARED, NONE }
     public static Kind kind(Entity e) {

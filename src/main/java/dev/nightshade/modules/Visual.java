@@ -64,7 +64,7 @@ public final class Visual {
 
     public static class Esp extends Mobs {
         final Setting.Bool outline = bool("Outline", true), box = bool("Box", false), names = bool("Name, health", true);
-        public Esp() { super("ESP", "See mobs and friends anywhere.", 64); kinds(true, true, false, true); }
+        public Esp() { super("ESP", "See players and mobs anywhere.", 64); kinds(true, true, false); }
         public boolean glows(Entity e) { Minecraft mc = Minecraft.getInstance(); return active() && outline.get() && mc.player != null && shows(mc, e); }
         @Override public void frame(GuiGraphics g, Minecraft mc, float partial, float dt) {
             if (mc.screen instanceof ClickGui || !box.get() && !names.get()) return;
@@ -86,7 +86,7 @@ public final class Visual {
     }
 
     static class Tracers extends Mobs {
-        Tracers() { super("Tracers", "Draws lines to nearby mobs.", 48); kinds(true, false, false); }
+        Tracers() { super("Tracers", "Lines to players and mobs.", 48); kinds(true, false, false); }
         @Override public void frame(GuiGraphics g, Minecraft mc, float partial, float dt) {
             if (mc.screen instanceof ClickGui) return;
             float cx = g.guiWidth() / 2f, cy = g.guiHeight() / 2f;

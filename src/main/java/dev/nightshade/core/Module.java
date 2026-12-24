@@ -18,7 +18,7 @@ import java.util.function.DoubleSupplier;
  * (reach, flight, damage) is done by the world's own server in {@link #apply} and taken back in {@link #undo}.
  */
 public abstract class Module {
-    public enum Category { COMBAT("Combat"), MOVEMENT("Movement"), VISUAL("Visual"), PLAYER("Player"), WORLD("World"), TROLL("Troll"), FRIENDS("Friends"); public final String title; Category(String t) { title = t; } }
+    public enum Category { COMBAT("Combat"), MOVEMENT("Movement"), VISUAL("Visual"), PLAYER("Player"), WORLD("World"), TROLL("Troll"); public final String title; Category(String t) { title = t; } }
 
     public final String id, name, desc;
     public final Category category;

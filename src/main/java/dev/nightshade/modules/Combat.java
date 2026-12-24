@@ -29,7 +29,7 @@ public final class Combat {
         final Setting.Num range = num("Range", 4, 1, 6, .1, ""), fov = num("Angle", 360, 30, 360, 10, "°"), charge = num("Charge", 100, 10, 100, 5, "%");
         final Setting.Mode by = mode("Target", "Closest", "Weakest", "Crosshair");
         final Setting.Bool turn = bool("Look at it", false), walls = bool("Through walls", false);
-        KillAura() { super(Category.COMBAT, "Kill Aura", "Hits mobs near you by itself."); kinds(true, false, false); }
+        KillAura() { super(Category.COMBAT, "Kill Aura", "Hits players and mobs near you."); kinds(true, false, false); }
         @Override public String info() { return range.text(); }
         @Override public void tick(Minecraft mc) {
             if (busy(mc)) return;
@@ -69,7 +69,7 @@ public final class Combat {
     static class AimAssist extends Targets {
         final Setting.Num speed = num("Strength", 4, 1, 12, .5, ""), range = num("Range", 5, 1, 10, .5, ""), fov = num("Angle", 90, 10, 180, 10, "°");
         final Setting.Bool click = bool("While attacking", false);
-        AimAssist() { super(Category.COMBAT, "Aim Assist", "Pulls your aim gently onto a mob."); kinds(true, true, false); }
+        AimAssist() { super(Category.COMBAT, "Aim Assist", "Pulls your aim onto a target."); kinds(true, true, false); }
         private LivingEntity at;
         @Override public void tick(Minecraft mc) { at = busy(mc) || click.get() && !mc.options.keyAttack.isDown() ? null : find(mc, range.get(), fov.get(), false, "Crosshair"); }
         @Override protected void stopped(Minecraft mc) { at = null; }
@@ -84,7 +84,7 @@ public final class Combat {
 
     static class Reach extends Module.Attr {
         final Setting.Num far = num("Attack reach", 5, 3, 12, .5, "");
-        Reach() { super(Category.COMBAT, "Reach", "Hit mobs from further away."); change(Attributes.ENTITY_INTERACTION_RANGE, Operation.ADD_VALUE, () -> far.get() - 3); }
+        Reach() { super(Category.COMBAT, "Reach", "Hit from further away."); change(Attributes.ENTITY_INTERACTION_RANGE, Operation.ADD_VALUE, () -> far.get() - 3); }
         @Override public String info() { return far.text(); }
     }
     static class NoCooldown extends Module.Attr {

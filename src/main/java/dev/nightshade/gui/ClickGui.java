@@ -144,7 +144,7 @@ public final class ClickGui extends Screen {
     private void rail(GuiGraphics g, int x, int y) {
         Ui.halo(g, x + PAD + 42, y + 27, 74, 26, .6f * Ui.breath());
         Ui.title(g, "Nightshade", x + PAD, y + 22, Ui.WHITE);
-        int ry = y + HEAD, h = 28; Module.Category[] all = Module.Category.values();
+        int ry = y + HEAD, h = 30; Module.Category[] all = Module.Category.values();
         int at = !search.isEmpty() && picker == null ? -1 : picker != null ? Module.Category.VISUAL.ordinal() : tab == null ? all.length : tab.ordinal();
         if (at >= 0) {
             int ty = ry + Math.round(glide("tab", at * h + (at == all.length ? 8 : 0), 18));
@@ -175,7 +175,7 @@ public final class ClickGui extends Screen {
         Ui.title(g, !search.isEmpty() ? "Results" : tab == null ? "Active" : tab.title, x + 4, y + 22, Ui.WHITE);
         field(g, search, "Search", x + W - RAIL - PAD - 150, y + 15, 150);
         List<Module> l = shown(); int from = y + HEAD - 2, to = y + H - 10;
-        if (search.isEmpty() && (tab == Module.Category.TROLL || tab == Module.Category.FRIENDS)) from = who(g, x + 4, y + HEAD - 6) + 6;
+        if (search.isEmpty() && tab == Module.Category.TROLL) from = who(g, x + 4, y + HEAD - 6) + 6;
         int h = to - from;
         if (l.isEmpty()) { Ui.text(g, search.isEmpty() ? "Nothing is on yet." : "Nothing by that name.", x + 4, from + 8, Ui.SOFT); maxScroll = 0; return; }
         maxScroll = Math.max(0, (l.size() + 1) / 2 * (TH + GAP) - GAP + 2 - h); scroll = Math.max(0, Math.min(maxScroll, scroll));
@@ -214,7 +214,7 @@ public final class ClickGui extends Screen {
         g.disableScissor();
         bar(g, x + W - RAIL - 7, from, h, off, maxScroll);
     }
-    /** Who the pranks and favours go to. Returns where it ends. */
+    /** Who the pranks go to. Returns where it ends. */
     private int who(GuiGraphics g, int x, int y) {
         List<Friends.Friend> l = Friends.here;
         if (l.isEmpty()) { Ui.small(g, Client.allowed() ? "Nobody has joined yet. Open your world to LAN and friends show up here." : "Open a world of your own to use these.", x, y + 6, Ui.SOFT); return y + 19; }

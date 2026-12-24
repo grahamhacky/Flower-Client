@@ -43,24 +43,24 @@ public final class AutoTest {
             case 120 -> { check("ESP shows friends", outlined(mc, EntityType.PLAYER)); y0 = f.getY(); on(true, "launch"); }
             case 135 -> { check("launch: +" + (f.getY() - y0), f.getY() - y0 > 2); shot(mc, "1-launch"); }
             case 330 -> { check("launch didn't hurt: " + f.getHealth(), f.getHealth() == f.getMaxHealth()); on(true, "giant"); }
-            case 350 -> { check("giant", Math.abs(f.getScale() - 3) < .1); shot(mc, "2-giant"); on(false, "giant"); on(true, "tiny", "freeze", "drunk", "share-flying", "protect", "moon-gravity", "footsteps"); }
+            case 350 -> { check("giant", Math.abs(f.getScale() - 3) < .1); shot(mc, "2-giant"); on(false, "giant"); on(true, "tiny", "freeze", "drunk", "moon-gravity", "footsteps"); }
             case 380 -> {
                 check("tiny: " + f.getScale(), f.getScale() < .5); check("freeze", f.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0);
-                check("drunk", f.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA)); check("share flying", f.getAbilities().mayfly); check("protect", f.getAbilities().invulnerable);
+                check("drunk", f.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA));
                 check("none of it touches you", sp(mc).getScale() == 1 && !sp(mc).getAbilities().mayfly); shot(mc, "3-tiny");
-                on(false, "tiny", "freeze", "drunk", "share-flying", "protect", "moon-gravity", "footsteps"); on(true, "fake-lightning", "creeper-hiss", "turn-around", "butterfingers");
+                on(false, "tiny", "freeze", "drunk", "moon-gravity", "footsteps"); on(true, "fake-lightning", "creeper-hiss", "turn-around", "butterfingers");
             }
             case 388 -> shot(mc, "4-lightning");
             case 410 -> {
-                check("everything is undone", f.getScale() == 1 && f.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0 && !f.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA) && !f.getAbilities().mayfly && !f.getAbilities().invulnerable);
-                check("lightning is harmless", f.getHealth() == f.getMaxHealth() && !f.isOnFire()); on(true, "lights-out", "jump-scare", "swap-places", "heal", "highlight");
+                check("everything is undone", f.getScale() == 1 && f.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0 && !f.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA));
+                check("lightning is harmless", f.getHealth() == f.getMaxHealth() && !f.isOnFire()); on(true, "lights-out", "jump-scare", "swap-places");
             }
-            case 440 -> { on(false, "lights-out", "highlight"); check("picking nobody spares them", true); dev.nightshade.modules.Friends.everyone = false; on(true, "tiny"); }
-            case 460 -> { check("unpicked friends are left alone", f.getScale() == 1); on(false, "tiny"); dev.nightshade.modules.Friends.everyone = true; hp = f.getHealth(); on(true, "bring", "kill-aura"); }
-            case 500 -> { check("kill aura leaves friends alone by default", f.getHealth() == hp); ((dev.nightshade.core.Setting.Bool) Client.get("kill-aura").settings.stream().filter(s -> s.name.equals("Players")).findFirst().get()).set(true); }
+            case 440 -> { on(false, "lights-out"); dev.nightshade.modules.Friends.everyone = false; on(true, "tiny"); }
+            case 460 -> { check("unpicked friends are left alone", f.getScale() == 1); on(false, "tiny"); dev.nightshade.modules.Friends.everyone = true; hp = f.getHealth(); playersToo(false); on(true, "bring", "kill-aura"); }
+            case 500 -> { check("with Players off, kill aura leaves them alone", f.getHealth() == hp); playersToo(true); }
             case 540 -> { check("and hits them with Players on: " + f.getHealth(), f.getHealth() < hp); on(false, "kill-aura"); mc.setScreen(new ClickGui()); ClickGui.tabForTest(Module.Category.TROLL); }
-            case 570 -> { shot(mc, "5-troll"); ClickGui.tabForTest(Module.Category.FRIENDS); }
-            case 600 -> { shot(mc, "6-friends"); ClickGui.selectForTest("kill-aura"); }
+            case 570 -> { shot(mc, "5-troll"); }
+            case 600 -> { ClickGui.selectForTest("kill-aura"); }
             case 625 -> { shot(mc, "7-kill-aura"); ClickGui.selectForTest("esp"); }
             case 650 -> { shot(mc, "8-esp"); check("nothing broke", !Client.anyBroken()); }
             default -> {
@@ -71,6 +71,7 @@ public final class AutoTest {
             }
         }
     }
+    private static void playersToo(boolean b) { ((dev.nightshade.core.Setting.Bool) Client.get("kill-aura").settings.stream().filter(s -> s.name.equals("Players")).findFirst().get()).set(b); }
     /** The friend's game has the mod too, with cheats switched on. To it, the host is somebody else's server. */
     private static void guest(Minecraft mc, int n) {
         if (n == 60) {
@@ -153,5 +154,5 @@ public final class AutoTest {
             default -> {}
         }
     }
-    private static boolean outlined(Minecraft mc, EntityType<?> t) { for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == t) return mc.shouldEntityAppearGlowing(e); return false; }
+    private static boolean outlined(Minecraft mc, EntityType<?> t) { for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == t && e != mc.player) return mc.shouldEntityAppearGlowing(e); return false; }
 }
