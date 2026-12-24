@@ -5,30 +5,18 @@ import dev.nightshade.core.Setting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.NeutralMob;
-import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 
-/** A module that picks mobs, or friends in your world. Pets, villagers and anything with a name tag are always left alone. */
+/** A module that picks other players. Mobs are never touched. */
 public abstract class Targets extends Module {
-    protected Setting.Bool hostile, neutral, passive, players;
+    protected Setting.Bool only;
     protected Targets(Category c, String name, String desc) { super(c, name, desc); }
-    /** Called last in a constructor, so these come under the module's own settings. */
-    protected void kinds(boolean h, boolean n, boolean p) { players = bool("Players", true); hostile = bool("Hostile mobs", h); neutral = bool("Neutral mobs", n); passive = bool("Animals", p); }
+    /** Called last in a constructor, so it comes under the module's own settings. */
+    protected void players() { only = bool("Picked in Troll only", false); }
 
-    public enum Kind { HOSTILE, NEUTRAL, PASSIVE, PLAYER, SPARED, NONE }
-    public static Kind kind(Entity e) {
-        if (e instanceof net.minecraft.world.entity.player.Player p) return p == Minecraft.getInstance().player || p.isSpectator() || !p.isAlive() ? Kind.NONE : Kind.PLAYER;
-        if (!(e instanceof Mob m) || !m.isAlive()) return Kind.NONE;
-        if (m.hasCustomName() || m instanceof OwnableEntity o && o.getOwnerReference() != null || m.getType() == EntityType.VILLAGER || m.getType() == EntityType.WANDERING_TRADER) return Kind.SPARED;
-        return m instanceof NeutralMob ? Kind.NEUTRAL : m instanceof Enemy ? Kind.HOSTILE : Kind.PASSIVE;
-    }
     protected boolean wants(Entity e) {
-        return switch (kind(e)) { case HOSTILE -> hostile.get(); case NEUTRAL -> neutral.get(); case PASSIVE -> passive.get(); case PLAYER -> players.get(); default -> false; };
+        return e instanceof net.minecraft.world.entity.player.Player p && p != Minecraft.getInstance().player && p.isAlive() && !p.isSpectator() && (!only.get() || Friends.picked(p.getUUID()));
     }
 
     /** From your eyes to the closest part of it, which is how the game measures reach. */

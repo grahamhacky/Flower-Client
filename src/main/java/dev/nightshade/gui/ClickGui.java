@@ -217,12 +217,16 @@ public final class ClickGui extends Screen {
     /** Who the pranks go to. Returns where it ends. */
     private int who(GuiGraphics g, int x, int y) {
         List<Friends.Friend> l = Friends.here;
-        if (l.isEmpty()) { Ui.small(g, Client.allowed() ? "Nobody has joined yet. Open your world to LAN and friends show up here." : "Open a world of your own to use these.", x, y + 6, Ui.SOFT); return y + 19; }
+        var server = minecraft.getSingleplayerServer();
+        if (server != null && !server.isPublished()) { int end = chip(g, "Open to friends", x, y, true, () -> Friends.open(minecraft)); Ui.small(g, "Lets friends join this world, on port " + Friends.PORT + ".", end + 4, y + 6, Ui.SOFT); return y + 19; }
+        if (l.isEmpty()) { Ui.small(g, server == null ? "Open a world of your own to use these." : "Open on port " + server.getPort() + ". Friends show up here when they join.", x, y + 6, Ui.SOFT); return y + 19; }
         int at = chip(g, "Everyone", x, y, Friends.everyone, () -> { Friends.everyone = !Friends.everyone; Friends.PICKED.clear(); });
         for (Friends.Friend f : l) {
             if (at + Ui.w(f.name()) + 20 > x + W - RAIL - PAD) { at = x; y += 23; }
             at = chip(g, f.name(), at, y, !Friends.everyone && Friends.picked(f.id()), () -> Friends.pick(f.id()));
         }
+        boolean any = false; for (Module m : in(Module.Category.TROLL)) any |= m.on();
+        if (any) { int w = Ui.w("Stop all") + 20; if (at + w > x + W - RAIL - PAD) { at = x; y += 23; } chip(g, "Stop all", at, y, false, () -> { for (Module m : in(Module.Category.TROLL)) m.set(false); }); }
         return y + 19;
     }
     private void bar(GuiGraphics g, int x, int y, int h, float off, float max) { if (max <= 0) return; int t = Math.max(18, Math.round(h * h / (h + max))); Ui.round(g, x, y + Math.round((h - t) * off / max), 3, t, 1, Ui.ACCENT); }

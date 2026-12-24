@@ -29,7 +29,7 @@ public final class Combat {
         final Setting.Num range = num("Range", 4, 1, 6, .1, ""), fov = num("Angle", 360, 30, 360, 10, "°"), charge = num("Charge", 100, 10, 100, 5, "%");
         final Setting.Mode by = mode("Target", "Closest", "Weakest", "Crosshair");
         final Setting.Bool turn = bool("Look at it", false), walls = bool("Through walls", false);
-        KillAura() { super(Category.COMBAT, "Kill Aura", "Hits players and mobs near you."); kinds(true, false, false); }
+        KillAura() { super(Category.COMBAT, "Kill Aura", "Hits players near you."); players(); }
         @Override public String info() { return range.text(); }
         @Override public void tick(Minecraft mc) {
             if (busy(mc)) return;
@@ -44,7 +44,7 @@ public final class Combat {
         final Setting.Num delay = num("Delay", 1, 0, 10, 1, "t");
         final Setting.Bool charged = bool("Full charge", true);
         private int on;
-        TriggerBot() { super(Category.COMBAT, "Trigger Bot", "Attacks what you aim at."); kinds(true, true, false); }
+        TriggerBot() { super(Category.COMBAT, "Trigger Bot", "Hits a player you aim at."); players(); }
         @Override public void tick(Minecraft mc) {
             if (busy(mc) || !(mc.hitResult instanceof EntityHitResult r) || !wants(r.getEntity())) { on = 0; return; }
             if (on++ < delay.get() || charged.get() && mc.player.getAttackStrengthScale(.5f) < .999f) return;
@@ -55,10 +55,10 @@ public final class Combat {
     static class AutoClicker extends Module {
         final Setting.Num cps = num("Clicks", 12, 1, 20, 1, "/s"), vary = num("Randomness", 20, 0, 60, 5, "%");
         private double due;
-        AutoClicker() { super(Category.COMBAT, "Auto Clicker", "Hold attack to keep clicking."); }
+        AutoClicker() { super(Category.COMBAT, "Auto Clicker", "Hold attack on a player."); }
         @Override public String info() { return cps.text(); }
         @Override public void tick(Minecraft mc) {
-            if (busy(mc) || !mc.options.keyAttack.isDown() || !(mc.hitResult instanceof EntityHitResult r)) { due = 0; return; }
+            if (busy(mc) || !mc.options.keyAttack.isDown() || !(mc.hitResult instanceof EntityHitResult r) || !(r.getEntity() instanceof net.minecraft.world.entity.player.Player)) { due = 0; return; }
             double v = vary.get() / 100;
             due += cps.get() / 20 * (v == 0 ? 1 : ThreadLocalRandom.current().nextDouble(1 - v, 1 + v));
             if (due < 1) return;
@@ -69,7 +69,7 @@ public final class Combat {
     static class AimAssist extends Targets {
         final Setting.Num speed = num("Strength", 4, 1, 12, .5, ""), range = num("Range", 5, 1, 10, .5, ""), fov = num("Angle", 90, 10, 180, 10, "°");
         final Setting.Bool click = bool("While attacking", false);
-        AimAssist() { super(Category.COMBAT, "Aim Assist", "Pulls your aim onto a target."); kinds(true, true, false); }
+        AimAssist() { super(Category.COMBAT, "Aim Assist", "Pulls your aim onto a player."); players(); }
         private LivingEntity at;
         @Override public void tick(Minecraft mc) { at = busy(mc) || click.get() && !mc.options.keyAttack.isDown() ? null : find(mc, range.get(), fov.get(), false, "Crosshair"); }
         @Override protected void stopped(Minecraft mc) { at = null; }

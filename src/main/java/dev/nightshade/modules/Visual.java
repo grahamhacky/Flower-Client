@@ -36,7 +36,7 @@ public final class Visual {
     private Visual() {}
     public static void add(List<Module> l) { l.addAll(List.of(new Xray(), Client.ESP, new Tracers(), new BlockFinder(), new Fullbright(), Client.ZOOM, new TargetPanel(), new ModuleList())); }
 
-    static final int HOSTILE = 0xFFFF6B6B, NEUTRAL = 0xFFFFC46B, PASSIVE = 0xFF8FE09A;
+    static final int SPAWNER = 0xFFFF6B6B;
 
     /** A point in the world as GUI coordinates, or null when it's behind you. */
     static float[] screen(Minecraft mc, GuiGraphics g, Vec3 at) {
@@ -55,16 +55,16 @@ public final class Visual {
         return x1 < 0 || y1 < 0 || x0 > g.guiWidth() || y0 > g.guiHeight() ? null : new float[]{x0, y0, x1, y1};
     }
 
-    abstract static class Mobs extends Targets {
+    abstract static class Seen extends Targets {
         final Setting.Num range;
-        Mobs(String name, String desc, double range) { super(Category.VISUAL, name, desc); this.range = num("Range", range, 8, 128, 8, ""); }
+        Seen(String name, String desc, double range) { super(Category.VISUAL, name, desc); this.range = num("Range", range, 8, 128, 8, ""); }
         boolean shows(Minecraft mc, Entity e) { return wants(e) && e.distanceToSqr(mc.player) < range.get() * range.get(); }
-        public int color(Entity e) { return switch (Targets.kind(e)) { case HOSTILE -> HOSTILE; case NEUTRAL -> NEUTRAL; case PLAYER -> Ui.ACCENT2; default -> PASSIVE; }; }
+        public int color(Entity e) { return Ui.ACCENT2; }
     }
 
-    public static class Esp extends Mobs {
+    public static class Esp extends Seen {
         final Setting.Bool outline = bool("Outline", true), box = bool("Box", false), names = bool("Name, health", true);
-        public Esp() { super("ESP", "See players and mobs anywhere.", 64); kinds(true, true, false); }
+        public Esp() { super("ESP", "See players through walls.", 64); players(); }
         public boolean glows(Entity e) { Minecraft mc = Minecraft.getInstance(); return active() && outline.get() && mc.player != null && shows(mc, e); }
         @Override public void frame(GuiGraphics g, Minecraft mc, float partial, float dt) {
             if (mc.screen instanceof ClickGui || !box.get() && !names.get()) return;
@@ -85,8 +85,8 @@ public final class Visual {
         }
     }
 
-    static class Tracers extends Mobs {
-        Tracers() { super("Tracers", "Lines to players and mobs.", 48); kinds(true, false, false); }
+    static class Tracers extends Seen {
+        Tracers() { super("Tracers", "Draws lines to players.", 48); players(); }
         @Override public void frame(GuiGraphics g, Minecraft mc, float partial, float dt) {
             if (mc.screen instanceof ClickGui) return;
             float cx = g.guiWidth() / 2f, cy = g.guiHeight() / 2f;
@@ -136,7 +136,7 @@ public final class Visual {
             if (chests.get() || spawners.get()) for (int x = cx - 4; x <= cx + 4; x++) for (int z = cz - 4; z <= cz + 4; z++)
                 for (Map.Entry<BlockPos, BlockEntity> e : mc.level.getChunk(x, z).getBlockEntities().entrySet()) {
                     BlockEntity b = e.getValue();
-                    if (spawners.get() && b instanceof SpawnerBlockEntity) s.add(new Mark(e.getKey(), HOSTILE));
+                    if (spawners.get() && b instanceof SpawnerBlockEntity) s.add(new Mark(e.getKey(), SPAWNER));
                     else if (chests.get() && (b instanceof ChestBlockEntity || b instanceof BarrelBlockEntity || b instanceof ShulkerBoxBlockEntity || b instanceof EnderChestBlockEntity)) s.add(new Mark(e.getKey(), Ui.ACCENT));
                 }
             storage = s;
@@ -186,7 +186,7 @@ public final class Visual {
     static class TargetPanel extends Module {
         TargetPanel() { super(Category.VISUAL, "Target Panel", "Health of what you're fighting."); }
         private float bar = 1;
-        @Override public void tick(Minecraft mc) { if (mc.hitResult instanceof EntityHitResult r && r.getEntity() instanceof LivingEntity l && l != mc.player) Targets.show(l); }
+        @Override public void tick(Minecraft mc) { if (mc.hitResult instanceof EntityHitResult r && r.getEntity() instanceof net.minecraft.world.entity.player.Player l) Targets.show(l); }
         @Override public void frame(GuiGraphics g, Minecraft mc, float partial, float dt) {
             LivingEntity e = Targets.shown;
             if (e == null || mc.screen instanceof ClickGui || e.level() != mc.level) return;

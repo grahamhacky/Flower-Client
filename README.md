@@ -1,6 +1,6 @@
 # Nightshade
 
-A cheat client for your own worlds for Minecraft 1.21.11 (Fabric), with 49 modules.
+A cheat client for your own worlds for Minecraft 1.21.11 (Fabric), with 68 modules.
 
 **Open the menu: Right Ctrl.** Click a tile to switch it on. The sliders on a tile, or a right click, open its settings and key. Type to search and press Enter to switch the first result. Drag the top edge to move the window. Settings are saved in `config/nightshade.json`.
 
@@ -18,16 +18,17 @@ A cheat client for your own worlds for Minecraft 1.21.11 (Fabric), with 49 modul
 | | No Fall | | | |
 
 ## Playing with friends
-Kill Aura, Trigger Bot, Aim Assist, ESP and Tracers work on players as well as mobs. Each has switches for Players, Hostile mobs, Neutral mobs and Animals.
+Press "Open to friends" in the Troll section. It opens your world on port 25565 every time. Friends in your house join with this computer's address, and friends elsewhere join with your home IP once that port is forwarded to this computer on your router. They don't need the mod.
 
-The Troll section has pranks for friends in your world: pick who at the top (or Everyone), then press a tile. They do no damage, lose no items, and undo when switched off.
+Kill Aura, Trigger Bot, Auto Clicker, Aim Assist, ESP, Tracers and the Target Panel only ever go for players, never mobs. "Picked in Troll only" limits them to the players picked at the top of the Troll section.
+
+Pranks do no damage, lose no items, never change your world and undo when switched off.
 
 ## Only in worlds you host
-Everything works in your own world, alone or opened to LAN. On any server you join, everything is locked: the mod checks that this computer is running the world and that the connection never leaves the game (`Client.check`).
-They never target pets, villagers or mobs with a name tag.
+Everything works in your own world, alone or opened to friends. On any server you join, everything is locked: the mod checks that this computer's game is running the world and that the connection never leaves it (`Client.check`).
 
 ## Build
-Needs Java 21 and Gradle 9.2.1: `gradle build`, then take `build/libs/nightshade-1.4.0+1.21.11.jar`.
+Needs Java 21 and Gradle 9.2.1: `gradle build`, then take `build/libs/nightshade-1.5.0+1.21.11.jar`.
 Or push this folder to a GitHub repo: the included workflow builds the jar, then plays a test in the real game (`src/main/java/dev/nightshade/dev/AutoTest.java`).
 Put the jar in `.minecraft/mods` next to Fabric API.
 

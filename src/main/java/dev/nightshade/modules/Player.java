@@ -32,7 +32,7 @@ public final class Player {
     }
 
     static class God extends Module {
-        God() { super(Category.PLAYER, "God Mode", "No damage, and mobs ignore you."); }
+        God() { super(Category.PLAYER, "God Mode", "Nothing can hurt you."); }
         @Override protected void apply(ServerPlayer p) { if (!p.getAbilities().invulnerable) { p.getAbilities().invulnerable = true; p.onUpdateAbilities(); } }
         @Override protected void undo(ServerPlayer p) { restore(p); }
     }

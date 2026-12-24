@@ -23,7 +23,7 @@ rm -rf ../guest && cp -r . ../guest && rm -rf ../guest/run ../guest/world && mkd
 rm -rf run/saves run/screenshots run/config/nightshade.json; mkdir -p run/saves "$OUT/lan"; cp -r world run/saves/test
 NS_AUTOTEST=host timeout 1500 gradle runClient --no-daemon --args="--quickPlaySingleplayer test" > "$OUT/lan/host.log" 2>&1 & HOST=$!
 for i in $(seq 90); do grep -aq "LAN READY" "$OUT/lan/host.log" && break; sleep 4; done
-(cd ../guest && NS_AUTOTEST=guest timeout 1200 gradle runClient --no-daemon --args="--quickPlayMultiplayer localhost:25599") > "$OUT/lan/guest.log" 2>&1 & GUEST=$!
+(cd ../guest && NS_AUTOTEST=guest timeout 1200 gradle runClient --no-daemon --args="--quickPlayMultiplayer $(hostname -I | cut -d' ' -f1):25565") > "$OUT/lan/guest.log" 2>&1 & GUEST=$!
 wait $HOST; sleep 25; kill $GUEST 2>/dev/null
 cp run/screenshots/*.png "$OUT/lan/" 2>/dev/null; for f in ../guest/run/screenshots/*.png; do cp "$f" "$OUT/lan/guest-$(basename "$f")"; done
 grep -a "nightshade-test" "$OUT/lan/host.log" "$OUT/lan/guest.log"

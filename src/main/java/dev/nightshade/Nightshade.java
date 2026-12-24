@@ -26,6 +26,7 @@ public final class Nightshade implements ClientModInitializer {
             while (menu.consumeClick()) mc.setScreen(new ClickGui());
             Client.tick(mc);
         });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(s -> dev.nightshade.modules.Friends.clean());
         dev.nightshade.dev.AutoTest.init();
     }
 }
