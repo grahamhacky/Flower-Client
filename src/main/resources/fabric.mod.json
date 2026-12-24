@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "nightshade",
+  "version": "${version}",
+  "name": "Nightshade",
+  "description": "A singleplayer cheat client for Minecraft 1.21.11. Everything switches off on servers and in worlds opened to LAN.",
+  "authors": ["Vizezx"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.nightshade.Nightshade"] },
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "~1.21.11", "fabric-api": "*", "java": ">=21" },
+  "mixins": ["nightshade.mixins.json"]
+}

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.nightshade.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["BlockStateMixin", "EntityMixin", "GameRendererMixin", "MinecraftAccessor", "MinecraftMixin", "SectionCompilerMixin", "SodiumMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,1 @@
+{"providers": [{"type": "ttf", "file": "nightshade:bold.ttf", "shift": [0, 0.5], "size": 10, "oversample": 4}, {"type": "reference", "id": "minecraft:default"}]}
