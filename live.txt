@@ -1,0 +1,19 @@
+[live] PASS new player: Nocturne on
+[live] PASS own packs stay as they are
+[live] PASS switch on, switch off
+[live] PASS older Nocturne moves up, in the same place
+[live] PASS a deleted pack stays deleted
+[live] PASS no sky mods without a sky
+[live] PASS Nocturne has a sky
+[live] jars BadOptimizations-3.0.1-1.21.10-11.jar, ImmediatelyFast-Fabric-1.14.4+1.21.11.jar, entityculling-fabric-1.12.3-mc1.21.11.jar, fabric-api-0.141.7+1.21.11.jar, ferritecore-8.2.0-fabric.jar, flowerclient-4.1.0+1.21.11.jar, lithium-fabric-0.21.4+mc1.21.11.jar, skyboxify-3.6.1+1.21.11-fabric.jar, sodium-fabric-0.8.15+mc1.21.11.jar, yet_another_config_lib_v3-3.8.2+1.21.11-fabric.jar
+[live] PASS Sodium, Lithium and Fabric API have 1.21.11 builds
+[live] PASS Skyboxify and YACL come with it
+[live] PASS More Culling is not installed
+[live] PASS nothing was parked
+[live] PASS second mod check took 158 ms
+[live] PASS modpacks for 1.21.11: Fabulously Optimized, Sodium Plus, Vanilla Perfected, SkyBlock Enhanced (Hypixel), OptiFabric
+[live] PASS installed Fabulously Optimized 12.3.0: 50 files
+[live] PASS none of its mods were set aside []
+[live] PASS its mods are listed by name: BetterGrassify, Config Manager, Crash Assistant, Forge Config API Port
+[live] PASS real server ping: 27562 online, 69 ms
+[live] DONE fails=0
