@@ -25,12 +25,13 @@ fi
 # again with the performance mods the launcher installs, straight from Modrinth
 if [ -d run-mods ] && [ -d run/saves/flowertest ]; then
   mkdir -p perf && mv run/screenshots/*.png "$OUT/" 2>/dev/null
-  mv run-mods run/mods && rm -f run/mods/fabric-api*.jar
+  rm -rf run/mods && mv run-mods run/mods && rm -f run/mods/fabric-api*.jar run/mods/flowerclient*.jar  # Minecraft has made its own empty mods folder by now
   # like a new player: Nocturne on, written by the launcher before Minecraft has ever saved its own list of packs
   sed -i '/^resourcePacks:/d; /^incompatibleResourcePacks:/d' run/options.txt
   node -e "const M=require('module'),l=M._load;M._load=function(r,...a){return r==='electron'?{app:{getPath:()=>'/tmp',getAppPath:()=>'$PWD/../launcher'},safeStorage:{}}:l.call(this,r,...a)};console.log('[flower-autotest] nocturne',require('$PWD/../launcher/src/packs').place(['$PWD/run'],''))"
   FLOWER_AUTOTEST=world timeout 600 gradle runClient --no-daemon --args="--quickPlaySingleplayer flowertest" > "$OUT/run3.log" 2>&1
   grep -a "flower-autotest" "$OUT/run3.log"
+  for m in sodium skyboxify yet_another_config_lib_v3; do grep -aqE -- "- $m [0-9]" "$OUT/run3.log" && echo "[flower-autotest] PASS $m is loaded" || echo "[flower-autotest] FAIL $m is not loaded"; done | tee -a "$OUT/run3.log"
   mkdir -p "$OUT/perf"; mv run/screenshots/*.png "$OUT/perf/" 2>/dev/null
 fi
 cp run/screenshots/*.png "$OUT/" 2>/dev/null
