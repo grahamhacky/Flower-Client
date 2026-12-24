@@ -17,6 +17,9 @@ const PERFORMANCE = {
   krypton: { name: 'Krypton', desc: 'Faster, lighter networking stack' },
 };
 const REQUIRED = ['fabric-api'];
+/** Shows custom skies from texture packs, which Minecraft can't do alone. YACL is what Skyboxify needs to start. Added when a pack has a sky. */
+const SKY = { yacl: 'YACL', skyboxify: 'Skyboxify' };
+const labelOf = (slug) => (slug === 'fabric-api' ? 'Fabric API' : SKY[slug] || PERFORMANCE[slug].name);
 
 /** What Flower can show in game. Ids match the mod (hud/Modules.java). */
 const MODULES = [
@@ -102,7 +105,7 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
-const MOD_ID = { 'ferrite-core': 'ferritecore' };
+const MOD_ID = { 'ferrite-core': 'ferritecore', yacl: 'yet_another_config_lib_v3' };
 /** Fabric ids of the jars in modsDir that Flower didn't put there. */
 async function modIds(modsDir, managed) {
   const { readModJson } = require('./compat');
@@ -123,12 +126,13 @@ async function syncMods(instanceDir, mcVersion, perf, progress) {
 
   // A modpack may bring its own Sodium, Fabric API and so on. Two copies clash, so the pack's one wins.
   const have = await modIds(modsDir, new Set(Object.values(managed)));
-  const wanted = [...REQUIRED, ...Object.keys(PERFORMANCE).filter((s) => perf[s])].filter((s) => !have.has(MOD_ID[s] || s));
+  const wanted = [...REQUIRED, ...Object.keys(PERFORMANCE).filter((s) => perf[s]), ...((await require('./packs').needSky(instanceDir)) ? Object.keys(SKY) : [])].filter((s) => !have.has(MOD_ID[s] || s));
   const warnings = [];
 
+  const added = new Set(Object.values(require('./modrinth').installed(instanceDir)).map((e) => e.filename)); // the same file, added by hand since
   for (const [slug, file] of Object.entries(managed)) {
     if (slug !== 'flowerclient' && !wanted.includes(slug)) {
-      await fs.promises.rm(path.join(modsDir, file), { force: true });
+      if (!added.has(file)) await fs.promises.rm(path.join(modsDir, file), { force: true });
       delete managed[slug];
     }
   }
@@ -143,7 +147,7 @@ async function syncMods(instanceDir, mcVersion, perf, progress) {
     progress('mods', Math.min(0.99, sum / slots), label);
   };
   const results = await mapLimit(wanted, 4, async (slug) => {
-    const label = slug === 'fabric-api' ? 'Fabric API' : PERFORMANCE[slug].name;
+    const label = labelOf(slug);
     try {
       fraction.set(slug, 0.15);
       report(`Checking ${label}`);
@@ -167,7 +171,7 @@ async function syncMods(instanceDir, mcVersion, perf, progress) {
   });
 
   for (const { slug, file, error } of results) {
-    const label = slug === 'fabric-api' ? 'Fabric API' : PERFORMANCE[slug].name;
+    const label = labelOf(slug);
     if (error) {
       if (managed[slug] && fs.existsSync(path.join(modsDir, managed[slug]))) warnings.push(`${label}: offline, using cached copy`);
       else if (slug === 'fabric-api') throw new Error(`Could not get Fabric API: ${error.message}`);
@@ -179,6 +183,14 @@ async function syncMods(instanceDir, mcVersion, perf, progress) {
       if (slug !== 'fabric-api') updated.push(`${label} ${file.version}`);
     }
     managed[slug] = file.filename;
+  }
+
+  // Skyboxify without YACL stops the whole game from starting, so it's both or neither.
+  const there = (slug) => have.has(MOD_ID[slug] || slug) || (managed[slug] && fs.existsSync(path.join(modsDir, managed[slug])));
+  if (managed.skyboxify && !there('yacl')) {
+    await fs.promises.rm(path.join(modsDir, managed.skyboxify), { force: true });
+    delete managed.skyboxify;
+    warnings.push("Custom skies are off this time: YACL couldn't be downloaded.");
   }
 
   // Use a Flower HUD jar for whatever version actually has one bundled — not a

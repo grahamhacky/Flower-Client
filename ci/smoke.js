@@ -24,6 +24,9 @@ await shot('0-welcome'); await ev("1"); await sleep(600); await ev("document.que
     ok(`${p}: ${txt}`, txt && txt.length > 20);
   }
   const n = await ev("document.querySelectorAll('#mr-list .card').length"); ok(`Discover listed ${n} mods from Modrinth`, n > 5);
+  const G = require('path').join(process.env.APPDATA || '', '.flowerclient', 'instances', '1.21.11'), opt = () => { try { return /^resourcePacks:.*$/m.exec(fs.readFileSync(G + '/options.txt', 'utf8'))[0]; } catch (e) { return String(e.message); } };
+  ok('Nocturne is installed and on: ' + opt(), fs.existsSync(G + '/resourcepacks/Nocturne_PvP_v9.1.zip') && opt().includes('Nocturne_PvP_v9.1.zip'));
+  await ev("go('profiles')"); await sleep(800); await ev("document.querySelector('[data-noc]').click()"); await sleep(800); ok('its switch turns it off: ' + opt(), !opt().includes('Nocturne')); await ev("document.querySelector('[data-noc]').click()"); await sleep(800); ok('and on', opt().includes('Nocturne')); await shot('nocturne');
   ok('no script errors ' + errors.join(' | '), !errors.length);
   console.log('[smoke] DONE fails=' + fails); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('[smoke] FAIL', e.stack || e); process.exit(1); });

@@ -36,6 +36,7 @@ const DEFAULTS = {
   seen3: false,
   seen31: false,
   seen40: false,
+  nocturne: '',             // the version of the Nocturne pack that was put in place
   fps32: false,             // the presets were put right for 1.21.11
   boost: true,              // fast graphics card and processor priority on Windows
   // Flower 3

@@ -117,7 +117,11 @@ public final class AutoTest {
             case 564 -> mc.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
             case 580 -> { shot(mc, "13-pause"); for (Module m : Modules.ALL) m.setEnabled(false); mc.setScreen(null); mc.options.setCameraType(CameraType.FIRST_PERSON); }
             case 590 -> { check("Minecraft's own potion icons come back", !Modules.ownEffects()); shot(mc, "14-all-off"); for (Module m : Modules.ALL) m.setEnabled(true); Modules.save(); }
-            case 600 -> done(mc);
+            case 592 -> { System.out.println("[flower-autotest] packs " + mc.getResourcePackRepository().getSelectedIds()); mc.player.setYRot(180); mc.player.setXRot(-22); }
+            case 606 -> { shot(mc, "15-sky-day"); cmd(mc, "execute as @a at @s run time set midnight"); }
+            case 640 -> { shot(mc, "16-sky-night"); mc.player.setXRot(25); }
+            case 650 -> { shot(mc, "17-night"); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
+            case 660 -> { shot(mc, "18-inventory"); done(mc); }
             default -> {}
         }
     }

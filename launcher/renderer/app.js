@@ -270,7 +270,9 @@ function renderDetail() {
 const tiles = (list) => `<div class="tiles">${list.map(([a, v, n, d, on]) => `<button class="tile ${on ? 'on' : ''}" data-${a}="${v}"><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join('')}</div>`;
 const tabScreen = () => `<p>Click one to turn it on or off.</p>
   ${state.modules.map((m) => `<button class="feat ${m.enabled ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${m.enabled}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span><em>${LOOK[m.id] || ''}</em><i class="tg ${m.enabled ? 'on' : ''}"></i></button>`).join('')}
-  <p style="margin-top:14px">To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>`;
+  <p style="margin-top:14px">To change colors, sizes and where things sit, press <kbd>Right Shift</kbd> in game.</p>
+  ${state.nocturne && state.nocturne.here ? `<button class="feat ${state.nocturne.on ? 'on' : ''}" data-noc aria-pressed="${state.nocturne.on}"><b>Nocturne</b><span>Black and white PvP textures, with a night sky. It comes with Flower</span><em>${state.nocturne.version}</em><i class="tg ${state.nocturne.on ? 'on' : ''}"></i></button>` : ''}`;
+async function loadNocturne() { try { state.nocturne = await api.nocturne.get(); } catch { state.nocturne = null; } }
 function tabSpeed(open) {
   const s = state.settings, l = s.lastLaunch, sum = l ? l.mods + l.files + l.load : 1;
   const perf = Object.entries(state.perfMeta).map(([slug, m]) => ({ slug, ...m, ...((state.perf || []).find((x) => x.slug === slug) || {}) }));
@@ -292,7 +294,7 @@ const KIND = { mod: 'Mod', resourcepack: 'Resource pack', shader: 'Shader' };
 async function loadInstalled() { try { state.installed = await api.modrinth.installed(); } catch { state.installed = {}; } }
 async function afterSwitch(r) {
   takeProfiles(r);
-  await Promise.all([api.modules.get().then((m) => { state.modules = m; }), loadInstalled()]);
+  await Promise.all([api.modules.get().then((m) => { state.modules = m; }), loadInstalled(), loadNocturne()]);
   go(state.page); refreshPerf();
 }
 async function useProfile(id) { if (id === cur().id) return; try { await afterSwitch(await api.profiles.use(id)); toast(`Switched to ${cur().name}`); } catch (e) { fail(e); } }
@@ -318,6 +320,7 @@ $('#pf-body').addEventListener('click', async (e) => {
   const d = b.dataset;
   if (d.mod) return setModule(d.mod, !b.classList.contains('on'));
   if (d.perf) return setPerf(d.perf, !b.classList.contains('on'));
+  if ('noc' in d) { try { const now = await api.nocturne.set(!state.nocturne.on); state.nocturne.on = now; renderDetail(); toast(now ? 'Nocturne is on' : 'Nocturne is off', now ? 'Its sky shows the next time you press Play.' : ''); } catch (x) { fail(x); } return; }
   if (d.preset) { try { const r = await api.presets.apply(d.preset); state.settings = r.settings; await refreshPerf(); toast(`${$('b', b).textContent} is on`); } catch (x) { fail(x); } return; }
   if (d.rm) { b.disabled = true; try { await api.modrinth.uninstall(d.rm); await loadInstalled(); takeProfiles(await api.profiles.list()); renderProfiles(); } catch (x) { fail(x); } return; }
   ({ use: () => useProfile(b.closest('[data-id]').dataset.id), new: newProfile, import: importCode, file: packFile, dup: duplicate, code: copyCode, del: removeProfile, more: () => go('discover'), open: () => api.folders.open().catch(fail),
@@ -640,7 +643,8 @@ on('copy-log', 'click', async () => { try { await navigator.clipboard.writeText(
 const wStep = (n) => [1, 2].forEach((k) => { $('.step' + k).hidden = k !== n; });
 on('w-auto', 'click', (e) => busyBtn(e.currentTarget, 'Checking...', async () => { const r = await api.bench.run(); state.settings = (await api.presets.apply(r.preset)).settings; $('#w-result').textContent = `${r.presetName} fits your PC, so that's what you'll get.`; refreshPerf(); wStep(2); }));
 on('w-skip', 'click', () => { $('#w-result').textContent = 'You can check your PC later under My setup, Speed.'; wStep(2); });
-on('welcome-go', 'click', () => { sheet('welcome', false); save({ seen3: true, seen31: true, seen40: true }); });
+on('welcome-go', 'click', () => { sheet('welcome', false); save({ seen3: true, seen31: true, seen40: true }); if (state.nocturne && state.nocturne.news === 'on') nocturneNews(); });
+const nocturneNews = () => toast(...({ on: ['Nocturne is on', 'Flower comes with its own texture pack. You can turn it off under My setup.'], updated: [`Nocturne is now ${state.nocturne.version}`, 'The one you had on moved up to the newest version. Your old file is still in your packs.'], added: ['Nocturne is in your texture packs', 'It comes with Flower now. Turn it on under My setup. The packs you use stay as they are.'] })[state.nocturne.news], 'ok', 12000);
 (async function boot() {
   try {
     Art.load(.12); // the flower opens as things arrive
@@ -649,12 +653,13 @@ on('welcome-go', 'click', () => { sheet('welcome', false); save({ seen3: true, s
     Object.assign(state, { info, settings, account, modules, perfMeta, presets: pres.list, system });
     takeProfiles(prof);
     Art.pause(settings.animatedBackground === false);
-    await loadInstalled(); Art.load(.8);
+    await Promise.all([loadInstalled(), loadNocturne()]); Art.load(.8);
     renderAccount(); initServer(); go('play'); refreshPerf(); Art.load(1);
     if (!settings.seen3) {
       $('#mig').textContent = mig && mig.error ? `Moving your old files didn't finish: ${mig.error}. Nothing was deleted.` : mig && mig.copied ? `${plural(mig.copied.length, 'world')} from your older versions ${mig.copied.length === 1 ? 'was' : 'were'} copied in. The originals are still where they were.` : mig && mig.moved && mig.moved.length ? 'Your worlds and settings came along.' : '';
       wStep(1); Art.whenOpen.then(() => sheet('welcome'));
     } else if (!settings.seen40) { toast('Flower has a new look', 'In game there are now five things to show, and nothing else. Your worlds, mods and setups are untouched.', 'ok', 12000); save({ seen31: true, seen40: true }); }
+    if (settings.seen3 && state.nocturne && state.nocturne.news) Art.whenOpen.then(nocturneNews);
     if (!info.flowerBundled) appendLog('[warn] This build has no Flower mod inside.');
   } catch (e) { Art.load(1); fail(new Error("Couldn't load your settings: " + e.message)); }
 })();

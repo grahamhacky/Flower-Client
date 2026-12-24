@@ -9,6 +9,8 @@ const mods = require('./src/mods');
 const modrinth = require('./src/modrinth');
 const versions = require('./src/versions');
 const presets = require('./src/presets');
+const packs = require('./src/packs');
+let packNews = null; // what happened to Nocturne at this start, told once
 const mcserver = require('./src/server');
 const skins = require('./src/skins');
 const jvm = require('./src/jvm');
@@ -107,6 +109,12 @@ handle('mods:performance', () => mods.PERFORMANCE);
 
 handle('system:get', () => ({ totalMb: jvm.totalMb(), recommended: jvm.recommend() }));
 handle('bench:run', () => hwinfo.analyze());
+
+handle('nocturne:get', () => { const r = { here: !!packs.bundled(), on: packs.isOn(inst()), version: packs.VERSION, news: packNews }; packNews = null; return r; });
+handle('nocturne:set', (on) => {
+  if (game.isRunning()) throw new Error('Close Minecraft first. It saves its own list of packs when it closes. You can also switch packs in game, under Options, Resource Packs.');
+  return packs.set(inst(), !!on);
+});
 
 handle('presets:get', () => ({ list: presets.list(), selected: store.load().fpsPreset }));
 handle('presets:apply', (key) => {
@@ -304,6 +312,11 @@ else {
       if (!store.load().migrated3) { const r = instances.migrate3(store.load()); if (r) migrationReport = { ...(migrationReport || {}), ...r }; store.save({ migrated3: true }); }
       if (!store.load().fps32) fixSpeed();
     } catch (e) { console.error('[flower] migration', e); migrationReport = { error: friendly(e) }; }
+    try {
+      const now = store.load();
+      packNews = packs.place([instances.ensure(now, 'main'), ...instances.profiles(now).filter((p) => p.id !== 'main').map((p) => instances.dir(now, p.id)).filter((d) => require('fs').existsSync(d))], now.nocturne);
+      if (packNews) store.save({ nocturne: packs.VERSION });
+    } catch (e) { console.error('[flower] nocturne', e); } // a texture pack is never worth not starting for
     createWindow();
   });
   app.on('before-quit', () => { if (mcserver.isRunning()) mcserver.stop(); });
