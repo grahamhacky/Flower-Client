@@ -1,0 +1,71 @@
+name: Nightshade Bedrock
+on:
+  push:
+    branches: [nightshade-bedrock]
+    paths-ignore: ['out/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nightshade-bedrock
+  cancel-in-progress: true
+env:
+  LL: 26.60.14
+  LL_COMMIT: 9a5a19c926acf78118e0bb93c5e02276d64f114b
+  LL_SHA256: b16b5e1ec296d6872ace155a005506396ea254f88a2462a1f8e539f6eed8339f
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: '3.1.1'
+      - uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\.xmake\packages
+          key: xmake-${{ hashFiles('xmake.lua') }}
+      - uses: ZhongRuoyu/setup-llvm@v0
+        with:
+          llvm-version: 22
+      - name: Get the LeviLamina headers and import library
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest "https://github.com/LiteLDev/LeviLamina/releases/download/v$env:LL/levilamina-v$env:LL-client-release-windows-x64.zip" -OutFile ll.zip
+          if ((Get-FileHash ll.zip).Hash -ne $env:LL_SHA256) { throw 'LeviLamina download is not the expected file' }
+          Expand-Archive ll.zip lldll
+          git init -q llsrc; git -C llsrc fetch -q --depth 1 https://github.com/LiteLDev/LeviLamina $env:LL_COMMIT; git -C llsrc checkout -q FETCH_HEAD
+          foreach ($r in 'common/common','common/windows','client/common','client/windows') {
+            if (Test-Path "llsrc/src/$r") { New-Item -Force -ItemType Directory "sdk/include/$r" | Out-Null; Copy-Item -Recurse "llsrc/src/$r/*" "sdk/include/$r" }
+            else { New-Item -Force -ItemType Directory "sdk/include/$r" | Out-Null }
+          }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          $names = & $vs /nologo /exports lldll/LeviLamina/LeviLamina.dll | Select-String '^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]+\s+(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          if ($names.Count -lt 100) { throw "Only $($names.Count) exports found" }
+          New-Item -Force -ItemType Directory sdk/lib | Out-Null
+          Set-Content ll.def (@('LIBRARY LeviLamina.dll','EXPORTS') + ($names | ForEach-Object { "    $_" }))
+          & (Join-Path (Split-Path $vs) 'lib.exe') /nologo /machine:x64 /def:ll.def /out:sdk/lib/LeviLamina.lib
+          if ($LASTEXITCODE) { throw 'lib failed' }
+      - name: Build
+        id: build
+        shell: bash
+        run: |
+          mkdir -p out && set -o pipefail
+          { xmake f -y -a x64 -m release -p windows --target_type=client && xmake -y -v; } 2>&1 | tee build-full.log
+      - name: Keep the result
+        if: always()
+        shell: bash
+        run: |
+          rm -rf out && mkdir -p out
+          grep -nE "error|unresolved|undefined|warning: |Prelink|build ok" build-full.log | head -200 > out/build.log || true
+          tail -60 build-full.log >> out/build.log || true
+          echo "${{ steps.build.outcome }} ${{ github.sha }}" > out/result.txt
+          if [ -f bin/Nightshade/Nightshade.dll ]; then
+            rm -f bin/Nightshade/*.pdb; cp README.md bin/Nightshade/; cp -r licenses bin/Nightshade/
+            cp bin/Nightshade/Nightshade.dll out/
+            (cd bin && 7z a -tzip ../out/nightshade-bedrock-1.0.0.zip Nightshade)
+          fi
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -f out && git commit -qm "Build result [skip ci]" && git push

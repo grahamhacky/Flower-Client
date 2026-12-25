@@ -1,0 +1,6 @@
+sdk/
+bin/
+build/
+.xmake/
+ll*
+build-full.log
